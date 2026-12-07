@@ -1,0 +1,16 @@
+# Godot
+.godot/
+/android/
+*.translation
+export.cfg
+export_credentials.cfg
+# Builds
+/build/
+*.pck
+*.zip
+# OS
+.DS_Store
+# JetBrains: keep .idea (hackathon evidence), skip personal files
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
