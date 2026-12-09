@@ -14,3 +14,13 @@ export_credentials.cfg
 .idea/workspace.xml
 .idea/usage.statistics.xml
 .idea/shelf/
+
+# Tool scratch
+.playwright-mcp/
+.superpowers/
+.idea/doctool/
+# Test reports
+/reports/
+
+# Screenshots waiting for review before they go into docs/
+/evidence/
