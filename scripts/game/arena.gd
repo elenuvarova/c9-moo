@@ -238,6 +238,11 @@ func _draw_window_lit(w: Watcher, rect: Rect2) -> void:
 func _draw_kennel() -> void:
 	var x := run.tuning.dog_x + 12.0
 	var g := run.tuning.ground_y
+	if _tex.has("kennel"):
+		_sprite("kennel", Vector2(x, g + 1.0), 0.5)
+		if run.bark_fill > 0.0:
+			draw_rect(Rect2(x - 7, g + 3, 14.0 * run.bark_fill / run.tuning.bark_time, 1.5), Style.DANGER)
+		return
 	draw_rect(Rect2(x - 6, g - 9, 12, 9), Style.KENNEL)
 	draw_colored_polygon(PackedVector2Array([Vector2(x - 8, g - 9), Vector2(x, g - 15), Vector2(x + 8, g - 9)]), Style.ROOF)
 	draw_rect(Rect2(x - 2.5, g - 6, 5, 6), Style.INK)
@@ -297,6 +302,16 @@ func _draw_item(item: Liftable) -> void:
 				draw_rect(Rect2(at + Vector2(face * 9.5 - 1, -7.5 + chew) * s, Vector2(2, 1)), Style.SPOT)
 			if item.kind == K.PRIZE:
 				draw_circle(body.position + Vector2(body.size.x * 0.7, 0), 2.2, Style.RIBBON)
+		K.CHICKEN when _tex.has("chicken"):
+			var hop := absf(sin(_time * 12.0 + item.x)) * -1.0 if item.vel_x != 0.0 and item.progress == 0.0 else 0.0
+			_sprite("chicken", at + Vector2(0, hop), 0.4, item.vel_x < 0.0, sin(_time * 16.0) * 0.15 if item.progress > 0.0 else 0.0)
+		K.SCARECROW when _tex.has("scarecrow"):
+			_sprite("scarecrow", at, 0.55, false, sin(_time * 10.0) * 0.1 if item.progress > 0.0 else 0.0)
+		K.LAUNDRY when _tex.has("laundry"):
+			var h := float((_used["laundry"] as Rect2i).size.y) * 0.5
+			_sprite("laundry", at + Vector2(0, h - 8.0), 0.5, false, sin(_time * 2.0 + item.x) * 0.05)
+		K.DOG when _tex.has("dog"):
+			_sprite("dog", at, 0.45, item.vel_x > 0.0, sin(_time * 16.0) * 0.15 if item.progress > 0.0 else 0.0)
 		K.CHICKEN:
 			draw_circle(at + Vector2(0, -3), 3.0, Style.CHICKEN)
 			draw_rect(Rect2(at + Vector2(-1, -7.5), Vector2(2, 1.5)), Style.COMB)
