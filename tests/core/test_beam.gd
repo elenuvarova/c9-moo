@@ -62,3 +62,21 @@ func test_mashing_never_flashes_more_than_three_times_a_second() -> void:
 		was_on = beam.on
 	assert_int(lights).is_less_equal(3)
 	assert_int(lights).is_greater(1)
+
+
+func test_not_allowed_keeps_it_dark_but_a_held_button_is_not_a_release() -> void:
+	var beam := _beam()
+	beam.tick(DT, true)
+	beam.cut()
+	_hold(beam, 1.0, true)
+	for frame in 30:
+		beam.tick(DT, true, false)
+	assert_bool(beam.on).is_false()
+	beam.tick(DT, true)
+	assert_bool(beam.on).is_false()
+	beam.tick(DT, false, false)
+	_hold(beam, 0.5, false)
+	beam.tick(DT, true, false)
+	assert_bool(beam.on).is_false()
+	beam.tick(DT, true)
+	assert_bool(beam.on).is_true()

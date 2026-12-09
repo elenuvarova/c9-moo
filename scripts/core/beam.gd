@@ -16,10 +16,16 @@ func _init(tuning: Tuning) -> void:
 	_tuning = tuning
 
 
-func tick(dt: float, held: bool) -> void:
+## `allowed` false keeps the beam from lighting (the UFO is tumbling) without
+## counting as a release.
+func tick(dt: float, held: bool, allowed := true) -> void:
 	_lock_left = maxf(_lock_left - dt, 0.0)
 	if not held:
 		_needs_release = false
+		if on:
+			_turn_off()
+		return
+	if not allowed:
 		if on:
 			_turn_off()
 		return

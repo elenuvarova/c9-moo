@@ -4,7 +4,42 @@ extends Resource
 ## docs/design.md; data/tuning.tres can override any of them without code.
 ## Arrays indexed by hour hold one value per hour of the night (00:00–04:00).
 
+@export_group("Run")
+## Lives at the start of a night.
+@export var lives: int = 3
+## Hard cap on a run, seconds: 05:00, the rooster. The booth menu overrides it.
+@export var run_time_cap: float = 90.0
+## The night runs 00:00 to 05:00: this many hours share the run cap.
+@export var hours: int = 5
+## Seconds without any change of input that end a run (the player walked away).
+@export var idle_limit: float = 20.0
+## After a catch the UFO tumbles out of control for this long ...
+@export var stun_time: float = 1.0
+## ... and then cannot be caught for this long.
+@export var grace_time: float = 1.5
+
+@export_group("UFO")
+@export var ufo_start_x: float = 160.0
+## Height of the saucer; cargo reaching it is aboard.
+@export var ufo_y: float = 44.0
+@export var ufo_min_x: float = 20.0
+@export var ufo_max_x: float = 300.0
+## Flying speed, px/s; while someone looks out, the "moon" drifts slower.
+@export var ufo_speed: float = 90.0
+@export var moon_speed: float = 45.0
+@export var ground_y: float = 150.0
+
 @export_group("Beam")
+## Half width of the beam at the ground, px.
+@export var beam_half_width: float = 9.0
+## The beam also catches this share of an animal's half width beyond its edge.
+@export var grab_scale: float = 1.2
+## Cargo out of the beam sinks this much of the lift per second.
+@export var sink_rate: float = 0.5
+## Points multiplier for a cow that arrives under a lit window.
+@export var lit_multiplier: int = 2
+## Cows aboard in one hold that pay a bonus on letting go.
+@export var combo_min: int = 2
 ## After the beam goes off it cannot relight for this long (no more than
 ## three flashes a second, WCAG 2.3.1).
 @export var beam_relight: float = 0.35
@@ -71,6 +106,18 @@ extends Resource
 @export var catch_grace: float = 0.1
 ## A watcher who caught the UFO stays angry at the window this long.
 @export var angry_time: float = 1.0
+## Grandma never looks out before this hour.
+@export var grandma_from_hour: int = 2
+## Chance per hour that grandma looks out after the farmer's look.
+@export var partner_chance: Array[float] = [0.0, 0.0, 0.35, 0.4, 0.5]
+## Grandma looks out this long after the farmer's look ends.
+@export var partner_delay_min: float = 0.8
+@export var partner_delay_max: float = 1.4
+## The dog barks when the beam stays this close to the kennel this long ...
+@export var dog_radius: float = 28.0
+@export var bark_time: float = 0.6
+## ... and then cannot bark again for this long.
+@export var dog_rest: float = 4.0
 
 @export_group("Booth")
 ## Seconds before a quiet name-entry screen accepts the letters currently shown.
