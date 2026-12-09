@@ -305,11 +305,15 @@ func _draw_item(item: Liftable) -> void:
 				_sprite("cow_float_strip", at, t, right, sin(_time * 6.0) * 0.05, Color.WHITE, int(_time * 10.0) % 8)
 			elif item.progress > 0.0:
 				_sprite("cow_float", at, t, right, sin(_time * 14.0) * 0.08)
+			elif item.kind != K.COW and _tex.has("calf" if item.kind == K.CALF else "prize"):
+				var key := "calf" if item.kind == K.CALF else "prize"
+				var hop := absf(sin(_time * 9.0 + item.x)) * -1.0 if item.vel_x != 0.0 else 0.0
+				_sprite(key, at + Vector2(0, hop), t * (1.4 if item.kind == K.CALF else 1.0), right)
 			elif item.vel_x != 0.0 and _tex.has("cow_walk_strip"):
 				_sprite("cow_walk_strip", at, t, right, 0.0, Color.WHITE, int(_time * 8.0 + item.x) % 8)
 			else:
 				_sprite("cow", at, t, right)
-			if item.kind == K.PRIZE:
+			if item.kind == K.PRIZE and not _tex.has("prize"):
 				draw_circle(at + Vector2(0, -8), 2.2, Style.RIBBON)
 				draw_circle(at + Vector2(0, -8), 1.0, Style.GOLD)
 		K.CALF, K.COW, K.PRIZE:
@@ -328,14 +332,21 @@ func _draw_item(item: Liftable) -> void:
 				draw_circle(body.position + Vector2(body.size.x * 0.7, 0), 2.2, Style.RIBBON)
 		K.CHICKEN when _tex.has("chicken"):
 			var hop := absf(sin(_time * 12.0 + item.x)) * -1.0 if item.vel_x != 0.0 and item.progress == 0.0 else 0.0
-			_sprite("chicken", at + Vector2(0, hop), 0.4, item.vel_x < 0.0, sin(_time * 16.0) * 0.15 if item.progress > 0.0 else 0.0)
+			var turn := sin(_time * 16.0) * 0.15 if item.progress > 0.0 else 0.0
+			if item.vel_x != 0.0 and item.progress == 0.0 and _tex.has("chicken_walk_strip"):
+				_sprite("chicken_walk_strip", at, 0.4, item.vel_x < 0.0, 0.0, Color.WHITE, int(_time * 10.0 + item.x) % 8)
+			else:
+				_sprite("chicken", at + Vector2(0, hop), 0.4, item.vel_x < 0.0, turn)
 		K.SCARECROW when _tex.has("scarecrow"):
 			_sprite("scarecrow", at, 0.55, false, sin(_time * 10.0) * 0.1 if item.progress > 0.0 else 0.0)
 		K.LAUNDRY when _tex.has("laundry"):
 			var h := float((_used["laundry"] as Rect2i).size.y) * 0.5
 			_sprite("laundry", at + Vector2(0, h - 8.0), 0.5, false, sin(_time * 2.0 + item.x) * 0.05)
 		K.DOG when _tex.has("dog"):
-			_sprite("dog", at, 0.45, item.vel_x > 0.0, sin(_time * 16.0) * 0.15 if item.progress > 0.0 else 0.0)
+			if item.progress == 0.0 and _tex.has("dog_bark_strip"):
+				_sprite("dog_bark_strip", at, 0.45, item.vel_x > 0.0, 0.0, Color.WHITE, int(_time * 10.0) % 8)
+			else:
+				_sprite("dog", at, 0.45, item.vel_x > 0.0, sin(_time * 16.0) * 0.15 if item.progress > 0.0 else 0.0)
 		K.CHICKEN:
 			draw_circle(at + Vector2(0, -3), 3.0, Style.CHICKEN)
 			draw_rect(Rect2(at + Vector2(-1, -7.5), Vector2(2, 1.5)), Style.COMB)
@@ -360,7 +371,10 @@ func _draw_ufo() -> void:
 		if moon_face:
 			_sprite("ufo_moon", at + Vector2(0, 12), 0.38, false, tumble)
 		else:
-			_sprite("ufo", at + Vector2(0, 14 + bob), 0.5, false, tumble)
+			if _tex.has("ufo_idle_strip"):
+				_sprite("ufo_idle_strip", at + Vector2(0, 14 + bob), 0.5, false, tumble, Color.WHITE, int(_time * 8.0) % 8)
+			else:
+				_sprite("ufo", at + Vector2(0, 14 + bob), 0.5, false, tumble)
 		return
 	draw_set_transform(at, tumble, Vector2.ONE)
 	if moon_face:

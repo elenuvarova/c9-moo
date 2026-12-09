@@ -76,6 +76,11 @@ const SPRITES := {
 	"laundry": "res://assets/sprites/laundry.png",
 	"cow_walk_strip": "res://assets/sprites/cow_walk_strip.png",
 	"cow_float_strip": "res://assets/sprites/cow_float_strip.png",
+	"chicken_walk_strip": "res://assets/sprites/chicken_walk_strip.png",
+	"dog_bark_strip": "res://assets/sprites/dog_bark_strip.png",
+	"ufo_idle_strip": "res://assets/sprites/ufo_idle_strip.png",
+	"calf": "res://assets/sprites/calf.png",
+	"prize": "res://assets/sprites/prize.png",
 }
 
 
