@@ -9,6 +9,43 @@ extends Resource
 ## three flashes a second, WCAG 2.3.1).
 @export var beam_relight: float = 0.35
 
+@export_group("Field")
+## Per Liftable.Kind (CALF, COW, PRIZE, CHICKEN, SCARECROW, LAUNDRY, DOG):
+## points, seconds to lift with the beam to itself, half width in px,
+## walking speed in px/s.
+@export var kind_points: Array[int] = [1, 2, 5, 0, 0, 0, 0]
+@export var kind_lift_time: Array[float] = [1.2, 2.0, 3.2, 0.4, 1.5, 0.6, 1.5]
+@export var kind_half_width: Array[float] = [5.0, 8.0, 9.0, 3.0, 5.0, 6.0, 5.0]
+@export var kind_speed: Array[float] = [14.0, 9.0, 5.0, 25.0, 0.0, 0.0, 20.0]
+## Calves and cows kept on the field; a new one walks in when one is taken.
+@export var herd_target: int = 4
+## Share of calves among new arrivals (the rest are cows).
+@export var calf_share: float = 0.4
+## Seconds between arrivals while the herd is short.
+@export var arrival_every: float = 2.5
+## Animals walk in from here, on the right.
+@export var entry_x: float = 330.0
+## The pasture, where calves, cows and chickens wander.
+@export var pasture_min_x: float = 64.0
+@export var pasture_max_x: float = 312.0
+## The prize cow grazes by the house.
+@export var prize_min_x: float = 58.0
+@export var prize_max_x: float = 110.0
+@export var prize_from_hour: int = 1
+## Seconds before a new prize cow comes out after one is taken.
+@export var prize_respawn: float = 12.0
+@export var chicken_from_hour: int = 1
+@export var chicken_max: int = 2
+@export var dog_from_hour: int = 3
+## The kennel.
+@export var dog_x: float = 190.0
+@export var scarecrow_x: float = 250.0
+@export var laundry_x: Array[float] = [72.0, 88.0]
+## Chance per second that a wandering animal turns round or stops.
+@export var wander_turn: float = 0.3
+## Chickens are restless: they turn this often per second.
+@export var chicken_turn: float = 2.0
+
 @export_group("Watchers")
 ## Farmer's quiet time between checks, min and max seconds, per hour of night.
 @export var farmer_gap_min: Array[float] = [5.0, 4.5, 4.0, 3.5, 3.0]
