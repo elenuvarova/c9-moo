@@ -12,12 +12,12 @@ const POPUP_TIME := 1.0
 const CAUGHT_TIME := 1.2
 ## The farmhouse: walls, the farmer's window and grandma's attic window.
 const HOUSE := Rect2(6, 104, 44, 46)
-const WINDOW := Rect2(35.75, 129, 19.5, 12)
-const ATTIC := Rect2(14.75, 111, 6.75, 9)
+const WINDOW := Rect2(35.75, 139, 19.5, 12)
+const ATTIC := Rect2(14.75, 121, 6.75, 9)
 ## Where the house sprite's top-left goes, and its units per texel.
-const HOUSE_AT := Vector2(-5.5, 73.5)
+const HOUSE_AT := Vector2(-5.5, 83.5)
 const HOUSE_TEXEL := 0.75
-const WASHING_LINE_Y := 128.0
+const WASHING_LINE_Y := 138.0
 const MOON_POS := Vector2(286, 34)
 
 var run: Run
@@ -43,7 +43,18 @@ var _used := {}
 func _ready() -> void:
 	_tex = Style.load_sprites()
 	for key in _tex:
-		_used[key] = (_tex[key] as Texture2D).get_image().get_used_rect()
+		var img := (_tex[key] as Texture2D).get_image()
+		var frames := Style.frame_count(_tex[key])
+		if frames > 1:
+			# Strips: one box that holds every frame, measured in frame space.
+			var h := img.get_height()
+			var box := Rect2i()
+			for f in frames:
+				var r := img.get_region(Rect2i(f * h, 0, h, h)).get_used_rect()
+				box = r if box.size == Vector2i.ZERO else box.merge(r)
+			_used[key] = box
+		else:
+			_used[key] = img.get_used_rect()
 
 
 func start(tuning: Tuning, seed_value: int) -> void:
@@ -54,7 +65,7 @@ func start(tuning: Tuning, seed_value: int) -> void:
 		_sfx(&"combo"))
 	run.caught.connect(_on_caught)
 	run.barked.connect(func() -> void:
-		_popup(Vector2(run.tuning.dog_x + 6, 126), "WOOF", Style.TEXT)
+		_popup(Vector2(run.tuning.dog_x + 6, 136), "WOOF", Style.TEXT)
 		_sfx(&"bark"))
 	run.hour_started.connect(func(_h: int) -> void: _sfx(&"hour"))
 	run.finished.connect(func(score: int, cause: StringName) -> void: run_finished.emit(score, cause))
@@ -137,8 +148,9 @@ func _window_rect(w: Watcher) -> Rect2:
 
 ## Draws the visible part of a sprite with its bottom centre at `at`.
 ## `flip` mirrors it; `turn` rotates it around that point.
-func _sprite(key: String, at: Vector2, texel: float, flip := false, turn := 0.0, tint := Color.WHITE) -> void:
+func _sprite(key: String, at: Vector2, texel: float, flip := false, turn := 0.0, tint := Color.WHITE, frame := 0) -> void:
 	var used: Rect2i = _used[key]
+	used.position.x += frame * (_tex[key] as Texture2D).get_height()
 	var size := Vector2(used.size)
 	draw_set_transform(at, turn, Vector2(texel * (-1.0 if flip else 1.0), texel))
 	draw_texture_rect_region(_tex[key], Rect2(Vector2(-size.x / 2.0, -size.y), size), Rect2(used), tint)
@@ -170,7 +182,10 @@ func _draw() -> void:
 	_draw_kennel()
 	if run.beam.on:
 		_draw_beam()
-	for item in run.liftables:
+	# Junk at the back, animals in front, whatever is rising on top.
+	var order := run.liftables.duplicate()
+	order.sort_custom(func(p: Liftable, q: Liftable) -> bool: return _depth(p) < _depth(q))
+	for item in order:
 		_draw_item(item)
 	_draw_ufo()
 	for p in _popups:
@@ -191,7 +206,7 @@ func _draw_house() -> void:
 	_draw_window(run.grandma, ATTIC)
 	if run.farmer.state == S.SHADOW or run.grandma.state == S.SHADOW:
 		var blink := int(_time * 6.0) % 2 == 0
-		draw_string(Style.DISPLAY, Vector2(26, 92), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
+		draw_string(Style.DISPLAY, Vector2(26, 102), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
 
 
 func _draw_window(w: Watcher, rect: Rect2) -> void:
@@ -267,6 +282,11 @@ func _draw_beam() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+func _depth(item: Liftable) -> float:
+	var base := 0.0 if item.kind in [K.SCARECROW, K.LAUNDRY] else 1.0
+	return base + item.progress * 10.0
+
+
 func _item_y(item: Liftable) -> float:
 	var g := run.tuning.ground_y
 	if item.kind == K.LAUNDRY:
@@ -281,10 +301,14 @@ func _draw_item(item: Liftable) -> void:
 		K.CALF, K.COW, K.PRIZE when _tex.has("cow"):
 			var t := {K.CALF: 0.5, K.COW: 0.7, K.PRIZE: 0.8}[item.kind] as float
 			var right := item.vel_x > 0.0
-			if item.progress > 0.0:
+			if item.progress > 0.0 and _tex.has("cow_float_strip"):
+				_sprite("cow_float_strip", at, t, right, sin(_time * 6.0) * 0.05, Color.WHITE, int(_time * 10.0) % 8)
+			elif item.progress > 0.0:
 				_sprite("cow_float", at, t, right, sin(_time * 14.0) * 0.08)
+			elif item.vel_x != 0.0 and _tex.has("cow_walk_strip"):
+				_sprite("cow_walk_strip", at, t, right, 0.0, Color.WHITE, int(_time * 8.0 + item.x) % 8)
 			else:
-				_sprite("cow", at + Vector2(0, absf(sin(_time * 8.0 + item.x)) * -0.5 if item.vel_x != 0.0 else 0.0), t, right)
+				_sprite("cow", at, t, right)
 			if item.kind == K.PRIZE:
 				draw_circle(at + Vector2(0, -8), 2.2, Style.RIBBON)
 				draw_circle(at + Vector2(0, -8), 1.0, Style.GOLD)

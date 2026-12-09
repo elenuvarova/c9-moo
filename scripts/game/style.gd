@@ -74,6 +74,8 @@ const SPRITES := {
 	"kennel": "res://assets/sprites/kennel.png",
 	"scarecrow": "res://assets/sprites/scarecrow.png",
 	"laundry": "res://assets/sprites/laundry.png",
+	"cow_walk_strip": "res://assets/sprites/cow_walk_strip.png",
+	"cow_float_strip": "res://assets/sprites/cow_float_strip.png",
 }
 
 

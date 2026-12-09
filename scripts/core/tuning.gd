@@ -27,7 +27,7 @@ extends Resource
 ## Flying speed, px/s; while someone looks out, the "moon" drifts slower.
 @export var ufo_speed: float = 90.0
 @export var moon_speed: float = 45.0
-@export var ground_y: float = 150.0
+@export var ground_y: float = 160.0
 
 @export_group("Beam")
 ## Half width of the beam at the ground, px.
