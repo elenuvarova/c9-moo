@@ -38,7 +38,7 @@ const NIGHTCAP := Color("#7fb2ff")
 const HULL := Color("#a9b3c9")
 const DOME := Color("#7ef0e0")
 const LIGHTS := Color("#ff6b9a")
-const BEAM := Color(0.75, 1.0, 0.55, 0.28)
+const BEAM := Color(0.45, 0.95, 1.0, 0.32)
 
 # Field
 const COW := Color("#f2efe8")
@@ -61,7 +61,15 @@ const GOLD := Color("#ffd84a")
 
 ## Sprite sheets are horizontal strips of square frames. Empty until the
 ## art direction is chosen.
-const SPRITES := {}
+const SPRITES := {
+	"bg": "res://assets/sprites/bg.png",
+	"house": "res://assets/sprites/house.png",
+	"cow": "res://assets/sprites/cow.png",
+	"cow_float": "res://assets/sprites/cow_float.png",
+	"farmer": "res://assets/sprites/farmer.png",
+	"ufo": "res://assets/sprites/ufo.png",
+	"ufo_moon": "res://assets/sprites/ufo_moon.png",
+}
 
 
 ## Loads every sprite that exists; missing ones are simply absent, so callers

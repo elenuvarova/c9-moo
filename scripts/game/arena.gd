@@ -12,8 +12,11 @@ const POPUP_TIME := 1.0
 const CAUGHT_TIME := 1.2
 ## The farmhouse: walls, the farmer's window and grandma's attic window.
 const HOUSE := Rect2(6, 104, 44, 46)
-const WINDOW := Rect2(14, 116, 16, 13)
-const ATTIC := Rect2(23, 93, 10, 7)
+const WINDOW := Rect2(35.75, 129, 19.5, 12)
+const ATTIC := Rect2(14.75, 111, 6.75, 9)
+## Where the house sprite's top-left goes, and its units per texel.
+const HOUSE_AT := Vector2(-5.5, 73.5)
+const HOUSE_TEXEL := 0.75
 const WASHING_LINE_Y := 128.0
 const MOON_POS := Vector2(286, 34)
 
@@ -30,8 +33,17 @@ var _stars: Array[Vector2] = []
 var _time := 0.0
 var _trauma := 0.0
 var _was := {}
+## Loaded sprites and the part of each image that is not transparent.
+var _tex := {}
+var _used := {}
 
 @onready var _hud: Hud = $Hud
+
+
+func _ready() -> void:
+	_tex = Style.load_sprites()
+	for key in _tex:
+		_used[key] = (_tex[key] as Texture2D).get_image().get_used_rect()
 
 
 func start(tuning: Tuning, seed_value: int) -> void:
@@ -123,17 +135,36 @@ func _window_rect(w: Watcher) -> Rect2:
 
 # --- drawing ------------------------------------------------------------------
 
+## Draws the visible part of a sprite with its bottom centre at `at`.
+## `flip` mirrors it; `turn` rotates it around that point.
+func _sprite(key: String, at: Vector2, texel: float, flip := false, turn := 0.0, tint := Color.WHITE) -> void:
+	var used: Rect2i = _used[key]
+	var size := Vector2(used.size)
+	draw_set_transform(at, turn, Vector2(texel * (-1.0 if flip else 1.0), texel))
+	draw_texture_rect_region(_tex[key], Rect2(Vector2(-size.x / 2.0, -size.y), size), Rect2(used), tint)
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw() -> void:
-	draw_rect(Rect2(-8, 0, 336, 188), Style.SKY)
-	draw_rect(Rect2(-8, 100, 336, 50), Style.SKY_LOW)
-	for star in _stars:
-		draw_rect(Rect2(star, Vector2.ONE * 0.5), Style.STAR)
+	if _tex.has("bg"):
+		draw_rect(Rect2(-8, -8, 336, 196), Style.SKY)
+		draw_texture(_tex["bg"], Vector2.ZERO)
+	else:
+		draw_rect(Rect2(-8, 0, 336, 188), Style.SKY)
+		draw_rect(Rect2(-8, 100, 336, 50), Style.SKY_LOW)
+		for star in _stars:
+			draw_rect(Rect2(star, Vector2.ONE * 0.5), Style.STAR)
+	for i in 4:
+		draw_circle(MOON_POS, 9.0 + 4.0 - i, Color(Style.MOON, 0.06 * (i + 1)))
 	draw_circle(MOON_POS, 9.0, Style.MOON)
+	draw_circle(MOON_POS + Vector2(-3, -2), 1.6, Style.MOON.darkened(0.08))
+	draw_circle(MOON_POS + Vector2(3, 3), 1.1, Style.MOON.darkened(0.08))
 	if run == null:
 		return
 	var ground := run.tuning.ground_y
-	draw_rect(Rect2(-8, ground, 336, 40), Style.GROUND)
-	draw_line(Vector2(-8, ground), Vector2(328, ground), Style.GROUND_EDGE, 1.0)
+	if not _tex.has("bg"):
+		draw_rect(Rect2(-8, ground, 336, 40), Style.GROUND)
+		draw_line(Vector2(-8, ground), Vector2(328, ground), Style.GROUND_EDGE, 1.0)
 	_draw_house()
 	draw_line(Vector2(64, WASHING_LINE_Y), Vector2(96, WASHING_LINE_Y), Style.MUTED, 0.5)
 	_draw_kennel()
@@ -149,16 +180,24 @@ func _draw() -> void:
 
 
 func _draw_house() -> void:
-	draw_rect(HOUSE, Style.HOUSE)
-	draw_colored_polygon(PackedVector2Array([Vector2(2, HOUSE.position.y), Vector2(28, 84), Vector2(54, HOUSE.position.y)]), Style.ROOF)
+	if _tex.has("house"):
+		draw_set_transform(HOUSE_AT, 0.0, Vector2.ONE * HOUSE_TEXEL)
+		draw_texture(_tex["house"], Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_rect(HOUSE, Style.HOUSE)
+		draw_colored_polygon(PackedVector2Array([Vector2(2, HOUSE.position.y), Vector2(28, 84), Vector2(54, HOUSE.position.y)]), Style.ROOF)
 	_draw_window(run.farmer, WINDOW)
 	_draw_window(run.grandma, ATTIC)
 	if run.farmer.state == S.SHADOW or run.grandma.state == S.SHADOW:
 		var blink := int(_time * 6.0) % 2 == 0
-		draw_string(Style.DISPLAY, Vector2(23, 80), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
+		draw_string(Style.DISPLAY, Vector2(26, 92), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
 
 
 func _draw_window(w: Watcher, rect: Rect2) -> void:
+	if _tex.has("house"):
+		_draw_window_lit(w, rect)
+		return
 	match w.state:
 		S.SLEEP:
 			draw_rect(rect, Style.WINDOW_DARK)
@@ -179,6 +218,23 @@ func _draw_window(w: Watcher, rect: Rect2) -> void:
 	draw_rect(rect, Style.ROOF, false, 0.5)
 
 
+func _draw_window_lit(w: Watcher, rect: Rect2) -> void:
+	if w.state == S.SLEEP:
+		return
+	for i in 3:
+		draw_rect(rect.grow(3.0 - i), Color(Style.LAMP, 0.12))
+	draw_rect(rect, Style.LAMP)
+	if w.state == S.SHADOW:
+		var shake := sin(_time * 40.0) * 0.5
+		draw_rect(Rect2(rect.position + Vector2(rect.size.x * 0.3 + shake, rect.size.y * 0.25), rect.size * Vector2(0.4, 0.75)), Style.SILHOUETTE)
+	elif (w.state == S.LOOK or w.state == S.ANGRY) and w.who == &"farmer" and _tex.has("farmer"):
+		var tint := Color.WHITE if w.state == S.LOOK else Color(1.0, 0.6, 0.6)
+		_sprite("farmer", Vector2(rect.get_center().x, rect.end.y + 2.0), 0.5, run.ufo_pos.x < rect.get_center().x, 0.0, tint)
+	elif w.state == S.LOOK or w.state == S.ANGRY:
+		var r := rect.size.y * 0.32
+		draw_circle(rect.get_center(), r, Style.FARMER if w.state == S.LOOK else Style.DANGER)
+
+
 func _draw_kennel() -> void:
 	var x := run.tuning.dog_x + 12.0
 	var g := run.tuning.ground_y
@@ -195,7 +251,15 @@ func _draw_beam() -> void:
 	var top := run.ufo_pos.y + 4.0
 	var g := run.tuning.ground_y
 	var half := run.tuning.beam_half_width
-	draw_colored_polygon(PackedVector2Array([Vector2(x - 4, top), Vector2(x + 4, top), Vector2(x + half, g), Vector2(x - half, g)]), Style.BEAM)
+	var pts := PackedVector2Array([Vector2(x - 6, top), Vector2(x + 6, top), Vector2(x + half, g), Vector2(x - half, g)])
+	var strong := Color(Style.BEAM, 0.55)
+	var weak := Color(Style.BEAM, 0.18)
+	draw_polygon(pts, PackedColorArray([strong, strong, weak, weak]))
+	var shimmer := fmod(_time * 40.0, g - top)
+	draw_line(Vector2(x - half * 0.5, g - shimmer), Vector2(x + half * 0.5, g - shimmer), Color(1, 1, 1, 0.15), 1.0)
+	draw_set_transform(Vector2(x, g), 0.0, Vector2(1.0, 0.25))
+	draw_circle(Vector2.ZERO, half, Color(Style.BEAM, 0.35))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _item_y(item: Liftable) -> float:
@@ -209,6 +273,16 @@ func _draw_item(item: Liftable) -> void:
 	var at := Vector2(item.x, _item_y(item))
 	var kick := sin(_time * 18.0) * 1.0 if item.progress > 0.0 else 0.0
 	match item.kind:
+		K.CALF, K.COW, K.PRIZE when _tex.has("cow"):
+			var t := {K.CALF: 0.5, K.COW: 0.7, K.PRIZE: 0.8}[item.kind] as float
+			var right := item.vel_x > 0.0
+			if item.progress > 0.0:
+				_sprite("cow_float", at, t, right, sin(_time * 14.0) * 0.08)
+			else:
+				_sprite("cow", at + Vector2(0, absf(sin(_time * 8.0 + item.x)) * -0.5 if item.vel_x != 0.0 else 0.0), t, right)
+			if item.kind == K.PRIZE:
+				draw_circle(at + Vector2(0, -8), 2.2, Style.RIBBON)
+				draw_circle(at + Vector2(0, -8), 1.0, Style.GOLD)
 		K.CALF, K.COW, K.PRIZE:
 			var s := {K.CALF: 0.65, K.COW: 1.0, K.PRIZE: 1.1}[item.kind] as float
 			var body := Rect2(at + Vector2(-8, -9) * s, Vector2(16, 6) * s)
@@ -241,8 +315,16 @@ func _draw_item(item: Liftable) -> void:
 func _draw_ufo() -> void:
 	var at := run.ufo_pos
 	var tumble := run.stun_left * 10.0
+	var moon_face := not run.beam.on and run.window_lit() and run.stun_left <= 0.0
+	if _tex.has("ufo"):
+		var bob := sin(_time * 3.0) * 1.0
+		if moon_face:
+			_sprite("ufo_moon", at + Vector2(0, 12), 0.38, false, tumble)
+		else:
+			_sprite("ufo", at + Vector2(0, 14 + bob), 0.5, false, tumble)
+		return
 	draw_set_transform(at, tumble, Vector2.ONE)
-	if not run.beam.on and run.window_lit() and run.stun_left <= 0.0:
+	if moon_face:
 		# "I am the moon."
 		draw_circle(Vector2.ZERO, 9.0, Style.MOON)
 		draw_circle(Vector2(-3, -1.5), 0.9, Style.INK)
