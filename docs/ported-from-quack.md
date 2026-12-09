@@ -11,5 +11,13 @@ Source: `c9-quack`, branch `proto/greybox`, commit `2073116` (9 Dec 2026). Each 
 | `tools/export.sh` | same | game name in output paths |
 | `export_presets.cfg` | same | game name, bundle id |
 | `tests/core/test_smoke.gd` | same | none |
+| `scripts/app/controls.gd`, `tests/app/test_controls.gd` | same | action `quack` → `beam` |
+| `scripts/game/juice.gd`, `tests/game/test_juice.gd` | same | none |
+| `scripts/app/sound.gd` | same | music path; no loop points until there is music |
+| `scripts/game/style.gd` | same | only the generic helpers (`load_sprites`, `frame_count`, `texel_for`, `snap`); colours are Moo's |
+| `scripts/app/session_log.gd`, `tests/app/test_session_log.gd` | same | column `level` → `hour` |
+| `scripts/app/sessions_report.gd`, `tests/app/test_sessions_report.gd`, `tools/sessions_report.gd` | same | none |
+| `tools/contact_sheet.gd` | same | none |
+| `assets/fonts/monogram.ttf`, `PressStart2P-Regular.ttf`, `PressStart2P-OFL.txt` | same | none |
 
 The table grows as the booth code is ported (plan tasks T6–T13).

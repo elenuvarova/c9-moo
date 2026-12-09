@@ -25,13 +25,13 @@ Approved by Elena on 9 Dec 2026. The game rules are in [design.md](design.md); t
 
 ## Stage 1. Grey box (10–12 Dec), check on 13 Dec
 
-- [ ] T1 `Tuning` and `Beam` (0.35 s relight lock, `cut()` until the button is released).
-- [ ] T2 `Watcher`: SLEEP → LAMP → SHADOW → LOOK → SLEEP, fakes, `bark()`, `look_after()`, `scold()`; shadow never under 0.6 s.
-- [ ] T3 `Liftable` and `Pasture`: seven kinds, herd of four, prize cow, chickens that follow the beam, the dog.
-- [ ] T4 `Run`: lift and sink, freeze while watched, shared pull, double points, combo, catches with 2.5 s of protection, grandma, dog barks, hours, end causes.
-- [ ] T5 `MissionReport`: haul lines, base's remark, end title.
-- [ ] T6 Grey-box arena and HUD (night clock).
-- [ ] T7 Short loop, `sessions.csv`, builds for the playtest, `docs/playtest.md`.
+- [x] T1 `Tuning` and `Beam` (0.35 s relight lock, `cut()` until the button is released).
+- [x] T2 `Watcher`: SLEEP → LAMP → SHADOW → LOOK → SLEEP, fakes, `bark()`, `look_after()`, `scold()`; shadow never under 0.6 s.
+- [x] T3 `Liftable` and `Pasture`: seven kinds, herd of four, prize cow, chickens that follow the beam, the dog.
+- [x] T4 `Run`: lift and sink, freeze while watched, shared pull, double points, combo, catches with 2.5 s of protection, grandma, dog barks, hours, end causes.
+- [x] T5 `MissionReport`: haul lines, base's remark, end title.
+- [x] T6 Grey-box arena and HUD (night clock).
+- [x] T7 Short loop, `sessions.csv`, builds for the playtest, `docs/playtest.md`.
 
 **13 Dec, Elena decides:** is it funny; do people play again unasked; is it clear in 5 seconds (and do they work out on their own that they must let go); after a catch, do they understand why; median run 60–90 s. If not, tune the numbers; if that fails, go back to the other two designs.
 

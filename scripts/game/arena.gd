@@ -1,0 +1,259 @@
+class_name Arena
+extends Node2D
+## Plays one Run: feeds it input every physics frame and draws the farm at
+## night as flat shapes (grey box). Knows nothing about menus or scores.
+
+signal run_finished(score: int, cause: StringName)
+
+const K := Liftable.Kind
+const S := Watcher.State
+## How long pop-up words stay on screen (s).
+const POPUP_TIME := 1.0
+const CAUGHT_TIME := 1.2
+## The farmhouse: walls, the farmer's window and grandma's attic window.
+const HOUSE := Rect2(6, 104, 44, 46)
+const WINDOW := Rect2(14, 116, 16, 13)
+const ATTIC := Rect2(23, 93, 10, 7)
+const WASHING_LINE_Y := 128.0
+const MOON_POS := Vector2(286, 34)
+
+var run: Run
+## Returns {"move": Vector2, "beam": bool}. Defaults to the keyboard and gamepad.
+var input_source: Callable = Controls.read
+## Optional: set by Main for real play; null on attract and in tests (silent).
+var sound: Sound
+## Off in the operator menu for players who find screen shake uncomfortable.
+var shake_enabled := true
+
+var _popups: Array[Dictionary] = []
+var _stars: Array[Vector2] = []
+var _time := 0.0
+var _trauma := 0.0
+var _was := {}
+
+@onready var _hud: Hud = $Hud
+
+
+func start(tuning: Tuning, seed_value: int) -> void:
+	run = Run.new(tuning, seed_value)
+	run.beamed_up.connect(_on_beamed_up)
+	run.combo.connect(func(n: int) -> void:
+		_popup(run.ufo_pos + Vector2(0, -14), "DOUBLE MOO" if n == 2 else "%dx MOO" % n, Style.GOLD)
+		_sfx(&"combo"))
+	run.caught.connect(_on_caught)
+	run.barked.connect(func() -> void:
+		_popup(Vector2(run.tuning.dog_x + 6, 126), "WOOF", Style.TEXT)
+		_sfx(&"bark"))
+	run.hour_started.connect(func(_h: int) -> void: _sfx(&"hour"))
+	run.finished.connect(func(score: int, cause: StringName) -> void: run_finished.emit(score, cause))
+	_popups.clear()
+	_was.clear()
+	_trauma = 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	_stars.clear()
+	for i in 40:
+		_stars.append(Vector2(rng.randf_range(0, 320), rng.randf_range(14, 100)))
+	_hud.run = run
+	queue_redraw()
+
+
+## Texts of the pop-ups on screen now (for tests).
+func popup_texts() -> Array:
+	return _popups.map(func(p: Dictionary) -> String: return p["text"])
+
+
+func _physics_process(delta: float) -> void:
+	_time += delta
+	for p in _popups:
+		p["age"] += delta
+	_popups = _popups.filter(func(p: Dictionary) -> bool: return p["age"] < p["life"])
+	_trauma = Juice.decay(_trauma, delta)
+	position = Juice.shake(_trauma, _time) if shake_enabled else Vector2.ZERO
+	_hud.position = -position
+	if run != null and not run.is_over:
+		var input: Dictionary = input_source.call()
+		run.step(delta, input["move"], input["beam"])
+		_watch_windows()
+	queue_redraw()
+	_hud.queue_redraw()
+
+
+func _on_beamed_up(item: Liftable, points: int, lit: bool) -> void:
+	var at := Vector2(item.x, run.tuning.ufo_y - 10)
+	_popup(at, "+%d" % points if points > 0 else "?", Style.GOLD if points > 0 else Style.MUTED)
+	if lit and item.is_cow():
+		_popup(at + Vector2(0, -9), "NERVES x2", Style.LAMP)
+	_sfx(&"moo" if item.is_cow() else &"pop")
+
+
+func _on_caught(_who: StringName, percent: int) -> void:
+	var cargo := "COW AT %d%%" % percent if percent > 0 else "EMPTY BEAM"
+	_popup(Vector2(160, 70), "CAUGHT - " + cargo, Style.DANGER, CAUGHT_TIME)
+	_trauma = 0.8
+	_sfx(&"slipper")
+
+
+## "Hm." when a look ends without a catch; the lamp click and the shutters.
+func _watch_windows() -> void:
+	for w: Watcher in [run.farmer, run.grandma]:
+		var before: int = _was.get(w.who, S.SLEEP)
+		if before == S.LOOK and w.state == S.SLEEP:
+			var at := _window_rect(w).get_center() + Vector2(14, -10)
+			_popup(at, "Hm.", Style.TEXT)
+		elif before != S.LAMP and w.state == S.LAMP:
+			_sfx(&"lamp")
+		elif before != S.SHADOW and w.state == S.SHADOW:
+			_sfx(&"shutters")
+		_was[w.who] = w.state
+
+
+func _popup(at: Vector2, text: String, color: Color, life := POPUP_TIME) -> void:
+	_popups.append({"pos": at, "text": text, "color": color, "age": 0.0, "life": life})
+
+
+func _sfx(name: StringName) -> void:
+	if sound != null:
+		sound.play(name)
+
+
+func _window_rect(w: Watcher) -> Rect2:
+	return WINDOW if w.who == &"farmer" else ATTIC
+
+
+# --- drawing ------------------------------------------------------------------
+
+func _draw() -> void:
+	draw_rect(Rect2(-8, 0, 336, 188), Style.SKY)
+	draw_rect(Rect2(-8, 100, 336, 50), Style.SKY_LOW)
+	for star in _stars:
+		draw_rect(Rect2(star, Vector2.ONE * 0.5), Style.STAR)
+	draw_circle(MOON_POS, 9.0, Style.MOON)
+	if run == null:
+		return
+	var ground := run.tuning.ground_y
+	draw_rect(Rect2(-8, ground, 336, 40), Style.GROUND)
+	draw_line(Vector2(-8, ground), Vector2(328, ground), Style.GROUND_EDGE, 1.0)
+	_draw_house()
+	draw_line(Vector2(64, WASHING_LINE_Y), Vector2(96, WASHING_LINE_Y), Style.MUTED, 0.5)
+	_draw_kennel()
+	if run.beam.on:
+		_draw_beam()
+	for item in run.liftables:
+		_draw_item(item)
+	_draw_ufo()
+	for p in _popups:
+		var k: float = Juice.pop(p["age"] / 0.25)
+		var at: Vector2 = p["pos"] + Vector2(0, -6.0 * p["age"])
+		draw_string(Style.BODY, at + Vector2(-80, 0), p["text"], HORIZONTAL_ALIGNMENT_CENTER, 160, int(16 * k) if k > 0.5 else 8, p["color"])
+
+
+func _draw_house() -> void:
+	draw_rect(HOUSE, Style.HOUSE)
+	draw_colored_polygon(PackedVector2Array([Vector2(2, HOUSE.position.y), Vector2(28, 84), Vector2(54, HOUSE.position.y)]), Style.ROOF)
+	_draw_window(run.farmer, WINDOW)
+	_draw_window(run.grandma, ATTIC)
+	if run.farmer.state == S.SHADOW or run.grandma.state == S.SHADOW:
+		var blink := int(_time * 6.0) % 2 == 0
+		draw_string(Style.DISPLAY, Vector2(23, 80), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
+
+
+func _draw_window(w: Watcher, rect: Rect2) -> void:
+	match w.state:
+		S.SLEEP:
+			draw_rect(rect, Style.WINDOW_DARK)
+		S.LAMP:
+			draw_rect(rect, Style.LAMP)
+		S.SHADOW:
+			draw_rect(rect, Style.LAMP)
+			var shake := sin(_time * 40.0) * 0.5
+			draw_rect(Rect2(rect.position + Vector2(rect.size.x * 0.3 + shake, rect.size.y * 0.25), rect.size * Vector2(0.4, 0.75)), Style.SILHOUETTE)
+		S.LOOK, S.ANGRY:
+			draw_rect(rect, Style.LAMP)
+			var head := rect.position + Vector2(rect.size.x + 2, rect.size.y * 0.45)
+			var r := rect.size.y * 0.32
+			draw_circle(head, r, Style.FARMER if w.state == S.LOOK else Style.DANGER)
+			draw_colored_polygon(PackedVector2Array([head + Vector2(-r, -r * 0.6), head + Vector2(r * 1.8, -r * 2.2), head + Vector2(r, -r * 0.6)]), Style.NIGHTCAP)
+			var eye := signf(run.ufo_pos.x - head.x) * r * 0.35
+			draw_circle(head + Vector2(eye, -r * 0.1), r * 0.18, Style.INK)
+	draw_rect(rect, Style.ROOF, false, 0.5)
+
+
+func _draw_kennel() -> void:
+	var x := run.tuning.dog_x + 12.0
+	var g := run.tuning.ground_y
+	draw_rect(Rect2(x - 6, g - 9, 12, 9), Style.KENNEL)
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 8, g - 9), Vector2(x, g - 15), Vector2(x + 8, g - 9)]), Style.ROOF)
+	draw_rect(Rect2(x - 2.5, g - 6, 5, 6), Style.INK)
+	if run.bark_fill > 0.0:
+		var w := 14.0 * run.bark_fill / run.tuning.bark_time
+		draw_rect(Rect2(x - 7, g + 3, w, 1.5), Style.DANGER)
+
+
+func _draw_beam() -> void:
+	var x := run.ufo_pos.x
+	var top := run.ufo_pos.y + 4.0
+	var g := run.tuning.ground_y
+	var half := run.tuning.beam_half_width
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 4, top), Vector2(x + 4, top), Vector2(x + half, g), Vector2(x - half, g)]), Style.BEAM)
+
+
+func _item_y(item: Liftable) -> float:
+	var g := run.tuning.ground_y
+	if item.kind == K.LAUNDRY:
+		g = WASHING_LINE_Y + 8.0
+	return lerpf(g, run.tuning.ufo_y + 6.0, item.progress)
+
+
+func _draw_item(item: Liftable) -> void:
+	var at := Vector2(item.x, _item_y(item))
+	var kick := sin(_time * 18.0) * 1.0 if item.progress > 0.0 else 0.0
+	match item.kind:
+		K.CALF, K.COW, K.PRIZE:
+			var s := {K.CALF: 0.65, K.COW: 1.0, K.PRIZE: 1.1}[item.kind] as float
+			var body := Rect2(at + Vector2(-8, -9) * s, Vector2(16, 6) * s)
+			draw_rect(body, Style.COW)
+			draw_circle(body.position + body.size * Vector2(0.35, 0.5), 1.6 * s, Style.SPOT)
+			var face := -1.0 if item.vel_x < 0.0 else 1.0
+			draw_rect(Rect2(at + Vector2(face * 8 - 2.5, -11) * s, Vector2(5, 5) * s), Style.COW)
+			for leg in [-6.0, -3.0, 3.0, 6.0]:
+				draw_line(at + Vector2(leg * s, -3 * s), at + Vector2(leg * s + kick, 0), Style.COW, 1.0)
+			if item.progress > 0.0:
+				var chew := int(_time * 5.0) % 2
+				draw_rect(Rect2(at + Vector2(face * 9.5 - 1, -7.5 + chew) * s, Vector2(2, 1)), Style.SPOT)
+			if item.kind == K.PRIZE:
+				draw_circle(body.position + Vector2(body.size.x * 0.7, 0), 2.2, Style.RIBBON)
+		K.CHICKEN:
+			draw_circle(at + Vector2(0, -3), 3.0, Style.CHICKEN)
+			draw_rect(Rect2(at + Vector2(-1, -7.5), Vector2(2, 1.5)), Style.COMB)
+		K.SCARECROW:
+			draw_line(at + Vector2(0, 0), at + Vector2(0, -16), Style.STRAW, 1.5)
+			draw_line(at + Vector2(-6, -11), at + Vector2(6, -11), Style.STRAW, 1.5)
+			draw_circle(at + Vector2(0, -17), 2.5, Style.STRAW)
+		K.LAUNDRY:
+			draw_rect(Rect2(at + Vector2(-3, -8), Vector2(6, 8)), Style.CLOTH)
+			draw_line(at + Vector2(0, -4), at + Vector2(0, 0), Style.SKY_LOW, 0.5)
+		K.DOG:
+			draw_rect(Rect2(at + Vector2(-5, -4), Vector2(10, 4)), Style.DOG)
+			draw_circle(at + Vector2(5, -4), 2.2, Style.DOG)
+
+
+func _draw_ufo() -> void:
+	var at := run.ufo_pos
+	var tumble := run.stun_left * 10.0
+	draw_set_transform(at, tumble, Vector2.ONE)
+	if not run.beam.on and run.window_lit() and run.stun_left <= 0.0:
+		# "I am the moon."
+		draw_circle(Vector2.ZERO, 9.0, Style.MOON)
+		draw_circle(Vector2(-3, -1.5), 0.9, Style.INK)
+		draw_circle(Vector2(3, -1.5), 0.9, Style.INK)
+		draw_line(Vector2(-2, 3), Vector2(2, 3), Style.INK, 0.6)
+	else:
+		draw_circle(Vector2(0, -3), 4.5, Style.DOME)
+		draw_set_transform(at, tumble, Vector2(1.0, 0.38))
+		draw_circle(Vector2.ZERO, 13.0, Style.HULL)
+		draw_set_transform(at, tumble, Vector2.ONE)
+		for i in 5:
+			var lit := (i + int(_time * 6.0)) % 5 == 0
+			draw_circle(Vector2(-9 + i * 4.5, 1), 0.9, Style.LIGHTS if lit else Style.HULL.darkened(0.3))
+	draw_set_transform(Vector2.ZERO)

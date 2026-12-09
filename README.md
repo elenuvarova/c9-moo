@@ -4,7 +4,7 @@ A small UFO over a farm at night. Beam up the cows before the farmer looks out o
 
 A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Category 3: event mini-game). Full design: [docs/design.md](docs/design.md). Plan and progress: [docs/plan.md](docs/plan.md).
 
-**Status:** grey-box prototype in progress, not playable yet.
+**Status:** grey-box prototype: one night from title to mission report, drawn with flat shapes. Booth screens, art and sound come next.
 
 ## Controls
 

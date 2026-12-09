@@ -1,0 +1,48 @@
+class_name SessionsReport
+extends Object
+## Summarizes run durations and the causes of lost lives from the session CSV.
+
+
+static func summarize(csv_text: String) -> Dictionary:
+	var empty := {"run_count": 0, "median_duration": 0.0, "life_loss_causes": {}}
+	if csv_text.strip_edges().is_empty():
+		return empty
+
+	var lines := csv_text.strip_edges().split("\n", false)
+	if lines.is_empty():
+		return empty
+	var header := lines[0].strip_edges().split(",")
+	var duration_column := -1
+	var causes_column := -1
+	for i in header.size():
+		match header[i].strip_edges():
+			"duration_s":
+				duration_column = i
+			"lives_lost_to":
+				causes_column = i
+	if duration_column < 0 or causes_column < 0:
+		return empty
+
+	var durations: Array[float] = []
+	var causes: Dictionary = {}
+	for line in lines.slice(1):
+		var columns := line.strip_edges().split(",", true)
+		if duration_column >= columns.size() or not columns[duration_column].strip_edges().is_valid_float():
+			continue
+		var duration := columns[duration_column].strip_edges().to_float()
+		if duration < 0.0 or not is_finite(duration):
+			continue
+		durations.append(duration)
+		if causes_column >= columns.size():
+			continue
+		for cause in columns[causes_column].split(";", false):
+			var key: String = cause.strip_edges()
+			if not key.is_empty():
+				causes[key] = int(causes.get(key, 0)) + 1
+
+	durations.sort()
+	var median := 0.0
+	if not durations.is_empty():
+		var middle := durations.size() / 2
+		median = durations[middle] if durations.size() % 2 == 1 else (durations[middle - 1] + durations[middle]) / 2.0
+	return {"run_count": durations.size(), "median_duration": median, "life_loss_causes": causes}

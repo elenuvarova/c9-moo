@@ -1,0 +1,56 @@
+extends GdUnitTestSuite
+## The arena feeds its input to the Run every physics frame and reports the end.
+
+const DT := 1.0 / 60.0
+
+
+func _arena(move := Vector2.ZERO, beam := false) -> Arena:
+	var arena: Arena = auto_free(load("res://scenes/game/arena.tscn").instantiate())
+	add_child(arena)
+	arena.input_source = func() -> Dictionary: return {"move": move, "beam": beam}
+	arena.start(Tuning.new(), 3)
+	return arena
+
+
+func test_arena_steps_the_run_with_its_input() -> void:
+	var arena := _arena(Vector2.RIGHT)
+	var start := arena.run.ufo_pos.x
+	for i in 20:
+		arena._physics_process(DT)
+	assert_float(arena.run.ufo_pos.x).is_greater(start)
+
+
+func test_arena_holds_the_beam_from_its_input() -> void:
+	var arena := _arena(Vector2.ZERO, true)
+	arena._physics_process(DT)
+	assert_bool(arena.run.beam.on).is_true()
+
+
+func test_arena_reports_the_end_once() -> void:
+	var arena := _arena()
+	var ends := []
+	arena.run_finished.connect(func(score: int, cause: StringName) -> void: ends.append(cause))
+	arena.run.elapsed = arena.run.tuning.run_time_cap - 0.001
+	for i in 5:
+		arena._physics_process(DT)
+	assert_array(ends).is_equal([&"dawn"])
+
+
+func test_a_cow_aboard_pops_its_points() -> void:
+	var arena := _arena()
+	var cow := Liftable.make(Liftable.Kind.COW, 100.0, arena.run.tuning)
+	arena.run.beamed_up.emit(cow, 4, true)
+	assert_array(arena.popup_texts()).contains(["+4", "NERVES x2"])
+
+
+func test_a_catch_shows_how_far_the_cow_got() -> void:
+	var arena := _arena()
+	arena.run.caught.emit(&"farmer", 89)
+	assert_array(arena.popup_texts()).contains(["CAUGHT - COW AT 89%"])
+
+
+func test_start_again_clears_the_previous_run() -> void:
+	var arena := _arena()
+	arena.run.caught.emit(&"farmer", 10)
+	arena.start(Tuning.new(), 4)
+	assert_array(arena.popup_texts()).is_empty()
