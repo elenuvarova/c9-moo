@@ -1,0 +1,57 @@
+class_name MissionReport
+extends RefCounted
+## The report to base at the end of a night: the haul counted by kind, a
+## title for how the night ended, and one deadpan remark from base.
+
+const K := Liftable.Kind
+
+
+## [{"kind", "count"}] in Liftable.Kind order, kinds with nothing left out.
+static func lines(haul: Array[Dictionary]) -> Array[Dictionary]:
+	var counts := _counts(haul)
+	var out: Array[Dictionary] = []
+	for kind in K.values():
+		if counts[kind] > 0:
+			out.append({"kind": kind, "count": counts[kind]})
+	return out
+
+
+## Base's remark: the first matching rule in docs/design.md wins.
+static func remark(haul: Array[Dictionary], score: int, times_caught: int) -> String:
+	var c := _counts(haul)
+	var cows: int = c[K.CALF] + c[K.COW] + c[K.PRIZE]
+	if haul.is_empty():
+		return "You had one job."
+	if c[K.DOG] > 0:
+		return "The dog has taken command of the ship."
+	if cows == 0:
+		return "None of this moos."
+	if score >= 30:
+		return "Earth is out of cows. Well done."
+	if c[K.PRIZE] > 0:
+		return "The one with the ribbon outranks you now."
+	if c[K.LAUNDRY] > 0:
+		return "The crew thanks you for the trousers."
+	if c[K.SCARECROW] > 0:
+		return "It does not moo. We checked."
+	if c[K.CHICKEN] >= 3:
+		return "Wrong animal. Please re-read the briefing."
+	if times_caught >= 2:
+		return "The slipper has been filed as evidence."
+	return "Acceptable. The cows seem unbothered."
+
+
+static func cause_title(cause: StringName) -> String:
+	match cause:
+		&"dawn": return "ROOSTER! SHIFT OVER"
+		&"no_lives": return "BUSTED"
+	return "MISSION REPORT"
+
+
+static func _counts(haul: Array[Dictionary]) -> Dictionary:
+	var counts := {}
+	for kind in K.values():
+		counts[kind] = 0
+	for entry in haul:
+		counts[entry["kind"]] += 1
+	return counts
