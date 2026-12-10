@@ -41,6 +41,6 @@ Deleting `booth.cfg` restores the default settings. A damaged `scores.json` give
 
 ## If something goes wrong
 
-- **No sound:** there are no sound files yet (stage 3); later, check the operator menu volume, then the computer's volume.
+- **No sound:** check Volume and Music in the operator menu, then the computer's volume. In a browser, sound starts only after the first key press or tap.
 - **Wrong monitor:** operator menu → Display.
 - **Game frozen or closed:** start it again. Scores are saved after every name entry.

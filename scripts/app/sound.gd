@@ -5,12 +5,10 @@ extends Node
 ## the game runs silently without assets (and in tests).
 
 const SFX_DIR := "res://assets/audio/sfx/"
-const MUSIC_PATH := "res://assets/audio/music/night.mp3"
+## The night theme loops by itself: its import sets loop_begin (after the
+## intro) and the file ends exactly at the loop end, so there is no seam.
+const MUSIC_PATH := "res://assets/audio/music/night.wav"
 const POOL := 8
-## Loop points of the night theme. No music file yet: until there is one,
-## the game is silent and the file simply plays to its end and restarts.
-const LOOP_START := 0.0
-const LOOP_END := INF
 ## Effects and music sit a little below full scale so stacked sounds do not clip.
 const SFX_DB := -4.0
 const MUSIC_DB := -12.0
@@ -19,7 +17,6 @@ var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _streams := {}
 var _music: AudioStreamPlayer
-var _want_music := false
 ## Names actually played, newest last; tests read it.
 var played: Array[StringName] = []
 ## Video takes: every effect played, as [frame, name, pitch, volume_db], so
@@ -44,12 +41,8 @@ func _ready() -> void:
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = MUSIC_DB
-	# The file does not loop by itself: if a hitch lets it run past the loop
-	# end (a frame longer than the tail), pick the loop up again.
-	_music.finished.connect(func() -> void:
-		if _want_music and music_enabled:
-			_music.play(LOOP_START))
 	add_child(_music)
+
 
 
 ## Plays an effect by file name (without extension), optionally pitched.
@@ -73,7 +66,6 @@ func play(sfx: StringName, pitch := 1.0, volume_db := 0.0) -> void:
 func music(on: bool) -> void:
 	if _music == null:
 		return
-	_want_music = on
 	if not on or not music_enabled:
 		_music.stop()
 		return
@@ -83,13 +75,6 @@ func music(on: bool) -> void:
 		_music.stream = load(MUSIC_PATH)
 	if _music.stream != null:
 		_music.play()
-
-
-func _process(_delta: float) -> void:
-	if _music != null and _music.playing:
-		var pos := _music.get_playback_position()
-		if pos >= LOOP_END:
-			_music.seek(LOOP_START + (pos - LOOP_END))
 
 
 func _stream(sfx: StringName) -> AudioStream:

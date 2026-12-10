@@ -258,9 +258,10 @@ func _finish() -> void:
 		_write("RESULT leak after %d runs: %s" % [runs_done, ", ".join(leaks_found)])
 	finished.emit()
 	if quit_when_done:
-		# Free the game first so the engine does not report it as left over.
+		# Free the game first so the engine does not report it as left over,
+		# and give the audio server a moment to let go of its last sounds.
 		main.queue_free()
-		await get_tree().process_frame
+		await get_tree().create_timer(0.3).timeout
 		get_tree().quit(0 if leaks_found.is_empty() else 1)
 
 

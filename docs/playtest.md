@@ -1,6 +1,6 @@
 # Moo playtest (13 Dec 2026)
 
-Goal: find out whether the game is funny and whether people want another night. The build is the full booth loop (attract → night → mission report → name → leaderboard → attract) with the first sprites; no sound yet. Running the booth: [booth-guide.md](booth-guide.md).
+Goal: find out whether the game is funny and whether people want another night. The build is the full booth loop (attract → night → mission report → name → leaderboard → attract) with the first sprites and the first sounds (generated, not yet heard by Elena; list in `docs/probes/PICKS.md`). Running the booth: [booth-guide.md](booth-guide.md).
 
 ## Builds
 

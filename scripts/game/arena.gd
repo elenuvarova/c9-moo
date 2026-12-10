@@ -95,7 +95,10 @@ func start(tuning: Tuning, seed_value: int) -> void:
 		_popup(Vector2(run.tuning.dog_x + 2, run.tuning.ground_y - 22), "WOOF", Style.INK, POPUP_TIME, &"bubble")
 		_sfx(&"bark"))
 	run.hour_started.connect(func(_h: int) -> void: _sfx(&"hour"))
-	run.finished.connect(func(score: int, cause: StringName) -> void: run_finished.emit(score, cause))
+	run.finished.connect(func(score: int, cause: StringName) -> void:
+		if cause == &"dawn":
+			_sfx(&"rooster")
+		run_finished.emit(score, cause))
 	_popups.clear()
 	_was.clear()
 	_trauma = 0.0

@@ -59,3 +59,25 @@ Picked: the farmer raising a slipper (`farmer_angry.png`), the dog asleep with a
 ## Stage 3: report labels and the icon
 
 The report names the three cows under their pictures (`calf`, `cow`, `prize`), since at report size they look alike; the haul row moved up 8 px to make room. The game icon replaces Godot's: the saucer beaming up a cow on the night sky, built from the game's own sprites by `tools/make_icon.gd` (rerun it if those sprites change).
+
+## Stage 3: sound (generated 10 Dec 2026) — in the game, not yet heard by anyone
+
+The agent cannot listen. The sounds were generated in PixelLab from text prompts and checked by measurement only: loudness, peaks, silence at the edges, and a spectrogram each (two bursts for the bark, three crow syllables for the rooster, a whoosh then a smack for the slipper). The first `hour` came out almost silent and was made again. Every effect is trimmed, mono and levelled by its role: the moo and the rooster loudest, menu ticks quietest.
+
+**Elena, please listen before the playtest:** `open assets/audio/sfx`, then select a file in Finder and press Space. In the game they also play on https://moo.ontwrpn.com.
+
+| File | When it plays | Listen for |
+|---|---|---|
+| `moo.wav` | a cow beamed aboard | funny, not a real-cow recording that sounds sad; your own phone moo (by 28 Dec) replaces it |
+| `pop.wav` | a chicken or junk aboard | short, does not annoy after the twentieth time |
+| `combo.wav` | combo | happy, short |
+| `bark.wav` | the dog barks | two woofs, not scary |
+| `hour.wav` | each new hour | a small bell, not a doorbell |
+| `slipper.wav` | after a catch | whoosh, then smack |
+| `lamp.wav` | a window lights up | a click you notice; it is the warning, so it must not hide under the music |
+| `shutters.wav` | grandma's shutters | wooden bang |
+| `confirm.wav`, `blip.wav`, `reset.wav` | menus, name entry, scores reset | quiet, not shrill |
+| `rooster.wav` | dawn, night over | one full crow |
+| `music/night.wav` | during the night only | sneaky, calm, the effects sit on top; the loop jump (after 1:26 back to 0:26) should not be heard |
+
+Any one that is wrong: say which, and what it should sound like instead; a new take costs one or two generations.

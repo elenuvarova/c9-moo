@@ -65,3 +65,13 @@ func test_words_have_their_look() -> void:
 	assert_str(arena.popup_kind("CAUGHT - COW AT 89%")).is_equal("stamp")
 	assert_str(arena.popup_kind("WOOF")).is_equal("bubble")
 	assert_str(arena.popup_kind("+2")).is_equal("word")
+
+
+func test_the_rooster_crows_at_dawn_and_not_when_the_lives_run_out() -> void:
+	var arena := _arena()
+	var sound: Sound = auto_free(Sound.new())
+	arena.sound = sound
+	arena.run.finished.emit(10, &"no_lives")
+	assert_array(sound.played).not_contains([&"rooster"])
+	arena.run.finished.emit(10, &"dawn")
+	assert_array(sound.played).contains([&"rooster"])
