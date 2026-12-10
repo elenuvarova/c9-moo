@@ -22,5 +22,9 @@ Source: `c9-quack`, branch `proto/greybox`, commit `2073116` (9 Dec 2026). Each 
 | `scripts/core/score_table.gd`, `scripts/app/scores.gd`, `tests/core/test_score_table.gd`, `tests/app/test_scores.gd` | same | none |
 | `scripts/core/booth_flow.gd`, `scripts/core/name_picker.gd`, `tests/core/test_booth_flow.gd`, `tests/core/test_name_picker.gd` | same | input key `quack` → `beam`; one comment |
 | `scripts/core/booth_config.gd`, `operator_menu.gd`, `hold_toggle.gd` and their tests | same | menu row `Quack button` → `Beam button` (`press to hold, press to let go` / `hold and let go`), with a new test; comments speak of the beam and the night clock |
+| `scripts/ui/screen_kit.gd` | same | night panel with a heading in lamp light instead of an editor window; `bug_key` → `kind_key`; Moo colours |
+| `scripts/ui/leaderboard.gd`, `tests/ui/test_leaderboard.gd` | same | heading `TODAY'S TOP SAUCERS`; live line `now playing: N MOOS` (new test); Moo colours |
+| `scripts/ui/name_entry.gd`, `scripts/ui/operator_menu_view.gd` | same | headings in the night panel; Moo colours |
+| `scripts/ui/mission_report_view.gd`, `tests/ui/test_mission_report_view.gd` | new (replaces Quack's `ResultLogbook`) | Moo's own |
 
 The table grows as the booth code is ported (plan tasks T6–T13).
