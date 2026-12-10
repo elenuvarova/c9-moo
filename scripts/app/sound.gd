@@ -12,11 +12,20 @@ const POOL := 8
 ## Effects and music sit a little below full scale so stacked sounds do not clip.
 const SFX_DB := -4.0
 const MUSIC_DB := -12.0
+## The beam hum: a loop (its import loops the whole file) that fades in and
+## out over HUM_FADE seconds, so starting and stopping it does not click.
+const HUM := &"hum"
+const HUM_DB := -6.0
+const HUM_FADE := 0.06
 
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _streams := {}
 var _music: AudioStreamPlayer
+var _hum: AudioStreamPlayer
+var _hum_gain := 0.0
+## True while the beam hum is wanted; tests read it.
+var humming := false
 ## Names actually played, newest last; tests read it.
 var played: Array[StringName] = []
 ## Video takes: every effect played, as [frame, name, pitch, volume_db], so
@@ -42,8 +51,32 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = MUSIC_DB
 	add_child(_music)
+	_hum = AudioStreamPlayer.new()
+	add_child(_hum)
 
 
+## The beam hum, on while the beam is on. Pitch follows the load.
+func hum(on: bool, pitch := 1.0) -> void:
+	humming = on
+	if _hum == null:
+		return
+	_hum.pitch_scale = clampf(pitch, 0.5, 2.0)
+	if on and not _hum.playing:
+		_hum.stream = _stream(HUM)
+		if _hum.stream != null:
+			_hum_gain = 0.0
+			_hum.volume_db = linear_to_db(0.0001)
+			_hum.play()
+
+
+func _process(delta: float) -> void:
+	if _hum == null or not _hum.playing:
+		return
+	_hum_gain = move_toward(_hum_gain, 1.0 if humming else 0.0, delta / HUM_FADE)
+	if _hum_gain <= 0.0:
+		_hum.stop()
+		return
+	_hum.volume_db = SFX_DB + HUM_DB + linear_to_db(_hum_gain)
 
 ## Plays an effect by file name (without extension), optionally pitched.
 func play(sfx: StringName, pitch := 1.0, volume_db := 0.0) -> void:

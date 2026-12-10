@@ -128,6 +128,8 @@ func _physics_process(delta: float) -> void:
 		var input: Dictionary = input_source.call()
 		run.step(delta, input["move"], input["beam"])
 		_watch_windows()
+	if sound != null:
+		sound.hum(run != null and not run.is_over and run.beam.on, _hum_pitch())
 	if run != null:
 		var face := _moon_face()
 		if face != _moon_was:
@@ -165,6 +167,8 @@ func _watch_windows() -> void:
 		if before == S.LOOK and w.state == S.SLEEP:
 			var at := _window_rect(w).get_center() + Vector2(14, -10)
 			_popup(at, "Hm.", Style.INK, POPUP_TIME, &"bubble")
+			# Grandma's "Hm." is the same murmur, higher.
+			_sfx(&"hm", 1.0 if w.who == &"farmer" else 1.35)
 			# He shuts the shutters on the way back to bed.
 			_shut[w.who] = true
 			_shutter_at[w.who] = _time
@@ -194,9 +198,24 @@ func popup_kind(text: String) -> String:
 	return ""
 
 
-func _sfx(name: StringName) -> void:
+func _sfx(name: StringName, pitch := 1.0) -> void:
 	if sound != null:
-		sound.play(name)
+		sound.play(name, pitch)
+
+
+## The hum climbs as whatever is in the beam rises, up to a fifth at the top.
+func _hum_pitch() -> float:
+	var top := 0.0
+	if run != null:
+		for item in run.liftables:
+			if item.held:
+				top = maxf(top, item.progress)
+	return 1.0 + 0.5 * top
+
+
+func _exit_tree() -> void:
+	if sound != null:
+		sound.hum(false)
 
 
 func _window_rect(w: Watcher) -> Rect2:

@@ -78,6 +78,8 @@ The agent cannot listen. The sounds were generated in PixelLab from text prompts
 | `shutters.wav` | grandma's shutters | wooden bang |
 | `confirm.wav`, `blip.wav`, `reset.wav` | menus, name entry, scores reset | quiet, not shrill |
 | `rooster.wav` | dawn, night over | one full crow |
+| `hm.wav` | a look ends without a catch (grandma's plays higher) | a suspicious murmur, not a word |
+| `hum.wav` | while the beam is on; it climbs as the cow rises | soft enough to hold for a long time; no tick where it loops |
 | `music/night.wav` | during the night only | sneaky, calm, the effects sit on top; the loop jump (after 1:26 back to 0:26) should not be heard |
 
 Any one that is wrong: say which, and what it should sound like instead; a new take costs one or two generations.

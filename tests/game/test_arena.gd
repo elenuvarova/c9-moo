@@ -75,3 +75,25 @@ func test_the_rooster_crows_at_dawn_and_not_when_the_lives_run_out() -> void:
 	assert_array(sound.played).not_contains([&"rooster"])
 	arena.run.finished.emit(10, &"dawn")
 	assert_array(sound.played).contains([&"rooster"])
+
+
+func test_the_beam_hums_only_while_it_is_on() -> void:
+	var arena := _arena(Vector2.ZERO, true)
+	var sound: Sound = auto_free(Sound.new())
+	arena.sound = sound
+	arena._physics_process(DT)
+	assert_bool(sound.humming).is_true()
+	arena.input_source = func() -> Dictionary: return {"move": Vector2.ZERO, "beam": false}
+	for i in 3:
+		arena._physics_process(DT)
+	assert_bool(sound.humming).is_false()
+
+
+func test_a_look_that_ends_says_hm_out_loud() -> void:
+	var arena := _arena()
+	var sound: Sound = auto_free(Sound.new())
+	arena.sound = sound
+	arena._was[&"farmer"] = Watcher.State.LOOK
+	arena.run.farmer.state = Watcher.State.SLEEP
+	arena._watch_windows()
+	assert_array(sound.played).contains([&"hm", &"shutters"])
