@@ -55,6 +55,11 @@ var _frame_dt := 1.0 / 60.0
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	if "--art-probe" in args:
+		# Stage 3 art candidates side by side; see scripts/dev/art_probe.gd.
+		get_tree().change_scene_to_file.call_deferred("res://scenes/dev/art_probe.tscn")
+		set_process(false)
+		return
 	if "--screens-preview" in args:
 		# Developer preview of the booth screens; see scripts/dev/screens_preview.gd.
 		get_tree().change_scene_to_file.call_deferred("res://scenes/dev/screens_preview.tscn")

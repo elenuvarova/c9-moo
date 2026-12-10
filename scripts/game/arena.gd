@@ -27,6 +27,8 @@ var input_source: Callable = Controls.read
 var sound: Sound
 ## Off in the operator menu for players who find screen shake uncomfortable.
 var shake_enabled := true
+## How the beam is drawn (`BeamLook.Look`); the art probe switches it.
+var beam_look := BeamLook.Look.SOFT
 
 var _popups: Array[Dictionary] = []
 var _stars: Array[Vector2] = []
@@ -267,19 +269,7 @@ func _draw_kennel() -> void:
 
 
 func _draw_beam() -> void:
-	var x := run.ufo_pos.x
-	var top := run.ufo_pos.y + 4.0
-	var g := run.tuning.ground_y
-	var half := run.tuning.beam_half_width
-	var pts := PackedVector2Array([Vector2(x - 6, top), Vector2(x + 6, top), Vector2(x + half, g), Vector2(x - half, g)])
-	var strong := Color(Style.BEAM, 0.55)
-	var weak := Color(Style.BEAM, 0.18)
-	draw_polygon(pts, PackedColorArray([strong, strong, weak, weak]))
-	var shimmer := fmod(_time * 40.0, g - top)
-	draw_line(Vector2(x - half * 0.5, g - shimmer), Vector2(x + half * 0.5, g - shimmer), Color(1, 1, 1, 0.15), 1.0)
-	draw_set_transform(Vector2(x, g), 0.0, Vector2(1.0, 0.25))
-	draw_circle(Vector2.ZERO, half, Color(Style.BEAM, 0.35))
-	draw_set_transform(Vector2.ZERO)
+	BeamLook.draw(self, beam_look, run.ufo_pos.x, run.ufo_pos.y + 4.0, run.tuning.ground_y, run.tuning.beam_half_width, _time)
 
 
 func _depth(item: Liftable) -> float:

@@ -8,3 +8,14 @@ Chosen by Elena on 9 Dec 2026. Style: cute cartoon pixel art, selective outline,
 | Farmer (reference) | `farmer4-flashlight.png` | Red beard, green nightcap, flashlight. Simplify the darkest detail so it reads at game size |
 
 Other probes in this folder were not picked. Next sprites are made from these references (img2img), not from scratch.
+
+## Stage 3: the beam (waiting for Elena's pick)
+
+`beam-looks.png`: one row per look, three moments of one lift (0.9 s, 1.15 s, 1.4 s). Drawn in code (`scripts/game/beam_look.gd`), no new sprites; reshoot with `godot --path . -- --art-probe --grab=<dir>`. The game keeps A until a pick.
+
+| Row | Look |
+|---|---|
+| A | Soft gradient with one shimmer line (the grey-box beam, in the game now) |
+| B | Three flat bands (pale edge, body, bright core) with thin lines climbing |
+| C | Faint cone with bright rings rising into the saucer |
+| D | Bright edges, a dithered body and specks drifting up |
