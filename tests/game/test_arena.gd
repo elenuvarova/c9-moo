@@ -97,3 +97,12 @@ func test_a_look_that_ends_says_hm_out_loud() -> void:
 	arena.run.farmer.state = Watcher.State.SLEEP
 	arena._watch_windows()
 	assert_array(sound.played).contains([&"hm", &"shutters"])
+
+
+func test_the_farmer_raises_the_slipper_then_throws_it() -> void:
+	var arena := _arena()
+	arena.run.caught.emit(&"farmer", 50)
+	assert_bool(arena.slipper_in_hand()).is_true()
+	for i in 12:
+		arena._physics_process(DT)
+	assert_bool(arena.slipper_in_hand()).is_false()

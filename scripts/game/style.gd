@@ -83,6 +83,7 @@ const SPRITES := {
 	"calf": "res://assets/sprites/calf.png",
 	"prize": "res://assets/sprites/prize.png",
 	"farmer_angry": "res://assets/sprites/farmer_angry.png",
+	"farmer_fist": "res://assets/sprites/farmer_fist.png",
 	"dog_sleep": "res://assets/sprites/dog_sleep.png",
 	"grandma": "res://assets/sprites/grandma.png",
 }

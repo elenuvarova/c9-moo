@@ -13,6 +13,8 @@ const CAUGHT_TIME := 1.2
 ## The slipper's flight to the saucer, then its fall (s).
 const SLIPPER_FLY := 0.45
 const SLIPPER_FALL := 0.5
+## The farmer shows the slipper raised this long before it leaves his hand.
+const SLIPPER_WINDUP := 0.15
 ## How long the shutters take to bang shut or swing open (s).
 const SHUTTER_TIME := 0.12
 const BARK_SHOW := 1.0
@@ -151,7 +153,7 @@ func _on_beamed_up(item: Liftable, points: int, lit: bool) -> void:
 
 func _on_caught(who: StringName, percent: int) -> void:
 	var w: Watcher = run.farmer if who == &"farmer" else run.grandma
-	_slipper = {"from": _window_rect(w).get_center(), "to": run.ufo_pos, "at": _time}
+	_slipper = {"from": _window_rect(w).get_center(), "to": run.ufo_pos, "at": _time + SLIPPER_WINDUP}
 	var cargo := "COW AT %d%%" % percent if percent > 0 else "EMPTY BEAM"
 	_popup(Vector2(160, 70), "CAUGHT - " + cargo, Style.DANGER, CAUGHT_TIME, &"stamp")
 	_trauma = 0.8
@@ -377,8 +379,13 @@ func _draw_window_lit(w: Watcher, rect: Rect2) -> void:
 	if w.state == S.SHADOW:
 		_draw_silhouette(w, rect)
 	elif (w.state == S.LOOK or w.state == S.ANGRY) and w.who == &"farmer" and _tex.has("farmer"):
-		var key := "farmer_angry" if w.state == S.ANGRY and _tex.has("farmer_angry") else "farmer"
-		var tint := Color.WHITE if w.state == S.LOOK or key == "farmer_angry" else Color(1.0, 0.6, 0.6)
+		var key := "farmer"
+		if w.state == S.ANGRY:
+			# Slipper raised until it flies, then an empty fist.
+			key = "farmer_angry" if slipper_in_hand() or not _tex.has("farmer_fist") else "farmer_fist"
+			if not _tex.has(key):
+				key = "farmer"
+		var tint := Color.WHITE if w.state == S.LOOK or key != "farmer" else Color(1.0, 0.6, 0.6)
 		_sprite(key, Vector2(rect.get_center().x, rect.end.y + 2.0), 0.5, run.ufo_pos.x < rect.get_center().x, 0.0, tint)
 	elif (w.state == S.LOOK or w.state == S.ANGRY) and _tex.has("grandma"):
 		var tint := Color.WHITE if w.state == S.LOOK else Color(1.0, 0.75, 0.75)
@@ -433,8 +440,13 @@ func _draw_shutters(w: Watcher, rect: Rect2) -> void:
 
 
 ## The slipper thrown at a catch: an arc to the saucer, a bounce and a fall.
+## The farmer still holds the slipper: it has not been thrown yet.
+func slipper_in_hand() -> bool:
+	return not _slipper.is_empty() and _time < float(_slipper["at"])
+
+
 func _draw_slipper() -> void:
-	if _slipper.is_empty():
+	if _slipper.is_empty() or slipper_in_hand():
 		return
 	var t := _time - float(_slipper["at"])
 	var at: Vector2

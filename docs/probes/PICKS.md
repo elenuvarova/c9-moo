@@ -50,7 +50,7 @@ PixelLab, from the sprites already in the game (`farmer.png`, `dog.png`, `cow.pn
 | Sleeping dog (the only dog sprite sits with eyes open) | `dog-sleep-curled.png`, `dog-sleep-bubble.png` (same sheet) | The bubble one: same build as the standing dog, so the switch to barking does not jump |
 | Grandma in the attic (now a circle) | `grandma-16.png`, 16 candidates numbered left to right, top to bottom | 4, 7 or 9 (candle, glasses, suspicious). Every candidate has a window frame drawn in; the attic window is 7×9 game px, so the frame has to be edited out of the pick |
 
-Picked: the farmer raising a slipper (`farmer_angry.png`), the dog asleep with a bubble (`dog_sleep.png`), and grandma 9 with the frame edited out (`grandma-9-frameless.png` → `grandma.png`; at about 15 game px her face is lost, but the raised candle still reads as "looking"). Known rough edge: the angry farmer still holds his slipper while the thrown one is in the air.
+Picked: the farmer raising a slipper (`farmer_angry.png`), the dog asleep with a bubble (`dog_sleep.png`), and grandma 9 with the frame edited out (`grandma-9-frameless.png` → `grandma.png`; at about 15 game px her face is lost, but the raised candle still reads as "looking"). The rough edge where the angry farmer still held his slipper while the thrown one flew is fixed (below).
 
 ## Stage 3: words and lives (drawn in code)
 
@@ -97,3 +97,7 @@ Not done, on purpose: the report as a sheet of paper (dark text on cream reads w
 **Flashes.** `tools/check_flashes.py` on 31 s of takes (a whole stretch of night with seven cows, and a catch with the lamp, the shutters, the slipper and the tumble): at most 1 flash a second in any 1/144 of the screen, against the limit of 3 (WCAG 2.3.1, counted on cells far smaller than the rule's area, so stricter than it).
 
 **Colour.** Simulated red-green colour blindness (protanopia, deuteranopia) on the house through a look, `colour-check-house.png` (normal, deuteranopia, protanopia per row). The lit window and the shadow read by brightness and shape for everyone. The red `!` over the window did not: on the house, which also goes dark, it nearly vanished. It now has a light rim in its red phase and a dark rim in its yellow phase, `colour-check-sign.png`. It was never the only warning (the lamp and the shadow come with it), but now it is a clear shape too.
+
+## The farmer's throw (10 Dec)
+
+`farmer-fist-candidates.png`: the angry farmer as he was, then two edits without the slipper, an empty fist and an open hand. Picked the fist: the open hand reads as a wave. In the game he now holds the slipper up for 0.15 s after a catch, throws it, and shakes an empty fist while it flies and after (`farmer-throw.png`, from a recorded take).
