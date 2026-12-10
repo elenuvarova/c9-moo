@@ -29,6 +29,7 @@ The game starts on the attract screen; a press starts a night. Between people, d
 | Did they work out on their own that they must let go when the window lights up? After how many catches? | |
 | After a catch, could they say why they were caught? | |
 | Did they notice the double points under a lit window, or the moon face? | |
+| Did they notice the lamp behind the shutters (bright stripes, new since 10 Dec) as quickly as the shadow? | |
 | Did they enter a name? Did they look at the leaderboard? | |
 | Anything confusing, unfair or boring? | |
 
