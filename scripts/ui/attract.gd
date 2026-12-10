@@ -14,6 +14,10 @@ var run_source: Callable = func() -> Run: return null
 ## kennel are all below it, and the saucer flies just under it.
 const STRIP := Rect2(0, 12, 320, 26)
 
+## The title's logo, stuck on afresh each time the title comes round.
+var _logo: StickerLogo
+var _was_title := false
+
 
 ## Caption for the demo strip: what the bot is doing right now. A look comes
 ## first, then a lit window, then the beam.
@@ -34,10 +38,28 @@ func caption() -> String:
 	return demo_caption(run.beam.on, run.window_lit(), run.anyone_looking())
 
 
+func _ready() -> void:
+	_logo = StickerLogo.new()
+	_logo.position = Vector2(160, 77)
+	add_child(_logo)
+
+
+func phase() -> BoothFlow.AttractPhase:
+	var today := scores.today_start() if scores != null else 0
+	return flow.attract_phase(today) if flow != null and scores != null else BoothFlow.AttractPhase.TITLE
+
+
+func _process(_delta: float) -> void:
+	var title := phase() == BoothFlow.AttractPhase.TITLE
+	if title and not _was_title:
+		_logo.restart()
+	_logo.visible = title
+	_was_title = title
+
+
 func _draw() -> void:
 	var today := scores.today_start() if scores != null else 0
-	var phase := flow.attract_phase(today) if flow != null and scores != null else BoothFlow.AttractPhase.TITLE
-	match phase:
+	match phase():
 		BoothFlow.AttractPhase.BOARD:
 			# The board panel reaches into the HUD strip; hide the strip so it does not peek out half-covered.
 			draw_rect(Hud.STRIP.grow_side(SIDE_BOTTOM, 1.0), Style.SKY)
@@ -62,8 +84,7 @@ func _draw_title() -> void:
 	ScreenKit.backdrop(self, 0.55)
 	var box := Rect2(40, 16, 240, 150)
 	ScreenKit.panel(self, box)
-	ScreenKit.sprite(self, &"ufo_idle_strip", Vector2(160, 44), 1.0, -1, 8.0)
-	ScreenKit.logo(self, Vector2(160, 76))
+	ScreenKit.sprite(self, &"ufo_idle_strip", Vector2(160, 36), 1.0, -1, 8.0)
 	ScreenKit.text(self, "HOLD: beam a cow up", Vector2(0, 108), Style.SIZE, Style.TEXT, ScreenKit.W)
 	ScreenKit.text(self, "LIT WINDOW: let go, be the moon", Vector2(0, 122), Style.SIZE, Style.LAMP, ScreenKit.W)
 	ScreenKit.prompt(self, "PRESS", "TO PLAY", 152)

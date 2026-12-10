@@ -111,41 +111,6 @@ static func stamp(ci: CanvasItem, word: String, line: String, centre: Vector2, c
 	ci.draw_set_transform(Vector2.ZERO)
 
 
-## The MOO logo: block letters with cow spots, LOGO_CELL px a block.
-const LOGO_CELL := 4.0
-const LOGO_GLYPHS := {
-	"M": ["XX...XX", "XXX.XXX", "XXXXXXX", "XX.X.XX", "XX...XX", "XX...XX", "XX...XX"],
-	"O": [".XXXXX.", "XXXXXXX", "XX...XX", "XX...XX", "XX...XX", "XXXXXXX", ".XXXXX."],
-}
-## Spots per letter of MOO, as [x, y, w, h] px inside the letter. Each keeps
-## a pixel of white around it: a spot on the edge reads as a hole in the letter.
-const LOGO_SPOTS := [
-	[[1, 5, 5, 7], [21, 17, 5, 6], [13, 13, 2, 2]],
-	[[9, 1, 9, 5], [21, 13, 5, 7], [2, 21, 4, 3]],
-	[[2, 9, 5, 8], [12, 22, 8, 5], [21, 2, 3, 4]],
-]
-
-static func logo(ci: CanvasItem, centre: Vector2) -> void:
-	var word := "MOO"
-	var c := LOGO_CELL
-	var letter_w := 7.0 * c
-	var gap := c
-	var total := word.length() * letter_w + (word.length() - 1) * gap
-	var origin := (centre - Vector2(total * 0.5, 3.5 * c)).round()
-	for pass_ in 2:
-		for i in word.length():
-			var rows: Array = LOGO_GLYPHS[word[i]]
-			for r in rows.size():
-				for col in (rows[r] as String).length():
-					if (rows[r] as String)[col] == "X":
-						var cell := Rect2(origin + Vector2(i * (letter_w + gap) + col * c, r * c), Vector2(c, c))
-						ci.draw_rect(cell.grow(2.0) if pass_ == 0 else cell, Style.INK if pass_ == 0 else Style.COW)
-	for i in word.length():
-		var at := origin + Vector2(i * (letter_w + gap), 0)
-		for spot: Array in LOGO_SPOTS[i]:
-			ci.draw_rect(Rect2(at + Vector2(spot[0], spot[1]), Vector2(spot[2], spot[3])), Style.SPOT)
-
-
 ## The big round button, drawn rather than typed so every font shows it.
 static func button_icon(ci: CanvasItem, centre: Vector2, r := 3.0) -> void:
 	ci.draw_circle(centre, r + 0.75, Style.INK)
