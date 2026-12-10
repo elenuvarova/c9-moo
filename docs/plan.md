@@ -39,12 +39,12 @@ Approved by Elena on 9 Dec 2026. The game rules are in [design.md](design.md); t
 
 Started early, on 10 Dec, by Elena's decision; the 13 Dec playtest stays. Step-by-step plan: [superpowers/plans/2026-12-10-stage-2-booth.md](superpowers/plans/2026-12-10-stage-2-booth.md).
 
-- [ ] T8 Port scores and the screen state machine with their tests; no `quack` left in `scripts/` or `tests/`.
-- [ ] T9 `UfoBot` (careful) and `HeroBot extends UfoBot` (greedy, for attract).
-- [ ] T10 All screens: attract → play → report → name → board → attract.
-- [ ] T11 Leaderboard window on a second monitor; inline on one screen and on the web.
-- [ ] T12 Soak: 1000 runs with no growth; two hours at normal speed.
-- [ ] T13 Web shell with a cow-in-the-beam loading screen (shapes until sprites are approved), touch pad with a four-way stick and a BEAM button.
+- [x] T8 Port scores and the screen state machine with their tests; no `quack` left in `scripts/` or `tests/`.
+- [x] T9 `UfoBot` (careful) and `HeroBot extends UfoBot` (greedy, for attract).
+- [x] T10 All screens: attract → play → report → name → board → attract.
+- [x] T11 Leaderboard window on a second monitor; inline on one screen and on the web.
+- [ ] T12 Soak: 1000 runs with no growth (done 10 Dec: `RESULT clean`); two hours at normal speed (night of 13 Dec).
+- [x] T13 Web shell with a cow-in-the-beam loading screen (shapes until sprites are approved), touch pad with a four-way stick and a BEAM button.
 - [ ] T14 `moo.ontwrpn.com` *(after Elena's yes)*.
 
 ## Stage 3. Art and sound (17–30 Dec)

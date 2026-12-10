@@ -4,7 +4,7 @@ A small UFO over a farm at night. Beam up the cows before the farmer looks out o
 
 A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Category 3: event mini-game). Full design: [docs/design.md](docs/design.md). Plan and progress: [docs/plan.md](docs/plan.md).
 
-**Status:** playable prototype: one night from title to mission report, with the first kawaii pixel sprites (farm, house, cows, farmer, UFO and its moon disguise) and flat shapes for the rest. The booth screens (attract, leaderboard, operator menu) are being built now; full art and sound come next.
+**Status:** playable prototype with the first kawaii pixel sprites (farm, house, cows, farmer, UFO and its moon disguise) and flat shapes for the rest. The full booth loop works: attract with a bot → night → mission report → three-letter name → today's leaderboard (on a second monitor if there is one), an operator menu (hold Esc 2 s) and a web build with a touch pad. Full art and sound come next. Running a booth: [docs/booth-guide.md](docs/booth-guide.md).
 
 ## Controls
 
@@ -33,6 +33,12 @@ tools/test.sh
 ```
 
 Runs every suite under `tests/` headless and exits non-zero on failure. Set `GODOT_BIN` if `godot` is not on your `PATH`.
+
+## Soak
+
+```
+tools/soak.sh 1000       # 1000 bot nights headless; prints RESULT clean or leak
+```
 
 ## Build
 

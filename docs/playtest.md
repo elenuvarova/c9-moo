@@ -1,6 +1,6 @@
-# Moo grey-box playtest (13 Dec 2026)
+# Moo playtest (13 Dec 2026)
 
-Goal: find out whether the grey box is funny and whether people want another night. Shapes only, no final art or sound.
+Goal: find out whether the game is funny and whether people want another night. The build is the full booth loop (attract → night → mission report → name → leaderboard → attract) with the first sprites; no sound yet. Running the booth: [booth-guide.md](booth-guide.md).
 
 ## Builds
 
@@ -8,13 +8,16 @@ Goal: find out whether the grey box is funny and whether people want another nig
 - Web: `build/web/` (`tools/export.sh web`, then serve the folder, e.g. `python3 -m http.server 8080` inside it)
 - Or from the source: `godot --path .`
 
-Controls: left and right arrows; Space (or Enter, Z) — hold to beam, let go to hide.
+Controls: left and right arrows; Space (or Enter, Z) — hold to beam, let go to hide. On the web, phones get a touch pad (left thumb flies, right thumb beams). Up and down only matter for the letters of a name.
+
+The game starts on the attract screen; a press starts a night. Between people, do nothing: after the leaderboard it returns to attract by itself. Before the first person, hold Esc for 2 s and reset the scores, so the board shows only today's players.
 
 ## Order
 
 1. Elena: five nights. Do not read the rules first; play as a passer-by would.
 2. One or two people who do not usually play games. Say only: "arrows and space". Do not explain the window.
 3. The 5-second test: show someone 5 seconds of the game (no sound), then ask "what is this game about?"
+4. Leave the booth running on attract and watch whether passers-by start a night on their own.
 
 ## Write down after each person
 
@@ -26,6 +29,7 @@ Controls: left and right arrows; Space (or Enter, Z) — hold to beam, let go to
 | Did they work out on their own that they must let go when the window lights up? After how many catches? | |
 | After a catch, could they say why they were caught? | |
 | Did they notice the double points under a lit window, or the moon face? | |
+| Did they enter a name? Did they look at the leaderboard? | |
 | Anything confusing, unfair or boring? | |
 
 ## Numbers
@@ -36,7 +40,7 @@ Every finished night adds a line to `sessions.csv` (duration, score, hour reache
 godot --headless --path . -s tools/sessions_report.gd
 ```
 
-On macOS the file is `~/Library/Application Support/Godot/app_userdata/Moo/sessions.csv`. If older rows are there, note how many lines it had before the playtest.
+On macOS the file is `~/Library/Application Support/Godot/app_userdata/Moo/sessions.csv`. If older rows are there, note how many lines it had before the playtest. The soak writes to its own files, but `--demo` writes the bot's nights into this same file and its scores into the real leaderboard: do not run `--demo` on the playtest machine.
 
 ## Decision (Elena)
 
@@ -46,3 +50,8 @@ On macOS the file is `~/Library/Application Support/Godot/app_userdata/Moo/sessi
 - Median night 60–90 s? (A night is capped at 90 s, so a median near 90 means most people survive to dawn; that is fine if they lose a life or two on the way.)
 
 If not: tune the numbers in `data/tuning.tres` (farmer rhythm, lift times, `sink_rate`). If that does not help, go back to the other two designs (claw-machine cow, flashlight).
+
+
+## Seen in the bot's nights (for the decision)
+
+Over 1000 nights the careful bot beamed up 8–19 chickens a night, because chickens run into a lit beam. If players also end with "Wrong animal. Please re-read the briefing.", look at `chicken_max` and `chicken_turn` in `data/tuning.tres`.
