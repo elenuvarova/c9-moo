@@ -10,6 +10,11 @@ const S := Watcher.State
 ## How long pop-up words stay on screen (s).
 const POPUP_TIME := 1.0
 const CAUGHT_TIME := 1.2
+## The slipper's flight to the saucer, then its fall (s).
+const SLIPPER_FLY := 0.45
+const SLIPPER_FALL := 0.5
+## How long the shutters take to bang shut or swing open (s).
+const SHUTTER_TIME := 0.12
 ## The farmhouse: walls, the farmer's window and grandma's attic window.
 const HOUSE := Rect2(6, 104, 44, 46)
 const WINDOW := Rect2(35.75, 139, 19.5, 12)
@@ -41,6 +46,13 @@ var _trauma := 0.0
 var _was := {}
 ## Whether the moon face was on last frame, and when it last changed.
 var _moon_was := false
+## Per window ("farmer", "grandma"): when its state last changed, and whether
+## its shutters are shut (since the last "Hm.") with the time they moved.
+var _state_at := {}
+var _shut := {}
+var _shutter_at := {}
+## The slipper in the air: {"from", "to", "at"} or empty.
+var _slipper := {}
 var _swap_at := -10.0
 ## Loaded sprites and the part of each image that is not transparent.
 var _tex := {}
@@ -124,7 +136,9 @@ func _on_beamed_up(item: Liftable, points: int, lit: bool) -> void:
 	_sfx(&"moo" if item.is_cow() else &"pop")
 
 
-func _on_caught(_who: StringName, percent: int) -> void:
+func _on_caught(who: StringName, percent: int) -> void:
+	var w: Watcher = run.farmer if who == &"farmer" else run.grandma
+	_slipper = {"from": _window_rect(w).get_center(), "to": run.ufo_pos, "at": _time}
 	var cargo := "COW AT %d%%" % percent if percent > 0 else "EMPTY BEAM"
 	_popup(Vector2(160, 70), "CAUGHT - " + cargo, Style.DANGER, CAUGHT_TIME)
 	_trauma = 0.8
@@ -135,12 +149,22 @@ func _on_caught(_who: StringName, percent: int) -> void:
 func _watch_windows() -> void:
 	for w: Watcher in [run.farmer, run.grandma]:
 		var before: int = _was.get(w.who, S.SLEEP)
+		if before != w.state:
+			_state_at[w.who] = _time
 		if before == S.LOOK and w.state == S.SLEEP:
 			var at := _window_rect(w).get_center() + Vector2(14, -10)
 			_popup(at, "Hm.", Style.TEXT)
+			# He shuts the shutters on the way back to bed.
+			_shut[w.who] = true
+			_shutter_at[w.who] = _time
+			_sfx(&"shutters")
 		elif before != S.LAMP and w.state == S.LAMP:
 			_sfx(&"lamp")
 		elif before != S.SHADOW and w.state == S.SHADOW:
+			# ...and throws them open to look out.
+			if _shut.get(w.who, false):
+				_shut[w.who] = false
+				_shutter_at[w.who] = _time
 			_sfx(&"shutters")
 		_was[w.who] = w.state
 
@@ -205,6 +229,7 @@ func _draw() -> void:
 	for item in order:
 		_draw_item(item)
 	_draw_ufo()
+	_draw_slipper()
 	for p in _popups:
 		var k: float = Juice.pop(p["age"] / 0.25)
 		var at: Vector2 = p["pos"] + Vector2(0, -6.0 * p["age"])
@@ -221,9 +246,13 @@ func _draw_house() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(2, HOUSE.position.y), Vector2(28, 84), Vector2(54, HOUSE.position.y)]), Style.ROOF)
 	_draw_window(run.farmer, WINDOW)
 	_draw_window(run.grandma, ATTIC)
-	if run.farmer.state == S.SHADOW or run.grandma.state == S.SHADOW:
-		var blink := int(_time * 6.0) % 2 == 0
-		draw_string(Style.DISPLAY, Vector2(26, 102), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
+	for w: Watcher in [run.farmer, run.grandma]:
+		var rect := _window_rect(w)
+		_draw_shutters(w, rect)
+		if w.state == S.SHADOW:
+			# Three blinks a second at most; it is also a shape, not only a colour.
+			var blink := int(_time * 6.0) % 2 == 0
+			draw_string(Style.DISPLAY, Vector2(rect.get_center().x - 3.0, rect.position.y - 2.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
 
 
 func _draw_window(w: Watcher, rect: Rect2) -> void:
@@ -237,8 +266,7 @@ func _draw_window(w: Watcher, rect: Rect2) -> void:
 			draw_rect(rect, Style.LAMP)
 		S.SHADOW:
 			draw_rect(rect, Style.LAMP)
-			var shake := sin(_time * 40.0) * 0.5
-			draw_rect(Rect2(rect.position + Vector2(rect.size.x * 0.3 + shake, rect.size.y * 0.25), rect.size * Vector2(0.4, 0.75)), Style.SILHOUETTE)
+			_draw_silhouette(w, rect)
 		S.LOOK, S.ANGRY:
 			draw_rect(rect, Style.LAMP)
 			var head := rect.position + Vector2(rect.size.x + 2, rect.size.y * 0.45)
@@ -257,14 +285,79 @@ func _draw_window_lit(w: Watcher, rect: Rect2) -> void:
 		draw_rect(rect.grow(3.0 - i), Color(Style.LAMP, 0.12))
 	draw_rect(rect, Style.LAMP)
 	if w.state == S.SHADOW:
-		var shake := sin(_time * 40.0) * 0.5
-		draw_rect(Rect2(rect.position + Vector2(rect.size.x * 0.3 + shake, rect.size.y * 0.25), rect.size * Vector2(0.4, 0.75)), Style.SILHOUETTE)
+		_draw_silhouette(w, rect)
 	elif (w.state == S.LOOK or w.state == S.ANGRY) and w.who == &"farmer" and _tex.has("farmer"):
 		var tint := Color.WHITE if w.state == S.LOOK else Color(1.0, 0.6, 0.6)
 		_sprite("farmer", Vector2(rect.get_center().x, rect.end.y + 2.0), 0.5, run.ufo_pos.x < rect.get_center().x, 0.0, tint)
 	elif w.state == S.LOOK or w.state == S.ANGRY:
 		var r := rect.size.y * 0.32
 		draw_circle(rect.get_center(), r, Style.FARMER if w.state == S.LOOK else Style.DANGER)
+
+
+## The watcher's shadow behind the glass: head, nightcap and shoulders, growing
+## as they come up to the window, with a slight sway.
+func _draw_silhouette(w: Watcher, rect: Rect2) -> void:
+	var near := Juice.ease_out((_time - float(_state_at.get(w.who, _time))) / 0.6)
+	var k := lerpf(0.7, 1.0, near)
+	var sway := sin(_time * 7.0) * 0.4
+	var h := rect.size.y * k
+	var base := Vector2(rect.get_center().x + sway, rect.end.y)
+	var r := h * 0.24
+	var head := base + Vector2(0.0, -h * 0.58)
+	# Shoulders: a rounded hump cut off by the sill.
+	var hump := PackedVector2Array()
+	for i in 13:
+		var a := PI + PI * i / 12.0
+		hump.append(base + Vector2(cos(a) * h * 0.4, sin(a) * h * 0.4))
+	draw_colored_polygon(hump, Style.SILHOUETTE)
+	draw_circle(head, r, Style.SILHOUETTE)
+	# A nightcap that flops over to one side, with a pompom.
+	var tip := head + Vector2(r * 2.2, r * 0.2)
+	draw_colored_polygon(PackedVector2Array([head + Vector2(-r * 1.1, -r * 0.2), head + Vector2(r * 0.4, -r * 1.7), tip]), Style.SILHOUETTE)
+	draw_circle(tip, r * 0.45, Style.SILHOUETTE)
+
+
+## Two wooden shutters, shut since the last "Hm." until the next look. Light
+## from a lamp shows through the slats.
+func _draw_shutters(w: Watcher, rect: Rect2) -> void:
+	var shut: bool = _shut.get(w.who, false)
+	var moved := clampf((_time - float(_shutter_at.get(w.who, -10.0))) / SHUTTER_TIME, 0.0, 1.0)
+	var close := moved if shut else 1.0 - moved
+	if close <= 0.0:
+		return
+	var half := rect.size.x / 2.0 * close
+	var lit := w.is_lit()
+	for side in [rect.position.x, rect.end.x - half]:
+		var panel := Rect2(side, rect.position.y, half, rect.size.y)
+		draw_rect(panel, Style.SHUTTER)
+		# Slats: a lit lamp shines through every gap.
+		var y := rect.position.y + 1.0
+		while y < rect.end.y - 0.5:
+			draw_rect(Rect2(panel.position.x, y, panel.size.x, 1.0), Style.LAMP if lit else Style.ROOF)
+			y += 2.0
+		draw_rect(panel, Style.ROOF, false, 0.5)
+
+
+## The slipper thrown at a catch: an arc to the saucer, a bounce and a fall.
+func _draw_slipper() -> void:
+	if _slipper.is_empty():
+		return
+	var t := _time - float(_slipper["at"])
+	var at: Vector2
+	if t < SLIPPER_FLY:
+		at = Juice.arc(_slipper["from"], _slipper["to"], t / SLIPPER_FLY, 24.0)
+	elif t < SLIPPER_FLY + SLIPPER_FALL:
+		var f := (t - SLIPPER_FLY) / SLIPPER_FALL
+		at = (_slipper["to"] as Vector2) + Vector2(8.0 * f, 70.0 * f * f - 10.0 * f)
+	else:
+		_slipper = {}
+		return
+	draw_set_transform(at, t * 18.0, Vector2.ONE)
+	# A pink slipper: dark sole, a fluffy top over the toes.
+	draw_rect(Rect2(-5, 0, 10, 2), Style.ROOF)
+	draw_rect(Rect2(-5, -2, 10, 2), Style.LIGHTS)
+	draw_rect(Rect2(-5, -4, 5, 2), Style.LIGHTS.lightened(0.3))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_kennel() -> void:

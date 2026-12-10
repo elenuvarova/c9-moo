@@ -31,6 +31,7 @@ const ROOF := Color("#3a2a33")
 const WINDOW_DARK := Color("#141729")
 const LAMP := Color("#ffd36b")
 const SILHOUETTE := Color("#3b2a1f")
+const SHUTTER := Color("#4a2226")
 const FARMER := Color("#e9c8a5")
 const NIGHTCAP := Color("#7fb2ff")
 

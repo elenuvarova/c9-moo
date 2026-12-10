@@ -1,10 +1,12 @@
 extends Node2D
 ## Developer probe for stage 3 art: draws the candidate looks for Elena to
 ## compare and saves stills. Not used by the game.
-## Run with: godot --path . -- --art-probe --grab=<dir> [--probe=beam|motion]
+## Run with: godot --path . -- --art-probe --grab=<dir> [--probe=beam|motion|house]
 ## beam: each beam look with a cow on its way up (three moments of one lift).
 ## motion: each tumble after a catch and each swap to the moon face, frozen at
 ## fixed moments so the stills are exact.
+## house: the farmer's window through one look (shutters, shadow, face, "Hm."),
+## the slipper in flight, and grandma's shadow in the attic.
 
 const K := Liftable.Kind
 ## Seconds before each still of one beam look, so the motion shows.
@@ -28,7 +30,9 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_grab_dir)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 	get_tree().root.size = Vector2i(1920, 1080)
-	if probe == "motion":
+	if probe == "house":
+		await _shoot_house()
+	elif probe == "motion":
 		for look in UfoMotion.TUMBLE_NAMES.size():
 			await _shoot_tumble(look)
 		for look in UfoMotion.SWAP_NAMES.size():
@@ -96,5 +100,44 @@ func _shoot_swap(look: int) -> void:
 		arena.queue_redraw()
 		await get_tree().process_frame
 		_save("swap%d_%d.png" % [look, i])
+	arena.queue_free()
+	await get_tree().process_frame
+
+
+func _shoot_house() -> void:
+	var arena := _arena(false)
+	await get_tree().physics_frame
+	arena.set_physics_process(false)
+	arena.run.ufo_pos.x = 110.0
+	var f := arena.run.farmer
+	var t := 10.0
+	# [name, farmer state, shutters shut, seconds since shutters moved, seconds since state change, slipper age or -1]
+	var shots := [
+		["1-lamp-through-slats", Watcher.State.LAMP, true, 5.0, 0.5, -1.0],
+		["2-shadow-shutters-open", Watcher.State.SHADOW, false, 0.06, 0.06, -1.0],
+		["3-shadow-closer", Watcher.State.SHADOW, false, 5.0, 0.7, -1.0],
+		["4-look", Watcher.State.LOOK, false, 5.0, 0.3, -1.0],
+		["5-hm-shutters-bang", Watcher.State.SLEEP, true, 0.06, 0.06, -1.0],
+		["6-asleep-shut", Watcher.State.SLEEP, true, 5.0, 5.0, -1.0],
+		["7-slipper-flies", Watcher.State.ANGRY, false, 5.0, 0.2, 0.2],
+		["8-slipper-falls", Watcher.State.ANGRY, false, 5.0, 0.7, 0.7],
+	]
+	for shot in shots:
+		f.state = shot[1]
+		arena._time = t
+		arena._shut[&"farmer"] = shot[2]
+		arena._shutter_at[&"farmer"] = t - shot[3]
+		arena._state_at[&"farmer"] = t - shot[4]
+		arena._slipper = {} if shot[5] < 0.0 else {"from": arena._window_rect(f).get_center(), "to": arena.run.ufo_pos, "at": t - shot[5]}
+		arena.queue_redraw()
+		await get_tree().process_frame
+		_save("house_%s.png" % shot[0])
+	f.state = Watcher.State.SLEEP
+	arena.run.grandma.state = Watcher.State.SHADOW
+	arena._state_at[&"grandma"] = t - 0.7
+	arena._slipper = {}
+	arena.queue_redraw()
+	await get_tree().process_frame
+	_save("house_9-grandma-shadow.png")
 	arena.queue_free()
 	await get_tree().process_frame

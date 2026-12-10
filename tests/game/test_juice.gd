@@ -24,3 +24,15 @@ func test_pop_starts_at_zero_overshoots_and_settles() -> void:
 	assert_float(Juice.pop(0.5)).is_greater(1.0)
 	assert_float(Juice.pop(1.0)).is_equal(1.0)
 	assert_float(Juice.pop(2.0)).is_equal(1.0)
+
+
+func test_arc_starts_and_ends_on_its_points_and_rises_between() -> void:
+	var from := Vector2(40, 140)
+	var to := Vector2(200, 60)
+	assert_vector(Juice.arc(from, to, 0.0, 30.0)).is_equal_approx(from, Vector2.ONE * 0.001)
+	assert_vector(Juice.arc(from, to, 1.0, 30.0)).is_equal_approx(to, Vector2.ONE * 0.001)
+	var mid := Juice.arc(from, to, 0.5, 30.0)
+	assert_float(mid.x).is_equal_approx(120.0, 0.001)
+	# Above the straight line by the arc's height.
+	assert_float(mid.y).is_equal_approx(100.0 - 30.0, 0.001)
+	assert_vector(Juice.arc(from, to, 2.0, 30.0)).is_equal_approx(to, Vector2.ONE * 0.001)

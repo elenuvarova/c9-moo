@@ -28,3 +28,9 @@ static func pop(t: float) -> float:
 static func ease_out(t: float) -> float:
 	var x := clampf(t, 0.0, 1.0)
 	return 1.0 - pow(1.0 - x, 3.0)
+
+
+## A thrown thing's path: from `from` to `to` as t goes 0..1, bowed up by `height`.
+static func arc(from: Vector2, to: Vector2, t: float, height: float) -> Vector2:
+	var x := clampf(t, 0.0, 1.0)
+	return from.lerp(to, x) + Vector2(0.0, -height * 4.0 * x * (1.0 - x))

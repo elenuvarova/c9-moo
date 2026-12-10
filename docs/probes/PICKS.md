@@ -27,3 +27,9 @@ Other probes in this folder were not picked. Next sprites are made from these re
 ## Stage 3: the swap to and from the moon face — B picked
 
 `moon-swap-looks.png`: one row per look, at 0, 0.05, 0.1 and 0.15 s of the 0.18 s swap. A instant (the grey box), B squash, C puff, D shrink and grow. Picked: **B**. A cartoon "change of costume", and the saucer never leaves the screen; C's soft round blobs do not match the pixel art; D blanks the saucer for a moment, which reads as a flicker.
+
+## Stage 3: the farmer's window, the slipper (drawn in code)
+
+`house-window.png`, left to right, top to bottom (`--art-probe --probe=house`): lamp light through shut shutters; shadow with the shutters thrown open; the shadow come up to the glass; the look; "Hm." and the shutters banging shut; asleep behind shut shutters; the slipper in flight; the slipper falling; grandma's shadow in the attic. One version each, made by the agent at Elena's request; shot twice, fixing a dim lamp behind the slats, a shadow that read as a blob, grey shutters on a red house and a slipper too small to see.
+
+The shutters tie picture to sound: the `shutters` sound already played when the shadow appeared, so the shutters now swing open at that moment and bang shut after "Hm.". At the start of a night they are open. **For the playtest:** the lamp now shows as bright stripes through the slats rather than a plain yellow window; check that people still notice it.
