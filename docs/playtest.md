@@ -5,7 +5,7 @@ Goal: find out whether the game is funny and whether people want another night. 
 ## Builds
 
 - macOS: `build/macos/Moo.zip` (`tools/export.sh macos`)
-- Web: `build/web/` (`tools/export.sh web`, then serve the folder, e.g. `python3 -m http.server 8080` inside it)
+- Web: https://moo.ontwrpn.com (publish the current commit with `tools/publish_web.sh`), or locally from `build/web/` (`tools/export.sh web`, then serve the folder, e.g. `python3 -m http.server 8080` inside it)
 - Or from the source: `godot --path .`
 
 Controls: left and right arrows; Space (or Enter, Z) — hold to beam, let go to hide. On the web, phones get a touch pad (left thumb flies, right thumb beams). Up and down only matter for the letters of a name.

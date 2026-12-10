@@ -45,6 +45,7 @@ tools/soak.sh 1000       # 1000 bot nights headless; prints RESULT clean or leak
 ```
 tools/export.sh          # web, macOS and Windows into build/
 tools/export.sh web      # one target
+tools/publish_web.sh     # export the web build and put it live at https://moo.ontwrpn.com
 ```
 
 Needs the Godot 4.7.2 export templates.

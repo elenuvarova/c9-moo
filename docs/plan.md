@@ -45,7 +45,7 @@ Started early, on 10 Dec, by Elena's decision; the 13 Dec playtest stays. Step-b
 - [x] T11 Leaderboard window on a second monitor; inline on one screen and on the web.
 - [ ] T12 Soak: 1000 runs with no growth (done 10 Dec: `RESULT clean`); two hours at normal speed (night of 13 Dec).
 - [x] T13 Web shell with a cow-in-the-beam loading screen (shapes until sprites are approved), touch pad with a four-way stick and a BEAM button.
-- [ ] T14 `moo.ontwrpn.com` *(after Elena's yes)*.
+- [x] T14 `moo.ontwrpn.com` *(Elena's yes on 10 Dec)*: private `moo-web` repo with built files, nginx with noindex, Coolify auto-deploy on push; publish with `tools/publish_web.sh`.
 
 ## Stage 3. Art and sound (17–30 Dec)
 
