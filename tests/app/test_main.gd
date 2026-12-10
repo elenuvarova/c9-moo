@@ -344,3 +344,15 @@ func test_resetting_scores_redraws_the_board_window_too() -> void:
 	m.scores.reset()
 	assert_int(m.board.redraws).is_greater(before)
 	m.board.set("_board", null)
+
+
+func test_an_exported_build_ignores_developer_flags() -> void:
+	var args := PackedStringArray(["--demo", "--take=3:10", "--grab=/tmp/x", "--art-probe", "--screens-preview", "--board-window", "--no-music"])
+	assert_array(Array(Main.usable_args(args, true))).is_equal(["--board-window", "--no-music"])
+	assert_array(Array(Main.usable_args(args, false))).is_equal(Array(args))
+
+
+func test_the_demo_bot_and_takes_keep_away_from_the_real_scores() -> void:
+	assert_bool(Main.uses_own_files(PackedStringArray(["--demo"]), -1)).is_true()
+	assert_bool(Main.uses_own_files(PackedStringArray([]), 3)).is_true()
+	assert_bool(Main.uses_own_files(PackedStringArray(["--board-window"]), -1)).is_false()

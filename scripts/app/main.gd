@@ -59,8 +59,30 @@ var _frame_dt := 1.0 / 60.0
 @onready var _view_slot: Node2D = $ViewSlot
 
 
+## Command-line flags that may reach an exported build: the booth's own. The
+## developer ones (--demo, --take, --grab, --art-probe, --screens-preview)
+## work only when the game runs from the project.
+const BUILD_FLAGS := ["--board-window", "--no-music"]
+
+
+## `args` with the developer flags dropped when `exported`.
+static func usable_args(args: PackedStringArray, exported: bool) -> PackedStringArray:
+	if not exported:
+		return args
+	var out := PackedStringArray()
+	for arg in args:
+		if arg in BUILD_FLAGS:
+			out.append(arg)
+	return out
+
+
+## A take or the --demo bot plays on its own files, never the booth's scores.
+static func uses_own_files(args: PackedStringArray, take_seed_: int) -> bool:
+	return take_seed_ >= 0 or "--demo" in args
+
+
 func _ready() -> void:
-	var args := OS.get_cmdline_user_args()
+	var args := usable_args(OS.get_cmdline_user_args(), OS.has_feature("template"))
 	if "--art-probe" in args:
 		# Stage 3 art candidates side by side; see scripts/dev/art_probe.gd.
 		get_tree().change_scene_to_file.call_deferred("res://scenes/dev/art_probe.tscn")
@@ -80,9 +102,10 @@ func _ready() -> void:
 			take_seed = int(parts[0])
 			take_skip = int(parts[1]) if parts.size() > 1 else 0
 			take_reckless = parts.size() > 2 and parts[2] == "reckless"
-	if take_seed >= 0:
-		# A take must never touch the booth's real scores or run log. Default
-		# settings and an empty table each time, so a take always plays the same.
+	if uses_own_files(args, take_seed):
+		# A take or the demo bot must never touch the booth's real scores or run
+		# log. Default settings and an empty table each time, so a take always
+		# plays the same.
 		scores_path = "user://take_scores.json"
 		session_log_path = "user://take_sessions.csv"
 		booth_path = "user://take_booth.cfg"
