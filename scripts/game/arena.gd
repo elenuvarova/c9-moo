@@ -319,18 +319,7 @@ func _draw_bubble(p: Dictionary) -> void:
 ## what was in the beam underneath.
 func _draw_stamp(p: Dictionary) -> void:
 	var parts: PackedStringArray = (p["text"] as String).split(" - ")
-	var t: float = p["age"]
-	var drop := 1.0 + 0.6 * maxf(0.0, 1.0 - t / 0.12)
-	var at: Vector2 = p["pos"]
-	# No tilt: a turned pixel font loses its letters (H reads as A).
-	draw_set_transform(at.round(), 0.0, Vector2.ONE * drop)
-	var box := Rect2(-46, -14, 92, 26)
-	draw_rect(box, Color(Style.INK, 0.85))
-	draw_rect(box.grow(-1.0), p["color"], false, 1.0)
-	draw_string(Style.DISPLAY, Vector2(-46, -1), parts[0], HORIZONTAL_ALIGNMENT_CENTER, 92, 12, p["color"])
-	if parts.size() > 1:
-		draw_string(Style.BODY, Vector2(-46, 9), parts[1], HORIZONTAL_ALIGNMENT_CENTER, 92, 8, Style.TEXT)
-	draw_set_transform(Vector2.ZERO)
+	ScreenKit.stamp(self, parts[0], parts[1] if parts.size() > 1 else "", p["pos"], p["color"], p["age"])
 
 
 func _draw_house() -> void:

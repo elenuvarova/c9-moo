@@ -7,6 +7,10 @@ extends Node2D
 ## Centre of the row of haul pictures, and the step between them.
 const ROW_Y := 72.0
 const STEP := 40.0
+## The stamp thumps down this long after the report appears, where the
+## heading would be.
+const STAMP_AT := 0.5
+const STAMP_CENTRE := Vector2(160, 32)
 
 var haul: Array[Dictionary] = []
 var score := 0
@@ -41,7 +45,9 @@ static func label(kind: Liftable.Kind) -> String:
 func _draw() -> void:
 	ScreenKit.backdrop(self)
 	var box := Rect2(16, 8, 288, 164)
-	ScreenKit.panel(self, box, MissionReport.cause_title(cause))
+	var words := MissionReport.stamp(cause, times_caught)
+	# The stamp says how the night ended, so it stands in for the heading.
+	ScreenKit.panel(self, box, "" if words.size() == 2 else "MISSION REPORT")
 	var lines := MissionReport.lines(haul)
 	var cells := layout(lines)
 	for i in lines.size():
@@ -55,5 +61,8 @@ func _draw() -> void:
 		ScreenKit.text(self, "nothing came aboard", Vector2(0, ROW_Y + 4.0), 16, Style.MUTED, ScreenKit.W)
 	ScreenKit.title(self, "MOOS %d" % score, 126, 8, Style.GOLD)
 	ScreenKit.text(self, MissionReport.remark(haul, score, times_caught), Vector2(0, 144), 16, Style.MUTED, ScreenKit.W)
+	if words.size() == 2:
+		var age := flow.screen_time - STAMP_AT if flow != null else 1.0
+		ScreenKit.stamp(self, words[0], words[1], STAMP_CENTRE, Style.DANGER if cause == &"no_lives" else Style.GOLD, age, 16)
 	if flow == null or flow.result_takes_press():
 		ScreenKit.prompt(self, "PRESS", "TO CONTINUE", 162)

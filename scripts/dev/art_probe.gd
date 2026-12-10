@@ -9,6 +9,8 @@ extends Node2D
 ## the slipper in flight, and grandma's shadow in the attic.
 ## yard: the dog asleep, waking (bark pips), barking and trotting in; the
 ## washing line with its laundry.
+## screens: the title, the mission report, the name entry and the board, built
+## the way Main builds them, from made-up scores.
 
 const K := Liftable.Kind
 ## Seconds before each still of one beam look, so the motion shows.
@@ -32,7 +34,9 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_grab_dir)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 	get_tree().root.size = Vector2i(1920, 1080)
-	if probe == "words":
+	if probe == "screens":
+		await _shoot_screens()
+	elif probe == "words":
 		await _shoot_words()
 	elif probe == "yard":
 		await _shoot_yard()
@@ -209,3 +213,52 @@ func _shoot_words() -> void:
 		_save("words_%.2f.png" % age)
 	arena.queue_free()
 	await get_tree().process_frame
+
+
+
+func _shoot_screens() -> void:
+	var table := ScoreTable.new()
+	var now := int(Time.get_unix_time_from_system())
+	for e in [["ELENA", 212], ["MOO", 180], ["ZAP", 150], ["ABC", 96], ["COW", 64], ["UFO", 40]]:
+		table.submit(e[0], e[1], now)
+	var flow := BoothFlow.new(Tuning.new(), table)
+	var scores := Scores.new()
+	scores.table = table
+	var title := Attract.new()
+	title.flow = flow
+	add_child(title)
+	await get_tree().process_frame
+	_save("screen-title.png")
+	title.queue_free()
+	var report := MissionReportView.new()
+	for k in [K.COW, K.CALF, K.COW, K.PRIZE, K.CHICKEN, K.COW]:
+		report.haul.append({"kind": k, "lit": k == K.PRIZE})
+	report.score = 150
+	report.cause = &"dawn"
+	report.times_caught = 1
+	report.flow = flow
+	flow.screen_time = 2.0
+	add_child(report)
+	await get_tree().process_frame
+	_save("screen-report.png")
+	report.cause = &"no_lives"
+	report.times_caught = 3
+	report.queue_redraw()
+	await get_tree().process_frame
+	_save("screen-report-busted.png")
+	report.queue_free()
+	flow.last_score = 150
+	var entry := NameEntry.new()
+	entry.picker = flow.picker if flow.picker != null else NamePicker.new()
+	entry.flow = flow
+	add_child(entry)
+	await get_tree().process_frame
+	_save("screen-name.png")
+	entry.queue_free()
+	var page := Leaderboard.new()
+	page.table = table
+	page.last_rank = 3
+	add_child(page)
+	await get_tree().process_frame
+	_save("screen-board.png")
+	page.queue_free()

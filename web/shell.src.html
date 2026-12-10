@@ -6,6 +6,33 @@
 <title>$GODOT_PROJECT_NAME · be the moon</title>
 <meta name="description" content="A small UFO over a farm at night. Beam up the cows before the farmer looks out of the window. When the window lights up, let go: the UFO pretends to be the moon.">
 <meta name="theme-color" content="#1b1f3b">
+<!-- iPhone: added to the home screen, the game opens full screen, without Safari's bars. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moo">
+<script>
+// iPhone sound. Safari starts audio only inside a real tap or key press, and the touch pad
+// covers the canvas Godot listens on, so the engine never gets that tap. Keep every
+// AudioContext the engine makes and wake it on any tap or key; also after a phone call or
+// a trip to another app, which suspends it again.
+(function () {
+	"use strict";
+	const AC = window.AudioContext || window.webkitAudioContext;
+	if (!AC) return;
+	const made = [];
+	function Kept(...args) { const ctx = new AC(...args); made.push(ctx); return ctx; }
+	Kept.prototype = AC.prototype;
+	window.AudioContext = Kept;
+	if (window.webkitAudioContext) window.webkitAudioContext = Kept;
+	const wake = () => { for (const ctx of made) if (ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); };
+	for (const type of ["touchend", "pointerup", "mouseup", "keydown"]) addEventListener(type, wake, { capture: true, passive: true });
+	document.addEventListener("visibilitychange", () => { if (!document.hidden) wake(); });
+	// The ring/silent switch mutes web audio unless the page says it plays media (Safari 17+).
+	try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+	window.mooAudio = made;
+})();
+</script>
 <meta name="robots" content="noindex, nofollow">
 <style>
 /* Moo loading screen. Source: web/shell.src.html; tools/make_web_shell.py inlines the
@@ -429,9 +456,25 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	const pad = $("pad"), stick = $("stick"), knob = $("knob"), bbtn = $("bbtn"), padHint = $("pad-hint");
 	const KEYS = { left: ["ArrowLeft", 37], right: ["ArrowRight", 39], up: ["ArrowUp", 38], down: ["ArrowDown", 40], beam: ["Space", 32] };
 	const held = new Set();
+	// The game reads buttons once a frame, so a press and its release inside one frame would
+	// never be seen: a quick tap keeps its key down for at least MIN_PRESS ms.
+	const MIN_PRESS = 60;
+	const pressedAt = {}, pendingUp = {};
 	function key(name, down) {
+		if (down && pendingUp[name]) { clearTimeout(pendingUp[name]); delete pendingUp[name]; pressedAt[name] = performance.now(); return; }
 		if (down === held.has(name)) return;
-		if (down) held.add(name); else held.delete(name);
+		if (!down) {
+			const left = MIN_PRESS - (performance.now() - pressedAt[name]);
+			if (left > 0) {
+				if (!pendingUp[name]) pendingUp[name] = setTimeout(() => { delete pendingUp[name]; send(name, false); }, left);
+				return;
+			}
+		}
+		send(name, down);
+	}
+	function send(name, down) {
+		if (down === held.has(name)) return;
+		if (down) { held.add(name); pressedAt[name] = performance.now(); } else held.delete(name);
 		const [code, keyCode] = KEYS[name];
 		const init = { code, key: code === "Space" ? " " : code, keyCode, which: keyCode, bubbles: true, cancelable: true };
 		canvas.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", init));
@@ -534,7 +577,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		}
 		keyboard.clear();
 	};
-	const releaseAll = () => { releaseKeyboard(); for (const n of [...held]) key(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
+	const releaseAll = () => { releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
 	addEventListener("blur", releaseAll);
 	addEventListener("pagehide", releaseAll);
 	document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });

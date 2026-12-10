@@ -51,6 +51,8 @@ Started early, on 10 Dec, by Elena's decision; the 13 Dec playtest stays. Step-b
 
 Started ahead of plan on 9 Dec: three art passes in the arena (probes v1–v3) brought 19 sprites into `assets/sprites/` (background, house, cow with walk and float, calf, prize cow, chicken, dog, kennel, scarecrow, laundry, farmer, UFO and the moon disguise); shapes remain the fallback for everything else.
 
+By 10 Dec every group of the stage-3 list has a first version in the game: beam, tumble and moon swap; shutters, slipper, angry farmer, grandma; washing line, bark pips, sleeping dog; outlined words, bubbles, stamps, saucer lives; the MOO logo and the report stamp; 14 sounds and a looping night theme. What is left for stage 3 is Elena's verdict on each (`docs/probes/PICKS.md`), above all on the sounds, which nobody has heard yet, and her own recorded moo.
+
 Elena approves every sprite. Order: UFO and beam → cows → house and farmer → junk and yard → background → HUD and stamps → screens → sound. **Milestone 30 Dec:** the full game with art and sound at a working web link. 31 Dec – 3 Jan: rest and reserve.
 
 ## Stage 4. Polish (4–6 Jan)

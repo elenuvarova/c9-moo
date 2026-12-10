@@ -83,3 +83,9 @@ The agent cannot listen. The sounds were generated in PixelLab from text prompts
 | `music/night.wav` | during the night only | sneaky, calm, the effects sit on top; the loop jump (after 1:26 back to 0:26) should not be heard |
 
 Any one that is wrong: say which, and what it should sound like instead; a new take costs one or two generations.
+
+## Stage 3: screens (drawn in code)
+
+`screens.png` (`--art-probe --probe=screens`): the title, the report after a dawn and after a bust, the name entry, the board. The title's MOO is now block letters with cow spots instead of the font. The report's outcome is a stamp that thumps down half a second after the report appears, where the heading was: gold `SHIFT OVER` / "the rooster crowed" after a dawn, red `BUSTED` / "caught 3 times" when the lives ran out; a night that stopped because nobody played keeps the plain `MISSION REPORT` heading. The arena's `CAUGHT` uses the same stamp. After looking: spots on the edge of a letter read as holes in it, so every spot keeps a pixel of white around it; the first stamp beside the score covered it and ran off the panel.
+
+Not done, on purpose: the report as a sheet of paper (dark text on cream reads worse from a queue than the panel does). The name entry and the board are unchanged; they read well as they are.

@@ -41,11 +41,15 @@ static func remark(haul: Array[Dictionary], score: int, times_caught: int) -> St
 	return "Acceptable. The cows seem unbothered."
 
 
-static func cause_title(cause: StringName) -> String:
+## The stamp on the report: how the night ended, in a word and a line, or
+## [] when it just stopped (nobody at the controls).
+static func stamp(cause: StringName, times_caught: int) -> PackedStringArray:
 	match cause:
-		&"dawn": return "ROOSTER! SHIFT OVER"
-		&"no_lives": return "BUSTED"
-	return "MISSION REPORT"
+		&"dawn":
+			return PackedStringArray(["SHIFT OVER", "the rooster crowed"])
+		&"no_lives":
+			return PackedStringArray(["BUSTED", "caught %d times" % times_caught])
+	return PackedStringArray()
 
 
 static func _counts(haul: Array[Dictionary]) -> Dictionary:

@@ -54,6 +54,63 @@ static func title(ci: CanvasItem, s: String, y: float, size: int, color: Color) 
 	ci.draw_string(Style.DISPLAY, Vector2(0, y), s, HORIZONTAL_ALIGNMENT_CENTER, W, size, color)
 
 
+## A rubber stamp: a word in a box, an optional line under it. It thumps
+## down over its first STAMP_DROP seconds (age < 0 draws nothing). No tilt:
+## a turned pixel font loses its letters (H reads as A).
+const STAMP_DROP := 0.12
+
+static func stamp(ci: CanvasItem, word: String, line: String, centre: Vector2, color: Color, age: float, line_size := 8) -> void:
+	if age < 0.0:
+		return
+	var drop := 1.0 + 0.6 * maxf(0.0, 1.0 - age / STAMP_DROP)
+	var w := maxf(Style.DISPLAY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, \
+		Style.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, line_size).x) + 12.0
+	var h := 19.0 + (float(line_size) if line != "" else 0.0)
+	ci.draw_set_transform(centre.round(), 0.0, Vector2.ONE * drop)
+	var box := Rect2(-round(w * 0.5), -15, round(w), h)
+	ci.draw_rect(box, Color(Style.INK, 0.85))
+	ci.draw_rect(box.grow(-1.0), color, false, 1.0)
+	ci.draw_string(Style.DISPLAY, Vector2(box.position.x, 0), word, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 12, color)
+	if line != "":
+		ci.draw_string(Style.BODY, Vector2(box.position.x, line_size + 1), line, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, line_size, Style.TEXT)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+## The MOO logo: block letters with cow spots, LOGO_CELL px a block.
+const LOGO_CELL := 4.0
+const LOGO_GLYPHS := {
+	"M": ["XX...XX", "XXX.XXX", "XXXXXXX", "XX.X.XX", "XX...XX", "XX...XX", "XX...XX"],
+	"O": [".XXXXX.", "XXXXXXX", "XX...XX", "XX...XX", "XX...XX", "XXXXXXX", ".XXXXX."],
+}
+## Spots per letter of MOO, as [x, y, w, h] px inside the letter. Each keeps
+## a pixel of white around it: a spot on the edge reads as a hole in the letter.
+const LOGO_SPOTS := [
+	[[1, 5, 5, 7], [21, 17, 5, 6], [13, 13, 2, 2]],
+	[[9, 1, 9, 5], [21, 13, 5, 7], [2, 21, 4, 3]],
+	[[2, 9, 5, 8], [12, 22, 8, 5], [21, 2, 3, 4]],
+]
+
+static func logo(ci: CanvasItem, centre: Vector2) -> void:
+	var word := "MOO"
+	var c := LOGO_CELL
+	var letter_w := 7.0 * c
+	var gap := c
+	var total := word.length() * letter_w + (word.length() - 1) * gap
+	var origin := (centre - Vector2(total * 0.5, 3.5 * c)).round()
+	for pass_ in 2:
+		for i in word.length():
+			var rows: Array = LOGO_GLYPHS[word[i]]
+			for r in rows.size():
+				for col in (rows[r] as String).length():
+					if (rows[r] as String)[col] == "X":
+						var cell := Rect2(origin + Vector2(i * (letter_w + gap) + col * c, r * c), Vector2(c, c))
+						ci.draw_rect(cell.grow(2.0) if pass_ == 0 else cell, Style.INK if pass_ == 0 else Style.COW)
+	for i in word.length():
+		var at := origin + Vector2(i * (letter_w + gap), 0)
+		for spot: Array in LOGO_SPOTS[i]:
+			ci.draw_rect(Rect2(at + Vector2(spot[0], spot[1]), Vector2(spot[2], spot[3])), Style.SPOT)
+
+
 ## The big round button, drawn rather than typed so every font shows it.
 static func button_icon(ci: CanvasItem, centre: Vector2, r := 3.0) -> void:
 	ci.draw_circle(centre, r + 0.75, Style.INK)

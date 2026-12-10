@@ -63,7 +63,7 @@ func _draw_title() -> void:
 	var box := Rect2(40, 16, 240, 150)
 	ScreenKit.panel(self, box)
 	ScreenKit.sprite(self, &"ufo_idle_strip", Vector2(160, 44), 1.0, -1, 8.0)
-	ScreenKit.title(self, "MOO", 86, 24, Style.MOON)
+	ScreenKit.logo(self, Vector2(160, 76))
 	ScreenKit.text(self, "HOLD: beam a cow up", Vector2(0, 108), 16, Style.TEXT, ScreenKit.W)
 	ScreenKit.text(self, "LIT WINDOW: let go, be the moon", Vector2(0, 122), 16, Style.LAMP, ScreenKit.W)
 	ScreenKit.prompt(self, "PRESS", "TO PLAY", 152)

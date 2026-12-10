@@ -50,7 +50,7 @@ func test_two_chickens_are_not_enough_for_the_chicken_remark() -> void:
 	assert_str(MissionReport.remark(_haul([K.COW, K.CHICKEN, K.CHICKEN]), 2, 0)).is_equal("Acceptable. The cows seem unbothered.")
 
 
-func test_cause_titles() -> void:
-	assert_str(MissionReport.cause_title(&"dawn")).is_equal("ROOSTER! SHIFT OVER")
-	assert_str(MissionReport.cause_title(&"no_lives")).is_equal("BUSTED")
-	assert_str(MissionReport.cause_title(&"idle")).is_equal("MISSION REPORT")
+func test_the_stamp_says_how_the_night_ended() -> void:
+	assert_array(Array(MissionReport.stamp(&"dawn", 0))).is_equal(["SHIFT OVER", "the rooster crowed"])
+	assert_array(Array(MissionReport.stamp(&"no_lives", 3))).is_equal(["BUSTED", "caught 3 times"])
+	assert_array(Array(MissionReport.stamp(&"idle", 1))).is_empty()
