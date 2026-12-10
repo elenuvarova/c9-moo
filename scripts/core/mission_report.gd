@@ -16,8 +16,15 @@ static func lines(haul: Array[Dictionary]) -> Array[Dictionary]:
 	return out
 
 
-## Base's remark: the first matching rule in docs/design.md wins.
-static func remark(haul: Array[Dictionary], score: int, times_caught: int) -> String:
+## Score that earns "Earth is out of cows": a share of the night's length, as
+## points grow with it (top_remark_rate points a second of night).
+static func top_score(tuning: Tuning) -> int:
+	return roundi(tuning.top_remark_rate * tuning.run_time_cap)
+
+
+## Base's remark: the first matching rule in docs/design.md wins. `top`: the
+## score for rule 4, from top_score().
+static func remark(haul: Array[Dictionary], score: int, times_caught: int, top := 45) -> String:
 	var c := _counts(haul)
 	var cows: int = c[K.CALF] + c[K.COW] + c[K.PRIZE]
 	if haul.is_empty():
@@ -26,7 +33,7 @@ static func remark(haul: Array[Dictionary], score: int, times_caught: int) -> St
 		return "The dog has taken command of the ship."
 	if cows == 0:
 		return "None of this moos."
-	if score >= 30:
+	if score >= top:
 		return "Earth is out of cows. Well done."
 	if c[K.PRIZE] > 0:
 		return "The one with the ribbon outranks you now."

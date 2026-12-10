@@ -88,7 +88,7 @@ After the run: a "MISSION REPORT" sheet with the haul as pictures and counts, th
 | 1 | Nothing taken | You had one job. |
 | 2 | The dog is aboard | The dog has taken command of the ship. |
 | 3 | No cows, only junk | None of this moos. |
-| 4 | Score 30 or more | Earth is out of cows. Well done. |
+| 4 | Score of half a point a second of night or more (30 at 60 s, 45 at 90 s, 75 at 150 s; `top_remark_rate`) | Earth is out of cows. Well done. |
 | 5 | The prize cow is aboard | The one with the ribbon outranks you now. |
 | 6 | Long johns aboard | The crew thanks you for the trousers. |
 | 7 | The scarecrow is aboard | It does not moo. We checked. |

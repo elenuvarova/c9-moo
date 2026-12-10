@@ -40,6 +40,10 @@ extends Resource
 @export var lit_multiplier: int = 2
 ## Cows aboard in one hold that pay a bonus on letting go.
 @export var combo_min: int = 2
+## Base says "Earth is out of cows" from this many points per second of night
+## (45 at 90 s). Points grow with the night, so a fixed number fit only one
+## length. Bots: a flawless greedy night makes about 0.5. Set from playtest data.
+@export var top_remark_rate: float = 0.5
 ## After the beam goes off it cannot relight for this long (no more than
 ## three flashes a second, WCAG 2.3.1).
 @export var beam_relight: float = 0.35

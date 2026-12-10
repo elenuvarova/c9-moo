@@ -355,6 +355,7 @@ func _show_screen(next: BoothFlow.Screen) -> void:
 				report.haul = _last_run.haul.duplicate(true)
 				report.times_caught = _last_run.times_caught
 			report.score = flow.last_score
+			report.top_score = MissionReport.top_score(tuning)
 			report.cause = flow.last_cause
 			report.flow = flow
 			_set_view(report)

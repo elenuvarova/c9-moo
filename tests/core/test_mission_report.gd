@@ -26,7 +26,7 @@ func test_remark_rules_in_order() -> void:
 		[[], 0, 0, "You had one job."],
 		[[K.DOG, K.COW], 2, 0, "The dog has taken command of the ship."],
 		[[K.SCARECROW, K.LAUNDRY], 0, 0, "None of this moos."],
-		[[K.COW], 30, 0, "Earth is out of cows. Well done."],
+		[[K.COW], 45, 0, "Earth is out of cows. Well done."],
 		[[K.PRIZE], 5, 0, "The one with the ribbon outranks you now."],
 		[[K.COW, K.LAUNDRY], 2, 0, "The crew thanks you for the trousers."],
 		[[K.COW, K.SCARECROW], 2, 0, "It does not moo. We checked."],
@@ -54,3 +54,16 @@ func test_the_stamp_says_how_the_night_ended() -> void:
 	assert_array(Array(MissionReport.stamp(&"dawn", 0))).is_equal(["SHIFT OVER", "the rooster crowed"])
 	assert_array(Array(MissionReport.stamp(&"no_lives", 3))).is_equal(["BUSTED", "caught 3 times"])
 	assert_array(Array(MissionReport.stamp(&"idle", 1))).is_empty()
+
+
+func test_the_top_remark_needs_half_a_point_a_second_of_night() -> void:
+	var tuning := Tuning.new()
+	for c: Array in [[60.0, 30], [90.0, 45], [150.0, 75]]:
+		tuning.run_time_cap = c[0]
+		assert_int(MissionReport.top_score(tuning)).is_equal(c[1])
+
+
+func test_the_top_remark_follows_its_threshold() -> void:
+	var cows := _haul([K.COW, K.COW])
+	assert_str(MissionReport.remark(cows, 44, 0, 45)).is_equal("Acceptable. The cows seem unbothered.")
+	assert_str(MissionReport.remark(cows, 45, 0, 45)).is_equal("Earth is out of cows. Well done.")
