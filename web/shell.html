@@ -415,7 +415,19 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		if (wantsPad) showPad();
 		canvas.focus();
 	}
-	addEventListener("keydown", dismiss);
+	// The key that opens the game is for the loader only: the game must not see it (or its
+	// auto-repeat) until it is let go, or it would start a night past the title and its rules.
+	// Capture on window runs before the engine's listeners; the sound is woken earlier still.
+	let swallowed = null;
+	addEventListener("keydown", (e) => {
+		if (st.ready && !st.gone) { swallowed = e.code; dismiss(e); }
+		if (e.code === swallowed) { e.preventDefault(); e.stopImmediatePropagation(); }
+	}, true);
+	addEventListener("keyup", (e) => {
+		if (e.code !== swallowed) return;
+		swallowed = null;
+		e.stopImmediatePropagation();
+	}, true);
 	addEventListener("pointerdown", dismiss);
 
 	function fail(err) {
