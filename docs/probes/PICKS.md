@@ -55,3 +55,7 @@ Picked: the farmer raising a slipper (`farmer_angry.png`), the dog asleep with a
 ## Stage 3: words and lives (drawn in code)
 
 `words.png` (`--art-probe --probe=words`): every pop-up at once. Score words (`+2`, `NERVES x2`, `DOUBLE MOO`) are outlined so they read over the sky, the beam and the moon, and kept on screen and under the top strip; `WOOF` and `Hm.` are speech bubbles with a tail to the speaker; `CAUGHT` is a stamp that thumps down, with what was in the beam under it. Lives are little saucer sprites; a lost one is an empty outline (a shape, not only a colour). After looking: `+2` sat on the saucer's dome, so it moved up and `NERVES x2` moved beside the saucer; the stamp lost its tilt, which turned the H of CAUGHT into an A.
+
+## Stage 3: report labels and the icon
+
+The report names the three cows under their pictures (`calf`, `cow`, `prize`), since at report size they look alike; the haul row moved up 8 px to make room. The game icon replaces Godot's: the saucer beaming up a cow on the night sky, built from the game's own sprites by `tools/make_icon.gd` (rerun it if those sprites change).
