@@ -160,7 +160,7 @@ func _update_watchers(dt: float) -> void:
 
 func _update_dog(dt: float) -> void:
 	_dog_rest_left = maxf(_dog_rest_left - dt, 0.0)
-	var near := beam.on and absf(ufo_pos.x - tuning.dog_x) < tuning.dog_radius and _sleeping_dog()
+	var near := beam.on and absf(ufo_pos.x - tuning.dog_x) < tuning.dog_radius and dog_asleep()
 	if _dog_rest_left > 0.0:
 		bark_fill = 0.0
 	elif near:
@@ -174,7 +174,8 @@ func _update_dog(dt: float) -> void:
 		bark_fill = maxf(bark_fill - dt, 0.0)
 
 
-func _sleeping_dog() -> bool:
+## The dog lies on the ground by its kennel (Run only lets a sleeping dog bark).
+func dog_asleep() -> bool:
 	for item in liftables:
 		if item.kind == K.DOG and item.progress <= 0.0 and absf(item.x - tuning.dog_x) < 1.0:
 			return true

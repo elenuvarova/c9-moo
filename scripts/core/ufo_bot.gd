@@ -59,10 +59,8 @@ func _skip(run: Run, item: Liftable) -> bool:
 	var t := run.tuning
 	if absf(item.x - t.dog_x) >= t.dog_radius + t.beam_half_width:
 		return false
-	for other in run.liftables:
-		if other.kind == K.DOG and other.progress <= 0.0:
-			return true
-	return false
+	# Run's own rule, so the bot never fears a dog that has wandered off.
+	return run.dog_asleep()
 
 
 ## The saucer can get its beam over it (cows walking in from beyond the edge

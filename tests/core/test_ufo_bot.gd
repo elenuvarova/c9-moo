@@ -104,6 +104,17 @@ func test_bot_leaves_cows_by_the_kennel_while_the_dog_sleeps() -> void:
 	assert_bool(HeroBot.new().decide(run, DT)["beam"]).is_true()
 
 
+func test_bot_beams_cows_by_the_kennel_when_the_dog_has_wandered_off() -> void:
+	var run := _quiet_run()
+	var t := run.tuning
+	# On the ground but away from the kennel: Run does not count this dog as asleep.
+	run.liftables.append(Liftable.make(K.DOG, t.dog_x + 60.0, t))
+	run.liftables.append(Liftable.make(K.COW, t.dog_x + 4.0, t))
+	run.ufo_pos.x = t.dog_x + 4.0
+	assert_bool(run.dog_asleep()).is_false()
+	assert_bool(UfoBot.new().decide(run, DT)["beam"]).is_true()
+
+
 func test_bot_never_chases_a_cow_it_cannot_reach() -> void:
 	var run := _quiet_run()
 	var t := run.tuning
