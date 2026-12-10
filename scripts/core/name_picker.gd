@@ -5,6 +5,15 @@ extends RefCounted
 ## next letter, saving on the third.
 
 const ALPHABET := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+## Names the public board never shows: they are saved as MOO_NAME instead.
+## English swear words and slurs, a few in Dutch and French (the booth is in
+## Belgium). Short on purpose: three letters cannot say much.
+const BLOCKED := [
+	"ASS", "CUM", "DIC", "DIK", "FAG", "FCK", "FUC", "FUK", "FUX", "JIZ",
+	"KKK", "NAZ", "NGR", "NIG", "SEX", "SHT", "TIT", "WTF",
+	"KUT", "PIK", "LUL",
+]
+const MOO_NAME := "MOO"
 ## A held arrow waits this long, then repeats this often.
 const REPEAT_AFTER := 0.4
 const REPEAT_EVERY := 0.12
@@ -43,6 +52,11 @@ func last_slot() -> bool:
 
 func name() -> String:
 	return "".join(_letters)
+
+
+## The name to save: `letters`, or MOO_NAME if they spell something rude.
+static func clean(letters: String) -> String:
+	return MOO_NAME if letters in BLOCKED else letters
 
 
 func _step_letter(dir_y: float) -> void:

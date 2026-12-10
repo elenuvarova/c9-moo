@@ -145,7 +145,7 @@ func _finish_result() -> void:
 
 
 func _finish_name() -> void:
-	name_confirmed.emit(picker.name(), last_score)
+	name_confirmed.emit(NamePicker.clean(picker.name()), last_score)
 	_show(Screen.BOARD)
 
 

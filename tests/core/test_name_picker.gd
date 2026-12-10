@@ -54,3 +54,10 @@ func test_held_arrow_repeats_after_a_pause() -> void:
 	# About four repeats; the exact count depends on float rounding at the edges.
 	assert_int(NamePicker.ALPHABET.find(picker.name().substr(0, 1))).is_between(4, 6)
 	assert_bool(picker.last_slot()).is_false()
+
+
+func test_a_rude_name_is_saved_as_moo() -> void:
+	for rude in ["ASS", "FCK", "KKK"]:
+		assert_str(NamePicker.clean(rude)).is_equal("MOO")
+	for fine in ["AAA", "BOB", "COW", "ZZZ"]:
+		assert_str(NamePicker.clean(fine)).is_equal(fine)
