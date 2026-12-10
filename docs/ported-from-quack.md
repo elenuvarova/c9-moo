@@ -30,5 +30,6 @@ Source: `c9-quack`, branch `proto/greybox`, commit `2073116` (9 Dec 2026). Each 
 | `scripts/app/main.gd`, `scenes/main.tscn`, `tests/app/test_main.gd` | same | key `beam`; `beam_lost` lets go of the toggle-hold latch; session log by hour; Moo's report, bots and sound names; each night plays on its own copy of the tuning, so a new night length reaches the next night; `--take` is left for stage 5; two new tests (toggle-hold after a catch, night length 60 and 150 s) |
 | `scripts/dev/screens_preview.gd`, `scenes/dev/screens_preview.tscn` | same | Moo's screens and sample data; `--grab=<dir>` saves one still of each screen |
 | `scripts/app/booth.gd`, `tests/app/test_booth.gd` | same | window title `Moo leaderboard` (new test); three board tests in `test_main.gd` |
+| `scripts/dev/soak.gd`, `scenes/dev/soak.tscn`, `tools/soak.sh`, `tests/app/test_soak.gd` | same | `use_bot()`; the soak first fills both fonts' shaped-text caches (`warm_font_caches()`, new test), which otherwise filled over hundreds of nights and looked like a leak |
 
 The table grows as the booth code is ported (plan tasks T6–T13).
