@@ -92,7 +92,7 @@ func start(tuning: Tuning, seed_value: int) -> void:
 	run.caught.connect(_on_caught)
 	run.barked.connect(func() -> void:
 		_bark_at = _time
-		_popup(Vector2(run.tuning.dog_x + 6, 136), "WOOF", Style.TEXT)
+		_popup(Vector2(run.tuning.dog_x + 2, run.tuning.ground_y - 22), "WOOF", Style.INK, POPUP_TIME, &"bubble")
 		_sfx(&"bark"))
 	run.hour_started.connect(func(_h: int) -> void: _sfx(&"hour"))
 	run.finished.connect(func(score: int, cause: StringName) -> void: run_finished.emit(score, cause))
@@ -135,10 +135,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_beamed_up(item: Liftable, points: int, lit: bool) -> void:
-	var at := Vector2(item.x, run.tuning.ufo_y - 10)
+	var at := Vector2(item.x, run.tuning.ufo_y - 20)
 	_popup(at, "+%d" % points if points > 0 else "?", Style.GOLD if points > 0 else Style.MUTED)
 	if lit and item.is_cow():
-		_popup(at + Vector2(0, -9), "NERVES x2", Style.LAMP)
+		# Beside the saucer, towards the middle of the screen (above it is the top strip).
+		var side := -1.0 if item.x > 160.0 else 1.0
+		_popup(at + Vector2(side * 42.0, 10.0), "NERVES x2", Style.LAMP)
 	_sfx(&"moo" if item.is_cow() else &"pop")
 
 
@@ -146,7 +148,7 @@ func _on_caught(who: StringName, percent: int) -> void:
 	var w: Watcher = run.farmer if who == &"farmer" else run.grandma
 	_slipper = {"from": _window_rect(w).get_center(), "to": run.ufo_pos, "at": _time}
 	var cargo := "COW AT %d%%" % percent if percent > 0 else "EMPTY BEAM"
-	_popup(Vector2(160, 70), "CAUGHT - " + cargo, Style.DANGER, CAUGHT_TIME)
+	_popup(Vector2(160, 70), "CAUGHT - " + cargo, Style.DANGER, CAUGHT_TIME, &"stamp")
 	_trauma = 0.8
 	_sfx(&"slipper")
 
@@ -159,7 +161,7 @@ func _watch_windows() -> void:
 			_state_at[w.who] = _time
 		if before == S.LOOK and w.state == S.SLEEP:
 			var at := _window_rect(w).get_center() + Vector2(14, -10)
-			_popup(at, "Hm.", Style.TEXT)
+			_popup(at, "Hm.", Style.INK, POPUP_TIME, &"bubble")
 			# He shuts the shutters on the way back to bed.
 			_shut[w.who] = true
 			_shutter_at[w.who] = _time
@@ -175,8 +177,18 @@ func _watch_windows() -> void:
 		_was[w.who] = w.state
 
 
-func _popup(at: Vector2, text: String, color: Color, life := POPUP_TIME) -> void:
-	_popups.append({"pos": at, "text": text, "color": color, "age": 0.0, "life": life})
+## kind: &"word" floats up with an outline, &"bubble" is a speech bubble
+## (WOOF, "Hm."), &"stamp" is the CAUGHT stamp.
+func _popup(at: Vector2, text: String, color: Color, life := POPUP_TIME, kind := &"word") -> void:
+	_popups.append({"pos": at, "text": text, "color": color, "age": 0.0, "life": life, "kind": kind})
+
+
+## The look of the first pop-up showing `text`, or "" if none.
+func popup_kind(text: String) -> String:
+	for p in _popups:
+		if p["text"] == text:
+			return String(p["kind"])
+	return ""
 
 
 func _sfx(name: StringName) -> void:
@@ -237,9 +249,66 @@ func _draw() -> void:
 	_draw_ufo()
 	_draw_slipper()
 	for p in _popups:
-		var k: float = Juice.pop(p["age"] / 0.25)
-		var at: Vector2 = p["pos"] + Vector2(0, -6.0 * p["age"])
-		draw_string(Style.BODY, at + Vector2(-80, 0), p["text"], HORIZONTAL_ALIGNMENT_CENTER, 160, int(16 * k) if k > 0.5 else 8, p["color"])
+		match p["kind"]:
+			&"bubble":
+				_draw_bubble(p)
+			&"stamp":
+				_draw_stamp(p)
+			_:
+				_draw_word(p)
+
+
+## A word that pops in and floats up, outlined so it reads over sky or beam.
+func _draw_word(p: Dictionary) -> void:
+	var k: float = Juice.pop(p["age"] / 0.25)
+	var at: Vector2 = (p["pos"] + Vector2(0, -6.0 * p["age"])).round()
+	# Keep the word on screen and below the top strip.
+	var half := Style.BODY.get_string_size(p["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x / 2.0
+	at.x = clampf(at.x, half + 2.0, 318.0 - half)
+	at.y = maxf(at.y, 24.0)
+	var size := 16 if k > 0.5 else 8
+	_outlined(Style.BODY, at + Vector2(-80, 0), p["text"], 160, size, p["color"])
+
+
+func _outlined(font: Font, at: Vector2, text: String, width: float, size: int, color: Color) -> void:
+	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+		draw_string(font, at + d, text, HORIZONTAL_ALIGNMENT_CENTER, width, size, Style.INK)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
+
+
+## A speech bubble with a tail pointing down-left to whoever said it.
+func _draw_bubble(p: Dictionary) -> void:
+	var k: float = Juice.pop(p["age"] / 0.2)
+	if k <= 0.05:
+		return
+	var text: String = p["text"]
+	var w := Style.BODY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 6.0
+	var at: Vector2 = (p["pos"] as Vector2).round()
+	draw_set_transform(at, 0.0, Vector2.ONE * minf(k, 1.15))
+	var box := Rect2(-w / 2.0, -10.0, w, 10.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(-w / 2.0 + 3, 0), Vector2(-w / 2.0 + 8, 0), Vector2(-w / 2.0, 4)]), Style.TEXT)
+	draw_rect(box, Style.TEXT)
+	draw_rect(box, Style.INK, false, 0.5)
+	draw_string(Style.BODY, Vector2(-w / 2.0, -2.0), text, HORIZONTAL_ALIGNMENT_CENTER, w, 16, p["color"])
+	draw_set_transform(Vector2.ZERO)
+
+
+## CAUGHT lands like a rubber stamp: big, thumping down to size, with
+## what was in the beam underneath.
+func _draw_stamp(p: Dictionary) -> void:
+	var parts: PackedStringArray = (p["text"] as String).split(" - ")
+	var t: float = p["age"]
+	var drop := 1.0 + 0.6 * maxf(0.0, 1.0 - t / 0.12)
+	var at: Vector2 = p["pos"]
+	# No tilt: a turned pixel font loses its letters (H reads as A).
+	draw_set_transform(at.round(), 0.0, Vector2.ONE * drop)
+	var box := Rect2(-46, -14, 92, 26)
+	draw_rect(box, Color(Style.INK, 0.85))
+	draw_rect(box.grow(-1.0), p["color"], false, 1.0)
+	draw_string(Style.DISPLAY, Vector2(-46, -1), parts[0], HORIZONTAL_ALIGNMENT_CENTER, 92, 12, p["color"])
+	if parts.size() > 1:
+		draw_string(Style.BODY, Vector2(-46, 9), parts[1], HORIZONTAL_ALIGNMENT_CENTER, 92, 8, Style.TEXT)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_house() -> void:

@@ -54,3 +54,14 @@ func test_start_again_clears_the_previous_run() -> void:
 	arena.run.caught.emit(&"farmer", 10)
 	arena.start(Tuning.new(), 4)
 	assert_array(arena.popup_texts()).is_empty()
+
+
+func test_words_have_their_look() -> void:
+	var arena := _arena()
+	arena.run.caught.emit(&"farmer", 89)
+	arena.run.barked.emit()
+	var cow := Liftable.make(Liftable.Kind.COW, 100.0, arena.run.tuning)
+	arena.run.beamed_up.emit(cow, 2, false)
+	assert_str(arena.popup_kind("CAUGHT - COW AT 89%")).is_equal("stamp")
+	assert_str(arena.popup_kind("WOOF")).is_equal("bubble")
+	assert_str(arena.popup_kind("+2")).is_equal("word")

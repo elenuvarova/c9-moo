@@ -1,7 +1,7 @@
 extends Node2D
 ## Developer probe for stage 3 art: draws the candidate looks for Elena to
 ## compare and saves stills. Not used by the game.
-## Run with: godot --path . -- --art-probe --grab=<dir> [--probe=beam|motion|house|yard]
+## Run with: godot --path . -- --art-probe --grab=<dir> [--probe=beam|motion|house|yard|words]
 ## beam: each beam look with a cow on its way up (three moments of one lift).
 ## motion: each tumble after a catch and each swap to the moon face, frozen at
 ## fixed moments so the stills are exact.
@@ -32,7 +32,9 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_grab_dir)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 	get_tree().root.size = Vector2i(1920, 1080)
-	if probe == "yard":
+	if probe == "words":
+		await _shoot_words()
+	elif probe == "yard":
 		await _shoot_yard()
 	elif probe == "house":
 		await _shoot_house()
@@ -179,5 +181,31 @@ func _shoot_yard() -> void:
 		arena.queue_redraw()
 		await get_tree().process_frame
 		_save("yard_%s.png" % shot[0])
+	arena.queue_free()
+	await get_tree().process_frame
+
+
+## Every kind of pop-up at a few ages, plus the lives in the top strip.
+func _shoot_words() -> void:
+	var arena := _arena(false)
+	await get_tree().physics_frame
+	arena.set_physics_process(false)
+	var run := arena.run
+	run.ufo_pos.x = 120.0
+	run.lives = 2
+	for age in [0.05, 0.3, 0.7]:
+		arena._popups.clear()
+		arena._popup(Vector2(120, run.tuning.ufo_y - 20), "+2", Style.GOLD)
+		arena._popup(Vector2(162, run.tuning.ufo_y - 10), "NERVES x2", Style.LAMP)
+		arena._popup(Vector2(305, 40), "DOUBLE MOO", Style.GOLD)
+		arena._popup(Vector2(run.tuning.dog_x + 2, run.tuning.ground_y - 22), "WOOF", Style.INK, 1.0, &"bubble")
+		arena._popup(Vector2(60, 128), "Hm.", Style.INK, 1.0, &"bubble")
+		arena._popup(Vector2(160, 80), "CAUGHT - COW AT 89%", Style.DANGER, 1.2, &"stamp")
+		for p in arena._popups:
+			p["age"] = age
+		arena.queue_redraw()
+		arena._hud.queue_redraw()
+		await get_tree().process_frame
+		_save("words_%.2f.png" % age)
 	arena.queue_free()
 	await get_tree().process_frame
