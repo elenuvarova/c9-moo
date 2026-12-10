@@ -22,7 +22,7 @@ Side view. On the left is the farmhouse with a window and an attic window. To th
  ┴────┴~~╤═╤═╤~~~~~~~⌂~~~~(••)~~~~~~~~~┼~~~~(••)
 ```
 
-A 12 px strip at the top, as in Quack: lives on the left (small saucers), the night clock in the middle, the score on the right. The play field is 320×168; the ground is at y = 150.
+A 12 px strip at the top, as in Quack: lives on the left (small saucers), the night clock in the middle, the score on the right. The play field is 320×168; the ground is at y = 160.
 
 ## Controls
 

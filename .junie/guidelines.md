@@ -5,7 +5,7 @@ Read `docs/plan.md` first: it lists the tasks and which are done. Game rules are
 ## Project
 
 - Godot 4.7.2, GDScript only (C# does not export to the web), Compatibility renderer.
-- 320×180 canvas, integer scaling, Nearest filter. Play field is `Rect2(0, 12, 320, 168)` under a 12 px HUD strip; the ground is at y 150.
+- 320×180 canvas, integer scaling, Nearest filter. Play field is `Rect2(0, 12, 320, 168)` under a 12 px HUD strip; the ground is at y 160.
 - Booth mini-game for the Cloud9 × JetBrains hackathon, Category 3. Deadline 12 Jan 2027, 20:00 CET; we submit Moo on 10 Jan.
 
 ## Architecture

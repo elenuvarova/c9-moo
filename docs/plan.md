@@ -20,7 +20,7 @@ Approved by Elena on 9 Dec 2026. The game rules are in [design.md](design.md); t
 - [x] T0.2 Tests run: GdUnit4 6.2.3 and `tools/test.sh` from Quack.
 - [x] T0.3 Project settings and exports as in Quack; the web build opens.
 - [x] T0.4 Docs: this file, `design.md`, `ported-from-quack.md`, `.junie/guidelines.md`, `AI_SHOWCASE.md`, README.
-- [ ] T0.5 Three probe pictures in PixelLab (one frame in three night palettes, plus close-ups); Elena picks a direction or rejects all.
+- [x] T0.5 Three probe pictures in PixelLab (one frame in three night palettes, plus close-ups); Elena picks a direction or rejects all. Five probes made; Elena picked E-kawaii on 9 Dec (`docs/probes/PICKS.md`).
 - [x] T0.6 Devpost gallery check: not published yet on 9 Dec; re-check later (see design.md).
 
 ## Stage 1. Grey box (10–12 Dec), check on 13 Dec
@@ -37,6 +37,8 @@ Approved by Elena on 9 Dec 2026. The game rules are in [design.md](design.md); t
 
 ## Stage 2. Full booth game (14–16 Dec)
 
+Started early, on 10 Dec, by Elena's decision; the 13 Dec playtest stays. Step-by-step plan: [superpowers/plans/2026-12-10-stage-2-booth.md](superpowers/plans/2026-12-10-stage-2-booth.md).
+
 - [ ] T8 Port scores and the screen state machine with their tests; no `quack` left in `scripts/` or `tests/`.
 - [ ] T9 `UfoBot` (careful) and `HeroBot extends UfoBot` (greedy, for attract).
 - [ ] T10 All screens: attract → play → report → name → board → attract.
@@ -46,6 +48,8 @@ Approved by Elena on 9 Dec 2026. The game rules are in [design.md](design.md); t
 - [ ] T14 `moo.ontwrpn.com` *(after Elena's yes)*.
 
 ## Stage 3. Art and sound (17–30 Dec)
+
+Started ahead of plan on 9 Dec: three art passes in the arena (probes v1–v3) brought 19 sprites into `assets/sprites/` (background, house, cow with walk and float, calf, prize cow, chicken, dog, kennel, scarecrow, laundry, farmer, UFO and the moon disguise); shapes remain the fallback for everything else.
 
 Elena approves every sprite. Order: UFO and beam → cows → house and farmer → junk and yard → background → HUD and stamps → screens → sound. **Milestone 30 Dec:** the full game with art and sound at a working web link. 31 Dec – 3 Jan: rest and reserve.
 
