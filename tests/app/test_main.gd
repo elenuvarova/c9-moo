@@ -311,3 +311,36 @@ func test_closing_the_operator_menu_with_the_button_does_not_start_a_run() -> vo
 	m._process(DT)
 	_tap(m)
 	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+
+
+func test_dev_runs_keep_the_board_inline_and_feed_it_the_live_score() -> void:
+	var m := _main()
+	assert_bool(m.board.window_allowed).is_false()
+	m.board.refresh()
+	assert_object(m.board.window).is_null()
+	assert_bool(_flow(m).inline_board).is_true()
+	assert_int(m.board.live_score).is_equal(-1)
+	_tap(m)
+	m.arena.run.score = 7
+	m._process(DT)
+	assert_int(m.board.live_score).is_equal(7)
+
+
+func test_board_highlights_the_new_name_only_on_name_and_board_screens() -> void:
+	var m := _main()
+	var flow := _flow(m)
+	flow.last_rank = 3
+	m._process(DT)
+	assert_int(m.board.last_rank).is_equal(0)
+	flow.screen = BoothFlow.Screen.BOARD
+	m._process(DT)
+	assert_int(m.board.last_rank).is_equal(3)
+
+
+func test_resetting_scores_redraws_the_board_window_too() -> void:
+	var m := _main()
+	var before := m.board.redraws
+	m.board.set("_board", auto_free(Leaderboard.new()))
+	m.scores.reset()
+	assert_int(m.board.redraws).is_greater(before)
+	m.board.set("_board", null)

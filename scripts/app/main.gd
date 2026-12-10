@@ -23,6 +23,8 @@ var scores: Scores
 var flow: BoothFlow
 var arena: Arena
 var booth: BoothConfig
+## The leaderboard window on a second monitor (or the board inline on attract).
+var board: Booth
 var _last_run: Run
 var _view: Node2D
 var _current_input := {"move": Vector2.ZERO, "beam": false}
@@ -80,6 +82,15 @@ func _ready() -> void:
 	flow.name_confirmed.connect(_on_name_confirmed)
 	if "--demo" in args:
 		use_bot()
+	board = Booth.new()
+	board.flow = flow
+	board.scores = scores
+	board.force_window = "--board-window" in args
+	# Like full screen: only exported desktop builds open the window, so the
+	# editor, tests and the soak never pop one up.
+	board.window_allowed = (OS.has_feature("template") or board.force_window) \
+		and not OS.has_feature("web") and DisplayServer.get_name() != "headless"
+	add_child(board)
 	_apply_booth()
 	if "--no-music" in args:
 		_sound.music_enabled = false
@@ -164,6 +175,11 @@ func _process(delta: float) -> void:
 			_last_name = now
 	if is_instance_valid(_view):
 		_view.queue_redraw()
+	var playing := flow.screen == BoothFlow.Screen.PLAY and is_instance_valid(arena) and arena.run != null
+	board.live_score = arena.run.score if playing else -1
+	# Highlight the new name only while it is news, not beside the next player's score.
+	var naming := flow.screen == BoothFlow.Screen.NAME or flow.screen == BoothFlow.Screen.BOARD
+	board.last_rank = flow.last_rank if naming else 0
 
 
 ## Hold Esc for two seconds to open the operator menu; while it is open the
@@ -364,3 +380,4 @@ func _on_name_confirmed(name: String, score: int) -> void:
 func _on_scores_changed() -> void:
 	if is_instance_valid(_view):
 		_view.queue_redraw()
+	board.redraw()
