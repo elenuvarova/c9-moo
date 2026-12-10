@@ -40,7 +40,7 @@ The shutters tie picture to sound: the `shutters` sound already played when the 
 
 **Needs a sprite (Elena first):** a sleeping dog. The only dog sprite sits with its eyes and mouth open, so the "z"s alone do not make it look asleep.
 
-## Stage 3: new sprites waiting for Elena (generated 10 Dec 2026, not in the game)
+## Stage 3: new sprites (generated 10 Dec 2026) — picked by the agent at Elena's request, in the game
 
 PixelLab, from the sprites already in the game (`farmer.png`, `dog.png`, `cow.png`), so they keep the picked style.
 
@@ -49,3 +49,5 @@ PixelLab, from the sprites already in the game (`farmer.png`, `dog.png`, `cow.pn
 | Angry farmer (after a catch; now a red tint) | `farmer-angry-slipper.png` (shouting, slipper raised), `farmer-angry-steam.png` (grumpy, fist, steam); side by side with the old one in `farmer-dog-candidates.png` | The slipper one: it sets up the slipper that flies a moment later |
 | Sleeping dog (the only dog sprite sits with eyes open) | `dog-sleep-curled.png`, `dog-sleep-bubble.png` (same sheet) | The bubble one: same build as the standing dog, so the switch to barking does not jump |
 | Grandma in the attic (now a circle) | `grandma-16.png`, 16 candidates numbered left to right, top to bottom | 4, 7 or 9 (candle, glasses, suspicious). Every candidate has a window frame drawn in; the attic window is 7×9 game px, so the frame has to be edited out of the pick |
+
+Picked: the farmer raising a slipper (`farmer_angry.png`), the dog asleep with a bubble (`dog_sleep.png`), and grandma 9 with the frame edited out (`grandma-9-frameless.png` → `grandma.png`; at about 15 game px her face is lost, but the raised candle still reads as "looking"). Known rough edge: the angry farmer still holds his slipper while the thrown one is in the air.

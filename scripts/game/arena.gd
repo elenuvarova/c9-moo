@@ -16,6 +16,8 @@ const SLIPPER_FALL := 0.5
 ## How long the shutters take to bang shut or swing open (s).
 const SHUTTER_TIME := 0.12
 const BARK_SHOW := 1.0
+## Grandma leans out of the small attic window, so she is drawn smaller.
+const GRANDMA_TEXEL := 0.3
 ## The farmhouse: walls, the farmer's window and grandma's attic window.
 const HOUSE := Rect2(6, 104, 44, 46)
 const WINDOW := Rect2(35.75, 139, 19.5, 12)
@@ -291,8 +293,12 @@ func _draw_window_lit(w: Watcher, rect: Rect2) -> void:
 	if w.state == S.SHADOW:
 		_draw_silhouette(w, rect)
 	elif (w.state == S.LOOK or w.state == S.ANGRY) and w.who == &"farmer" and _tex.has("farmer"):
-		var tint := Color.WHITE if w.state == S.LOOK else Color(1.0, 0.6, 0.6)
-		_sprite("farmer", Vector2(rect.get_center().x, rect.end.y + 2.0), 0.5, run.ufo_pos.x < rect.get_center().x, 0.0, tint)
+		var key := "farmer_angry" if w.state == S.ANGRY and _tex.has("farmer_angry") else "farmer"
+		var tint := Color.WHITE if w.state == S.LOOK or key == "farmer_angry" else Color(1.0, 0.6, 0.6)
+		_sprite(key, Vector2(rect.get_center().x, rect.end.y + 2.0), 0.5, run.ufo_pos.x < rect.get_center().x, 0.0, tint)
+	elif (w.state == S.LOOK or w.state == S.ANGRY) and _tex.has("grandma"):
+		var tint := Color.WHITE if w.state == S.LOOK else Color(1.0, 0.75, 0.75)
+		_sprite("grandma", Vector2(rect.get_center().x, rect.end.y + 1.0), GRANDMA_TEXEL, run.ufo_pos.x < rect.get_center().x, 0.0, tint)
 	elif w.state == S.LOOK or w.state == S.ANGRY:
 		var r := rect.size.y * 0.32
 		draw_circle(rect.get_center(), r, Style.FARMER if w.state == S.LOOK else Style.DANGER)
@@ -502,10 +508,12 @@ func _draw_dog(item: Liftable, at: Vector2) -> void:
 		_sprite("dog_bark_strip", at, 0.45, right, 0.0, Color.WHITE, int(_time * 10.0) % 8)
 	else:
 		var waking := run.bark_fill / run.tuning.bark_time
-		var tremble := Vector2(sin(_time * 60.0) * waking, 0.0)
-		var breath := Vector2(1.0, 0.92 + 0.04 * sin(_time * 2.5))
-		_sprite("dog", at + tremble, 0.45, right, 0.0, Color.WHITE, 0, breath)
-		if waking <= 0.0:
+		if waking > 0.0 or not _tex.has("dog_sleep"):
+			# Woken up: sits up and trembles harder as the bark comes.
+			_sprite("dog", at + Vector2(sin(_time * 60.0) * waking, 0.0), 0.45, right)
+		else:
+			var breath := Vector2(1.0, 0.96 + 0.04 * sin(_time * 2.5))
+			_sprite("dog_sleep", at, 0.45, right, 0.0, Color.WHITE, 0, breath)
 			_draw_zs(at)
 
 

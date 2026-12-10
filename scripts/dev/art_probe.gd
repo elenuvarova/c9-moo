@@ -143,6 +143,10 @@ func _shoot_house() -> void:
 	arena.queue_redraw()
 	await get_tree().process_frame
 	_save("house_9-grandma-shadow.png")
+	arena.run.grandma.state = Watcher.State.LOOK
+	arena.queue_redraw()
+	await get_tree().process_frame
+	_save("house_10-grandma-look.png")
 	arena.queue_free()
 	await get_tree().process_frame
 
