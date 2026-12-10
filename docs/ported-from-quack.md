@@ -31,5 +31,6 @@ Source: `c9-quack`, branch `proto/greybox`, commit `2073116` (9 Dec 2026). Each 
 | `scripts/dev/screens_preview.gd`, `scenes/dev/screens_preview.tscn` | same | Moo's screens and sample data; `--grab=<dir>` saves one still of each screen |
 | `scripts/app/booth.gd`, `tests/app/test_booth.gd` | same | window title `Moo leaderboard` (new test); three board tests in `test_main.gd` |
 | `scripts/dev/soak.gd`, `scenes/dev/soak.tscn`, `tools/soak.sh`, `tests/app/test_soak.gd` | same | `use_bot()`; the soak first fills both fonts' shaped-text caches (`warm_font_caches()`, new test), which otherwise filled over hundreds of nights and looked like a leak |
+| `web/shell.src.html` → `web/shell.html`, `tools/make_web_shell.py` | same | the canvas fitting, touch pad, key release on hide/blur and `?sim`/`?pad` kept; the loader is Moo's own (a cow rising in the beam with the real download, a pop and `PRESS TO START`); pad button `BEAM` sends Space |
 
 The table grows as the booth code is ported (plan tasks T6–T13).

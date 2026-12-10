@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>$GODOT_PROJECT_NAME · be the moon</title>
+<meta name="description" content="A small UFO over a farm at night. Beam up the cows before the farmer looks out of the window. When the window lights up, let go: the UFO pretends to be the moon.">
+<meta name="theme-color" content="#1b1f3b">
+<meta name="robots" content="noindex, nofollow">
+<style>
+/* Moo loading screen. Source: web/shell.src.html; tools/make_web_shell.py inlines the
+   game's own fonts and sprites into web/shell.html, which Godot uses as its HTML shell. */
+@font-face { font-family: "Press Start"; src: url(data:font/ttf;base64,{{FONT:PressStart2P-Regular}}) format("truetype"); font-display: block; }
+@font-face { font-family: "monogram"; src: url(data:font/ttf;base64,{{FONT:monogram}}) format("truetype"); font-display: block; }
+
+:root {
+	--sky: #1b1f3b;
+	--sky-low: #262b52;
+	--star: #c9cff5;
+	--moon: #f4efd0;
+	--ground: #22402f;
+	--ground-edge: #2f5a41;
+	--lamp: #ffd36b;
+	--gold: #ffd84a;
+	--text: #e8ecf8;
+	--muted: #8b93ad;
+	--danger: #ff4d5e;
+	--ink: #0e1020;
+	/* One sprite pixel = --s screen pixels; JS keeps it a whole number so every pixel stays square. */
+	--s: 2;
+	--px: calc(var(--s) * 1px);
+}
+
+html, body { margin: 0; padding: 0; height: 100%; background: var(--sky); overflow: hidden; touch-action: none; }
+/* The shell sizes the canvas to a whole-number multiple of the game's 320×180, centred, so the
+   margins around the field are the night sky instead of the engine's black bars. */
+#canvas { display: block; margin: 0; border: 0; position: fixed; left: 0; top: 0; }
+#canvas:focus { outline: none; }
+
+/* ---------- loading layer ---------- */
+#boot {
+	position: fixed; inset: 0; z-index: 10;
+	color: var(--text);
+	font-family: monogram, ui-monospace, monospace;
+	-webkit-font-smoothing: none;
+	-moz-osx-font-smoothing: grayscale;
+	background: linear-gradient(var(--sky) 55%, var(--sky-low));
+	user-select: none; -webkit-user-select: none;
+	overflow: hidden;
+	display: flex; flex-direction: column; align-items: center; justify-content: center;
+	gap: calc(var(--s) * 6px);
+	transition: opacity .35s;
+}
+#boot.gone { opacity: 0; pointer-events: none; }
+#stars { position: absolute; inset: 0; pointer-events: none; }
+#stars i { position: absolute; width: var(--px); height: var(--px); background: var(--star); opacity: .7; }
+#stars i.big { width: calc(var(--s) * 2px); height: calc(var(--s) * 2px); }
+#stars i.tw { animation: twinkle 3.2s steps(2) infinite; }
+.moon {
+	position: absolute; right: 8%; top: 9%;
+	width: calc(var(--s) * 22px); height: calc(var(--s) * 22px); border-radius: 50%;
+	background: var(--moon); box-shadow: 0 0 calc(var(--s) * 14px) rgba(244, 239, 208, .35);
+}
+
+h1 {
+	position: relative; margin: 0;
+	font-family: "Press Start", monospace; font-weight: normal;
+	font-size: calc(var(--s) * 16px); line-height: 1; letter-spacing: 0;
+	color: var(--moon);
+	text-shadow: calc(var(--s) * -1px) 0 0 var(--ink), var(--px) 0 0 var(--ink), 0 calc(var(--s) * -1px) 0 var(--ink), 0 calc(var(--s) * 2px) 0 var(--ink);
+}
+.sub { position: relative; margin: 0; font-size: calc(var(--s) * 8px); color: var(--muted); }
+
+/* The scene: the saucer up top, its beam, the cow rising with the real download. */
+.scene { position: relative; width: calc(var(--s) * 96px); height: calc(var(--s) * 132px); }
+.sprite { position: absolute; background-repeat: no-repeat; image-rendering: pixelated; image-rendering: crisp-edges; }
+#ufo { left: 0; top: 0; width: calc(var(--s) * 96px); height: calc(var(--s) * 96px); margin-top: calc(var(--s) * -24px); }
+#beam {
+	position: absolute; left: calc(var(--s) * 30px); width: calc(var(--s) * 36px);
+	top: calc(var(--s) * 40px); bottom: calc(var(--s) * 6px);
+	background: linear-gradient(rgba(115, 242, 255, .55), rgba(115, 242, 255, .18));
+	clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+	opacity: 0; transition: opacity .25s;
+}
+#beam.on { opacity: 1; }
+#cow { left: calc(var(--s) * 16px); width: calc(var(--s) * 64px); height: calc(var(--s) * 64px); top: 0; }
+.ground {
+	position: absolute; left: calc(var(--s) * -40px); right: calc(var(--s) * -40px); bottom: 0;
+	height: calc(var(--s) * 8px); background: var(--ground);
+	box-shadow: inset 0 var(--px) 0 var(--ground-edge);
+}
+
+.status { position: relative; display: flex; gap: calc(var(--s) * 6px); align-items: baseline; font-size: calc(var(--s) * 8px); min-height: calc(var(--s) * 8px); }
+.phase { color: var(--text); }
+.phase.busy::after { content: ""; animation: ellipsis 1.6s steps(4) infinite; }
+.pct { color: var(--gold); min-width: 3ch; text-align: right; }
+#boot.failed .phase { color: var(--danger); }
+.start {
+	position: relative; margin: 0;
+	font-family: "Press Start", monospace; font-size: calc(var(--s) * 4px); line-height: 1;
+	color: var(--text); visibility: hidden;
+	display: flex; align-items: center; gap: calc(var(--s) * 3px);
+}
+.start.on { visibility: visible; animation: blink 1.2s steps(1) infinite; }
+.start .dot { width: calc(var(--s) * 4px); height: calc(var(--s) * 4px); border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 var(--px) var(--ink); }
+.keys {
+	position: relative; display: flex; flex-wrap: wrap; justify-content: center;
+	gap: calc(var(--s) * 2px) calc(var(--s) * 6px); font-size: calc(var(--s) * 6px); color: var(--muted);
+	max-width: 92vw;
+}
+.keys kbd {
+	font-family: inherit; color: var(--text); background: var(--sky-low);
+	border: var(--px) solid #3a4170; border-radius: calc(var(--s) * 2px);
+	padding: 0 calc(var(--s) * 2px); margin-right: calc(var(--s) * 2px);
+}
+.touch-note { display: none; position: relative; font-size: calc(var(--s) * 6px); color: var(--muted); text-align: center; max-width: 90vw; }
+#boot.touch .keys { display: none; }
+#boot.touch .touch-note { display: block; }
+
+/* Effects above the boot layer, so they stay visible while it fades. */
+#fx { position: fixed; inset: 0; z-index: 11; pointer-events: none; }
+.shout {
+	position: absolute; transform: translate(-50%, -50%);
+	font-family: "Press Start", monospace; font-size: calc(var(--s) * 8px);
+	color: var(--gold); white-space: nowrap;
+	text-shadow: calc(var(--s) * -1px) 0 0 var(--ink), var(--px) 0 0 var(--ink), 0 calc(var(--s) * -1px) 0 var(--ink), 0 calc(var(--s) * 2px) 0 var(--ink);
+}
+.spark { position: absolute; width: calc(var(--s) * 2px); height: calc(var(--s) * 2px); }
+
+/* ---------- touch pad (phones and tablets) ----------
+   The game only knows keys, so the pad sends the same key events a keyboard would. */
+#pad { position: fixed; inset: 0; z-index: 5; display: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#pad.on { display: block; }
+#pad .zone { position: absolute; top: 0; bottom: 0; }
+#pad .zone.fly { left: 0; width: 55%; }
+#pad .zone.act { right: 0; width: 45%; }
+.stick {
+	--r: 56px;
+	position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2);
+	margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1);
+	border-radius: 50%;
+	border: 2px solid rgba(232, 236, 248, .22);
+	background: radial-gradient(circle, rgba(27, 31, 59, .25), rgba(27, 31, 59, .55));
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), inset 0 0 24px rgba(0, 0, 0, .35);
+	opacity: .55; transition: opacity .2s, transform .2s cubic-bezier(.2, .9, .2, 1);
+	pointer-events: none;
+}
+.stick.live { opacity: 1; transform: scale(1.04); }
+.stick i { /* direction ticks */
+	position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+	background: rgba(232, 236, 248, .25);
+	clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.stick i:nth-of-type(1) { transform: translateY(calc(var(--r) * -.72)); }
+.stick i:nth-of-type(2) { transform: rotate(90deg) translateY(calc(var(--r) * -.72)); }
+.stick i:nth-of-type(3) { transform: rotate(180deg) translateY(calc(var(--r) * -.72)); }
+.stick i:nth-of-type(4) { transform: rotate(270deg) translateY(calc(var(--r) * -.72)); }
+.knob {
+	position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #ffffff 0, #e8ecf8 28%, #9aa2bd 100%);
+	box-shadow: 0 4px 0 #0e1020, 0 6px 14px rgba(0, 0, 0, .45);
+}
+.bbtn {
+	--q: 104px;
+	position: absolute; width: var(--q); height: var(--q); margin: calc(var(--q) / -2) 0 0 calc(var(--q) / -2);
+	border-radius: 50%;
+	background: radial-gradient(circle at 38% 30%, #fff1b8 0, #ffd36b 48%, #e0a92e 100%);
+	box-shadow: 0 6px 0 #9a6f12, 0 10px 22px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .45);
+	display: flex; align-items: center; justify-content: center;
+	font-family: "Press Start", monospace; font-size: 12px; color: #0e1020; letter-spacing: 0;
+	opacity: .78;
+	transition: transform .08s, box-shadow .08s, opacity .15s;
+	pointer-events: none;
+}
+.bbtn::after { /* the beam's glow while held */
+	content: ""; position: absolute; inset: -10px; border-radius: 50%;
+	border: 3px solid rgba(115, 242, 255, .85);
+	box-shadow: 0 0 18px rgba(115, 242, 255, .5);
+	opacity: 0; transition: opacity .15s;
+}
+.bbtn.down { opacity: 1; transform: translateY(5px) scale(.96); box-shadow: 0 1px 0 #9a6f12, 0 4px 10px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .3); }
+.bbtn.down::after { opacity: 1; }
+.pad-hint {
+	position: absolute; left: 0; right: 0; top: max(12px, env(safe-area-inset-top));
+	text-align: center; font-family: monogram, monospace; font-size: 24px; color: rgba(232, 236, 248, .6);
+	pointer-events: none; transition: opacity .6s;
+}
+@media (orientation: landscape) { .pad-hint.portrait-only { display: none; } }
+
+@keyframes blink { 71% { opacity: 0; } }
+@keyframes twinkle { 50% { opacity: .25; } }
+@keyframes ellipsis { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+	.start.on { animation: none; }
+}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<div id="boot" aria-busy="true">
+	<div id="stars" aria-hidden="true"></div>
+	<div class="moon" aria-hidden="true"></div>
+	<h1>MOO</h1>
+	<p class="sub">beam up the cows. when a window lights, be the moon.</p>
+	<div class="scene" aria-hidden="true">
+		<div id="beam"></div>
+		<div class="sprite" id="cow"></div>
+		<div class="sprite" id="ufo"></div>
+		<div class="ground"></div>
+	</div>
+	<div class="status">
+		<span class="phase busy" id="phase" role="status" aria-live="polite">calling the mothership</span>
+		<span class="pct" id="pct">0%</span>
+	</div>
+	<p class="start" id="start"><span>PRESS</span><span class="dot"></span><span>TO START</span></p>
+	<div class="keys" aria-label="Controls">
+		<span><kbd>←</kbd><kbd>→</kbd>fly</span>
+		<span><kbd>space</kbd>hold: beam a cow up</span>
+		<span>lit window: let go</span>
+	</div>
+	<div class="touch-note">On a phone: left thumb flies, right thumb beams. Turn it sideways for a bigger farm.</div>
+</div>
+<div id="fx" aria-hidden="true"></div>
+<div id="pad" aria-hidden="true">
+	<div class="zone fly" id="pad-fly"></div>
+	<div class="zone act" id="pad-act"></div>
+	<div class="stick" id="stick"><i></i><i></i><i></i><i></i><div class="knob" id="knob"></div></div>
+	<div class="bbtn" id="bbtn">BEAM</div>
+	<div class="pad-hint portrait-only" id="pad-hint">turn your phone sideways for a bigger farm</div>
+</div>
+
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+
+(function () {
+	"use strict";
+	const SPRITES = {
+		ufo: { url: "{{IMG:ufo_idle_strip}}", w: 96, frames: 8 },
+		cow: { url: "{{IMG:cow_float_strip}}", w: 64, frames: 8 },
+	};
+	// The cow's top edge in scene pixels: on the ground at 0 %, inside the saucer at 100 %.
+	const COW_GROUND = 62, COW_SAUCER = 4;
+
+	const params = new URLSearchParams(location.search);
+	const SIM = params.has("sim"); // ?sim: fake progress, no engine (for design checks and video)
+	const STILL = params.get("still"); // ?sim&still=0.6: freeze at that progress
+	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+	const $ = (id) => document.getElementById(id);
+	const root = document.documentElement;
+	const boot = $("boot"), fx = $("fx"), stars = $("stars"), beam = $("beam");
+	const ufo = $("ufo"), cow = $("cow"), phase = $("phase"), pct = $("pct"), start = $("start");
+	const canvas = $("canvas");
+
+	if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches) {
+		boot.classList.add("touch");
+	}
+
+	// ---------- layout: whole-pixel scale ----------
+	let s = 2;
+	function layout() {
+		s = Math.max(1, Math.min(6, Math.floor(Math.min(innerWidth / 170, innerHeight / 205))));
+		root.style.setProperty("--s", s);
+		let html = "";
+		let a = 11;
+		const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+		const n = Math.round(innerWidth * innerHeight / (9000 * s));
+		for (let i = 0; i < n; i++) {
+			const x = Math.round(rnd() * innerWidth / s) * s, y = Math.round(rnd() * innerHeight * 0.7 / s) * s;
+			const cls = (rnd() < 0.12 ? "big " : "") + (rnd() < 0.3 ? "tw" : "");
+			html += '<i class="' + cls + '" style="left:' + x + "px;top:" + y + "px;animation-delay:" + (rnd() * 3).toFixed(2) + 's"></i>';
+		}
+		stars.innerHTML = html;
+	}
+
+	function setStrip(el, sp, frame) {
+		const w = sp.w * s;
+		el.style.backgroundImage = "url(" + sp.url + ")";
+		el.style.backgroundSize = sp.frames * w + "px " + w + "px";
+		el.style.backgroundPosition = -(frame % sp.frames) * w + "px 0";
+	}
+
+	// ---------- state ----------
+	const st = { real: 0, shown: 0, resolved: false, failed: false, finale: false, ready: false, gone: false, start: performance.now() };
+	const INTRO = reduced ? 0 : 0.6; // seconds before the beam lights
+
+	function setPhase(text, busy) {
+		phase.textContent = text;
+		phase.classList.toggle("busy", !!busy);
+	}
+
+	// ---------- the loop ----------
+	let last = performance.now();
+	function frame(now) {
+		const dt = Math.min(0.05, (now - last) / 1000);
+		last = now;
+		const t = (now - st.start) / 1000;
+		// Real progress, held short of the top until the engine has started.
+		let target = st.resolved ? 1 : Math.min(st.real, 0.94);
+		if (STILL !== null) target = Math.min(1, parseFloat(STILL) || 0);
+		if (t < INTRO) target = 0;
+		if (st.failed) target = st.shown;
+		const prev = st.shown;
+		let next = reduced ? target : prev + (target - prev) * (1 - Math.exp(-dt * 4.2));
+		const maxSpeed = st.resolved ? 0.9 : 0.4; // never teleports
+		if (!reduced) next = Math.min(next, prev + maxSpeed * dt);
+		if (st.resolved && 1 - next < 0.003) next = 1;
+		st.shown = next;
+
+		beam.classList.toggle("on", t >= INTRO && !st.failed && !st.finale);
+		setStrip(ufo, SPRITES.ufo, Math.floor(now / 125));
+		if (!st.finale) {
+			// The cow chews in mid-air; it shrinks a little as it nears the saucer.
+			const y = Math.round(COW_GROUND + (COW_SAUCER - COW_GROUND) * next) * s;
+			const k = 1 - 0.35 * next;
+			const sway = reduced || next === 0 ? 0 : Math.round(Math.sin(now / 260) * 1.5) * s;
+			cow.style.transform = "translate(" + sway + "px," + y + "px) scale(" + k.toFixed(3) + ")";
+			setStrip(cow, SPRITES.cow, next > 0 ? Math.floor(now / 100) : 0);
+		}
+		pct.textContent = Math.round(next * 100) + "%";
+		if (!st.finale && !st.failed) {
+			if (next >= 0.66) setPhase("lifting the cow", true);
+			else if (next >= 0.33) setPhase("warming up the beam", true);
+		}
+		if (st.resolved && next >= 1 && !st.finale && STILL === null) finale();
+		if (!st.gone) requestAnimationFrame(frame);
+	}
+
+	// ---------- the cow is aboard ----------
+	function finale() {
+		st.finale = true;
+		boot.setAttribute("aria-busy", "false");
+		setPhase("cow aboard");
+		const r = cow.getBoundingClientRect();
+		const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+		cow.animate([{ opacity: 1, transform: cow.style.transform }, { opacity: 0, transform: cow.style.transform + " scale(.2)" }],
+			{ duration: reduced ? 1 : 220, fill: "forwards", easing: "cubic-bezier(.5,0,.8,.4)" });
+		if (!reduced) pop(cx, cy);
+		setTimeout(() => {
+			st.ready = true;
+			start.classList.add("on");
+		}, reduced ? 0 : 450);
+	}
+	function pop(x, y) {
+		const colors = ["#ffd84a", "#f4efd0", "#73f2ff"];
+		for (let i = 0; i < 10; i++) {
+			const p = document.createElement("i");
+			p.className = "spark";
+			p.style.background = colors[i % 3];
+			p.style.left = Math.round(x / s) * s + "px";
+			p.style.top = Math.round(y / s) * s + "px";
+			fx.appendChild(p);
+			const a = (i / 10) * Math.PI * 2, d = (12 + (i % 3) * 6) * s;
+			p.animate([
+				{ transform: "translate(0,0)", opacity: 1 },
+				{ transform: "translate(" + Math.round(Math.cos(a) * d / s) * s + "px," + Math.round(Math.sin(a) * d / s) * s + "px)", opacity: 0 },
+			], { duration: 600, easing: "cubic-bezier(.15,.8,.3,1)" }).onfinish = () => p.remove();
+		}
+		const el = document.createElement("div");
+		el.className = "shout";
+		el.textContent = "MOO!";
+		el.style.left = x + 26 * s + "px";
+		el.style.top = y - 10 * s + "px";
+		fx.appendChild(el);
+		el.animate([
+			{ transform: "translate(-50%,-50%) scale(.3) rotate(-12deg)", opacity: 0 },
+			{ transform: "translate(-50%,-50%) scale(1.2) rotate(4deg)", opacity: 1, offset: 0.2 },
+			{ transform: "translate(-50%,-50%) scale(1) rotate(-2deg)", opacity: 1, offset: 0.5 },
+			{ transform: "translate(-50%,-80%) scale(1) rotate(-2deg)", opacity: 0 },
+		], { duration: 1200, easing: "cubic-bezier(.2,.8,.3,1)", fill: "forwards" }).onfinish = () => el.remove();
+	}
+
+	// A press once the cow is aboard opens the game (and lets the browser play sound).
+	function dismiss(e) {
+		if (!st.ready || st.gone) return;
+		if (e && e.preventDefault) e.preventDefault();
+		st.gone = true;
+		boot.classList.add("gone");
+		setTimeout(() => { boot.remove(); fx.remove(); }, reduced ? 0 : 400);
+		if (wantsPad) showPad();
+		canvas.focus();
+	}
+	addEventListener("keydown", dismiss);
+	addEventListener("pointerdown", dismiss);
+
+	function fail(err) {
+		console.error(err);
+		st.failed = true;
+		boot.classList.add("failed");
+		const msg = err instanceof Error ? err.message : String(err || "unknown error");
+		setPhase("the beam flickered out: " + msg);
+		pct.textContent = "";
+		const hint = document.createElement("p");
+		hint.className = "sub";
+		hint.textContent = "try Chrome, Edge, Firefox or Safari on a computer";
+		boot.insertBefore(hint, start);
+	}
+
+	// ---------- the game's canvas ----------
+	// Godot draws in device pixels and scales the 320×180 field by a whole number; the canvas is
+	// sized to exactly that, centred, so nothing around the field is engine black.
+	function fieldRect() {
+		const dpr = window.devicePixelRatio || 1;
+		const k = Math.max(1, Math.floor(Math.min(innerWidth * dpr / 320, innerHeight * dpr / 180)));
+		const fw = 320 * k / dpr, fh = 180 * k / dpr;
+		return { k: k, w: fw, h: fh, x: Math.round((innerWidth - fw) / 2), y: Math.round((innerHeight - fh) / 2) };
+	}
+	function fitCanvas() {
+		const f = fieldRect();
+		if (canvas.width !== 320 * f.k) canvas.width = 320 * f.k;
+		if (canvas.height !== 180 * f.k) canvas.height = 180 * f.k;
+		canvas.style.width = f.w + "px"; canvas.style.height = f.h + "px";
+		canvas.style.left = f.x + "px"; canvas.style.top = f.y + "px";
+	}
+	fitCanvas();
+	addEventListener("resize", fitCanvas);
+	// The game hears keys through the canvas; a click in the margin around it must not take them away.
+	addEventListener("pointerdown", (e) => { if (e.target !== canvas && st.gone) setTimeout(() => canvas.focus(), 0); });
+
+	// ---------- touch pad ----------
+	// Sends the same key events a keyboard would, so the game needs no touch code. Up and down
+	// are only needed for the letters of a name on the leaderboard.
+	const pad = $("pad"), stick = $("stick"), knob = $("knob"), bbtn = $("bbtn"), padHint = $("pad-hint");
+	const KEYS = { left: ["ArrowLeft", 37], right: ["ArrowRight", 39], up: ["ArrowUp", 38], down: ["ArrowDown", 40], beam: ["Space", 32] };
+	const held = new Set();
+	function key(name, down) {
+		if (down === held.has(name)) return;
+		if (down) held.add(name); else held.delete(name);
+		const [code, keyCode] = KEYS[name];
+		const init = { code, key: code === "Space" ? " " : code, keyCode, which: keyCode, bubbles: true, cancelable: true };
+		canvas.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", init));
+	}
+	function placePad() {
+		const w = innerWidth, h = innerHeight;
+		let r = Math.round(Math.min(72, Math.max(48, Math.min(w, h) * 0.15)));
+		let q = 104;
+		// The game scales by whole numbers, so there is often an empty band around the field:
+		// under it on a tablet or a phone held upright, beside it on a wide phone. If the pad
+		// fits in a band, it goes there instead of over the field's corners.
+		const field = fieldRect();
+		const band = (h - field.h) / 2, side = (w - field.w) / 2;
+		const inBand = band >= 112;
+		const inSide = !inBand && side >= 88;
+		if (inBand) r = Math.min(r, Math.floor((band - 16) / 2));
+		if (inSide) { r = Math.max(40, Math.min(r, Math.floor(side / 2) - 4)); q = Math.min(q, Math.floor(side) - 10); }
+		stick.style.setProperty("--r", r + "px");
+		bbtn.style.setProperty("--q", q + "px");
+		const gap = Math.max(24, r * 0.5);
+		const cy = inBand ? h - band / 2 : h - Math.max(gap, h * 0.1) - r;
+		home.x = inSide ? side / 2 : gap + r; home.y = cy;
+		bbtn.style.left = (inSide ? w - side / 2 : w - gap - q / 2) + "px"; bbtn.style.top = cy + "px";
+		if (!stickTouch) { stick.style.left = home.x + "px"; stick.style.top = home.y + "px"; }
+	}
+	const home = { x: 0, y: 0 };
+	let stickTouch = null, origin = { x: 0, y: 0 }, beamTouch = null;
+	function steer(x, y) {
+		const r = parseFloat(stick.style.getPropertyValue("--r")) || 56;
+		let dx = x - origin.x, dy = y - origin.y;
+		const d = Math.hypot(dx, dy);
+		if (d > r) { dx = (dx / d) * r; dy = (dy / d) * r; }
+		knob.style.transform = "translate(" + dx + "px," + dy + "px)";
+		const nx = dx / r, ny = dy / r, dead = 0.32;
+		key("left", nx < -dead); key("right", nx > dead);
+		key("up", ny < -dead); key("down", ny > dead);
+	}
+	function releaseStick() {
+		stickTouch = null;
+		stick.classList.remove("live");
+		knob.style.transform = "";
+		stick.style.left = home.x + "px"; stick.style.top = home.y + "px";
+		key("left", false); key("right", false); key("up", false); key("down", false);
+	}
+	function onStart(e) {
+		e.preventDefault();
+		for (const t of e.changedTouches) {
+			const fly = t.clientX < innerWidth * 0.55;
+			if (fly && stickTouch === null) {
+				stickTouch = t.identifier;
+				origin = { x: t.clientX, y: t.clientY };
+				stick.style.left = origin.x + "px"; stick.style.top = origin.y + "px";
+				stick.classList.add("live");
+				steer(t.clientX, t.clientY);
+			} else if (!fly && beamTouch === null) {
+				beamTouch = t.identifier;
+				bbtn.classList.add("down");
+				key("beam", true);
+			}
+		}
+		padHint.style.opacity = "0";
+	}
+	function onMove(e) {
+		e.preventDefault();
+		for (const t of e.changedTouches) if (t.identifier === stickTouch) steer(t.clientX, t.clientY);
+	}
+	function onEnd(e) {
+		e.preventDefault();
+		for (const t of e.changedTouches) {
+			if (t.identifier === stickTouch) releaseStick();
+			if (t.identifier === beamTouch) { beamTouch = null; bbtn.classList.remove("down"); key("beam", false); }
+		}
+	}
+	pad.addEventListener("touchstart", onStart, { passive: false });
+	pad.addEventListener("touchmove", onMove, { passive: false });
+	pad.addEventListener("touchend", onEnd, { passive: false });
+	pad.addEventListener("touchcancel", onEnd, { passive: false });
+	function showPad() {
+		if (pad.classList.contains("on")) return;
+		pad.classList.add("on");
+		placePad();
+	}
+	// Phones and tablets get the pad as soon as the game shows; any touch on a laptop with a touch screen shows it too.
+	const wantsPad = boot.classList.contains("touch") || params.has("pad");
+	// Keep listening until the pad is up: a touch during loading must not use the listener up.
+	const onTouch = () => { if (!st.gone) return; showPad(); removeEventListener("touchstart", onTouch); };
+	addEventListener("touchstart", onTouch, { passive: true });
+	addEventListener("resize", () => { if (pad.classList.contains("on")) placePad(); });
+	// A hidden page must not keep a key held down (the beam would stay lit).
+	const releaseAll = () => { for (const n of [...held]) key(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
+	addEventListener("blur", releaseAll);
+	addEventListener("pagehide", releaseAll);
+	document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+
+	layout();
+	const onResize = () => { if (st.gone) { removeEventListener("resize", onResize); return; } layout(); };
+	addEventListener("resize", onResize);
+	requestAnimationFrame(frame);
+
+	// ---------- the engine ----------
+	if (SIM) {
+		if (STILL === null) {
+			const dur = parseFloat(params.get("sim")) || 6;
+			const t0 = performance.now();
+			(function fake() {
+				const k = (performance.now() - t0) / 1000 / dur;
+				st.real = Math.min(1, k * k * (3 - 2 * k) * 1.02);
+				if (k < 1.08) requestAnimationFrame(fake); else st.resolved = true;
+			})();
+		}
+		return;
+	}
+	const engine = new Engine(GODOT_CONFIG);
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		fail(new Error("this browser lacks " + missing.join(", ")));
+		return;
+	}
+	engine.startGame({
+		onProgress: function (current, total) {
+			if (current > 0 && total > 0) st.real = Math.min(1, current / total);
+		},
+	}).then(() => {
+		st.real = 1;
+		st.resolved = true;
+	}, fail);
+}());
+</script>
+</body>
+</html>
