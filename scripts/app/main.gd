@@ -1,106 +1,366 @@
 class_name Main
 extends Node2D
-## Playtest loop for the grey box: title → night → mission report → next
-## night. Every finished run adds a line to user://sessions.csv.
-## (Replaced by the full booth flow from Quack in plan task T10.)
+## Composition root for booth screens, game runs and local persistence:
+## attract → night → mission report → name → leaderboard → attract.
+## Every finished night adds a line to user://sessions.csv.
 
-enum Screen { TITLE, PLAY, RESULT }
-
-const ARENA := preload("res://scenes/game/arena.tscn")
-const TUNING := preload("res://data/tuning.tres")
-## The report ignores the button for this long, so mashing does not skip it.
-const RESULT_LOCK := 1.0
+## Seconds Esc must be held to open the operator menu.
+const OPERATOR_HOLD := 2.0
 
 var session_log_path := "user://sessions.csv"
-## Returns {"move": Vector2, "beam": bool}.
+var tuning: Tuning = preload("res://data/tuning.tres")
+var scores_path := "user://scores.json"
+var booth_path := BoothConfig.PATH
+## Returns {"move": Vector2, "beam": bool}. --demo swaps in UfoBot.
 var input_source: Callable = Controls.read
-var screen := Screen.TITLE
-var arena: Arena
+## Plays the player's part in --demo and the soak test.
+var _player_bot: UfoBot
+## Plays the night behind the attract screen; HeroBot holds through the lamp,
+## so the demo shows the game's main move: letting go when a window lights.
+var _attract_bot: UfoBot = HeroBot.new()
 
-var _tuning: Tuning
-## True at launch, so a button already down does not start a night.
-var _was_pressed := true
-var _screen_time := 0.0
+var scores: Scores
+var flow: BoothFlow
+var arena: Arena
+var booth: BoothConfig
+var _last_run: Run
+var _view: Node2D
+var _current_input := {"move": Vector2.ZERO, "beam": false}
+var _sound: Sound
+var _last_name := ""
+var _beam_blocked := false
+## Whether the beam button is physically down this frame.
+var _button_down := false
 var _lives_lost: Array[StringName] = []
-var _result := {}
-var _seed := 0
+var _hold := HoldToggle.new()
+var _menu: OperatorMenu
+var _menu_view: OperatorMenuView
+var _esc_held := 0.0
+var _esc_was_down := false
+## --grab=<dir>: the game saves every frame it draws as a PNG there, plus
+## sounds.csv and ufo.csv, with its window minimised. macOS skips drawing a
+## window that is covered, so Godot's own movie writer only works on top of
+## everything; this draws by hand and needs no visible window.
+var grab_dir := ""
+var _grab_frame := 0
+var _grab_track: Array[String] = []
+## This frame's delta, so the --demo bot keeps time on 120 Hz screens too.
+var _frame_dt := 1.0 / 60.0
+
+@onready var _arena_slot: Node2D = $ArenaSlot
+@onready var _view_slot: Node2D = $ViewSlot
 
 
 func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	if "--screens-preview" in args:
+		# Developer preview of the booth screens; see scripts/dev/screens_preview.gd.
+		get_tree().change_scene_to_file.call_deferred("res://scenes/dev/screens_preview.tscn")
+		set_process(false)
+		return
 	Controls.ensure()
+	for arg in args:
+		if arg.begins_with("--grab="):
+			grab_dir = arg.trim_prefix("--grab=")
+	# Main keeps running while the game is paused for the operator menu.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_arena_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_view_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_sound = Sound.new()
+	add_child(_sound)
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	_tuning = TUNING.duplicate(true)
-	_seed = int(Time.get_unix_time_from_system())
+	tuning = tuning.duplicate(true) as Tuning
+	scores = Scores.new()
+	scores.path = scores_path
+	scores.load_table()
+	scores.changed.connect(_on_scores_changed)
+	booth = BoothConfig.load_from(booth_path)
+	flow = BoothFlow.new(tuning, scores.table)
+	flow.screen_changed.connect(_on_screen_changed)
+	flow.name_confirmed.connect(_on_name_confirmed)
+	if "--demo" in args:
+		use_bot()
+	_apply_booth()
+	if "--no-music" in args:
+		_sound.music_enabled = false
+	_show_screen(flow.screen)
+	if grab_dir != "":
+		_start_grab()
+
+
+func _start_grab() -> void:
+	DirAccess.make_dir_recursive_absolute(grab_dir)
+	_sound.log_events = true
+	_sound.clock = func() -> int: return _grab_frame
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
+	get_tree().root.size = Vector2i(1920, 1080)
+
+
+## Draws the frame by hand and saves it; called at the end of each frame.
+func _grab() -> void:
+	RenderingServer.force_draw(false)
+	var image := get_viewport().get_texture().get_image()
+	image.save_png(grab_dir.path_join("f%08d.png" % _grab_frame))
+	# Where the saucer is on this frame, in game units, so a video camera can follow it.
+	if is_instance_valid(arena) and arena.run != null:
+		_grab_track.append("%d,%.2f,%.2f,%d" % [_grab_frame, arena.run.ufo_pos.x, arena.run.ufo_pos.y, arena.run.hour()])
+	_grab_frame += 1
+
+
+func _save_grab_logs() -> void:
+	var file := FileAccess.open(grab_dir.path_join("sounds.csv"), FileAccess.WRITE)
+	file.store_line("frame,name,pitch,volume_db")
+	for e: Array in _sound.event_log:
+		file.store_line("%d,%s,%.4f,%.2f" % e)
+	file.close()
+	var track := FileAccess.open(grab_dir.path_join("ufo.csv"), FileAccess.WRITE)
+	track.store_line("frame,x,y,hour")
+	for line in _grab_track:
+		track.store_line(line)
+	track.close()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		if grab_dir != "" and _sound != null:
+			_save_grab_logs()
+
+
+## The careful bot plays the player's part (--demo, soak).
+func use_bot() -> void:
+	_player_bot = UfoBot.new()
+	input_source = func() -> Dictionary:
+		var run := arena.run if is_instance_valid(arena) and flow.screen == BoothFlow.Screen.PLAY else null
+		return _player_bot.decide(run, _frame_dt)
 
 
 func _process(delta: float) -> void:
-	_screen_time += delta
-	var pressed: bool = input_source.call()["beam"]
-	var tapped := pressed and not _was_pressed
-	_was_pressed = pressed
-	match screen:
-		Screen.TITLE:
-			if tapped:
-				_start_night()
-		Screen.RESULT:
-			if tapped and _screen_time >= RESULT_LOCK:
-				_start_night()
-	queue_redraw()
+	_frame_dt = delta
+	if grab_dir != "":
+		_grab.call_deferred()
+	var input: Dictionary = input_source.call()
+	if _operator_tick(delta, input):
+		return
+	var was_screen := flow.screen
+	flow.tick(delta, input)
+	var down := bool(input.get("beam", false))
+	_button_down = down
+	if was_screen != flow.screen and flow.screen == BoothFlow.Screen.PLAY:
+		_hold.reset(down)
+		if down:
+			_beam_blocked = true
+	_current_input = input.duplicate(true)
+	# Toggle-hold mode only changes what the saucer sees, never the screen flow.
+	_current_input["beam"] = _hold.filter(down)
+	if _beam_blocked:
+		_current_input["beam"] = false
+		if not down:
+			_beam_blocked = false
+			_hold.reset(false)
+	if flow.screen == BoothFlow.Screen.NAME and flow.picker != null:
+		var now := flow.picker.name() + str(flow.picker.slot)
+		if now != _last_name:
+			_sound.play(&"blip")
+			_last_name = now
+	if is_instance_valid(_view):
+		_view.queue_redraw()
 
 
-func _start_night() -> void:
-	if arena != null:
-		arena.queue_free()
-		remove_child(arena)
-	arena = ARENA.instantiate()
-	arena.input_source = input_source
-	add_child(arena)
-	_seed += 1
-	arena.start(_tuning, _seed)
-	_lives_lost.clear()
-	arena.run.life_lost.connect(func(cause: StringName) -> void: _lives_lost.append(cause))
-	arena.run_finished.connect(_on_run_finished)
-	_set_screen(Screen.PLAY)
+## Hold Esc for two seconds to open the operator menu; while it is open the
+## game is paused and input goes to the menu. Returns true while open.
+func _operator_tick(delta: float, input: Dictionary) -> bool:
+	var esc := Input.is_physical_key_pressed(KEY_ESCAPE)
+	var esc_pressed := esc and not _esc_was_down
+	_esc_was_down = esc
+	_esc_held = _esc_held + delta if esc else 0.0
+	if _menu == null:
+		if _esc_held >= OPERATOR_HOLD:
+			open_operator_menu()
+			_esc_held = -INF # do not reopen until Esc is released
+		return false
+	match _menu.tick(input.get("move", Vector2.ZERO), bool(input.get("beam", false))):
+		&"changed":
+			_sound.play(&"blip")
+			_apply_booth()
+			booth.save(booth_path)
+		&"reset":
+			_sound.play(&"reset")
+			scores.reset()
+		&"close":
+			close_operator_menu()
+	if esc_pressed:
+		close_operator_menu()
+	if is_instance_valid(_menu_view):
+		_menu_view.queue_redraw()
+	return true
+
+
+func open_operator_menu() -> void:
+	var screens := 1 if OS.has_feature("web") else DisplayServer.get_screen_count()
+	_menu = OperatorMenu.new(booth, screens)
+	if OS.has_feature("web"):
+		_menu.hidden = [OperatorMenu.Item.SCREEN, OperatorMenu.Item.FULLSCREEN]
+	_menu_view = OperatorMenuView.new()
+	_menu_view.menu = _menu
+	_menu_view.z_index = 20
+	_menu_view.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_menu_view)
+	get_tree().paused = true
+
+
+func close_operator_menu() -> void:
+	booth.save(booth_path)
+	if is_instance_valid(_menu_view):
+		_menu_view.queue_free()
+	_menu = null
+	_menu_view = null
+	get_tree().paused = false
+	# The press that closed the menu must not reach the game as well.
+	flow.swallow_press()
+	_beam_blocked = true
+
+
+func is_operator_menu_open() -> bool:
+	return _menu != null
+
+
+## Puts the booth settings into effect. A new night length reaches the next
+## night: each night plays on its own copy of the tuning.
+func _apply_booth() -> void:
+	var bus := AudioServer.get_bus_index(&"Master")
+	AudioServer.set_bus_mute(bus, booth.volume <= 0.0)
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(booth.volume, 0.001)))
+	_sound.music_enabled = booth.music
+	tuning.run_time_cap = booth.run_cap
+	_hold.enabled = booth.toggle_hold
+	if is_instance_valid(arena):
+		arena.shake_enabled = booth.shake
+	_apply_window()
+
+
+## Monitor and full screen. Moving a full-screen window to another monitor
+## is unreliable, so drop to a window, move it, then go full screen again.
+func _apply_window() -> void:
+	if OS.has_feature("web") or DisplayServer.get_name() == "headless":
+		return
+	var mode := BoothConfig.window_mode(booth.fullscreen, OS.has_feature("template"), false)
+	var move := booth.screen < DisplayServer.get_screen_count() and DisplayServer.window_get_current_screen() != booth.screen
+	if move:
+		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_current_screen(booth.screen)
+	if mode >= 0 and DisplayServer.window_get_mode() != mode:
+		DisplayServer.window_set_mode(mode)
 
 
 func _on_run_finished(score: int, cause: StringName) -> void:
+	if flow.screen == BoothFlow.Screen.ATTRACT:
+		# The bot's night behind the title ended: start another one.
+		_replace_arena()
+		return
+	if flow.screen != BoothFlow.Screen.PLAY or not is_instance_valid(arena):
+		return
 	var run := arena.run
-	SessionLog.append(session_log_path, SessionLog.format_row(int(Time.get_unix_time_from_system()), run.elapsed, score, run.hour(), cause, _lives_lost))
-	_result = {
-		"title": MissionReport.cause_title(cause),
-		"lines": MissionReport.lines(run.haul),
-		"score": score,
-		"remark": MissionReport.remark(run.haul, score, run.times_caught),
-	}
-	_set_screen(Screen.RESULT)
+	var row := SessionLog.format_row(int(Time.get_unix_time_from_system()), run.elapsed if run else 0.0, score, run.hour() if run else 0, cause, _lives_lost)
+	SessionLog.append(session_log_path, row)
+	_last_run = run
+	flow.run_finished(score, cause, scores.today_start())
 
 
-func _set_screen(next: Screen) -> void:
-	screen = next
-	_screen_time = 0.0
-	if arena != null:
-		arena.visible = next == Screen.PLAY
-		arena.z_index = 0
+func _on_screen_changed(next: BoothFlow.Screen) -> void:
+	_show_screen(next)
 
 
-func _draw() -> void:
-	match screen:
-		Screen.TITLE:
-			draw_rect(Rect2(0, 0, 320, 180), Style.SKY)
-			draw_string(Style.DISPLAY, Vector2(0, 70), "MOO", HORIZONTAL_ALIGNMENT_CENTER, 320, 24, Style.MOON)
-			draw_string(Style.BODY, Vector2(0, 96), "HOLD: beam a cow up", HORIZONTAL_ALIGNMENT_CENTER, 320, 16, Style.TEXT)
-			draw_string(Style.BODY, Vector2(0, 108), "LIT WINDOW: let go, be the moon", HORIZONTAL_ALIGNMENT_CENTER, 320, 16, Style.LAMP)
-			if int(_screen_time * 2.0) % 2 == 0:
-				draw_string(Style.BODY, Vector2(0, 140), "PRESS SPACE TO START", HORIZONTAL_ALIGNMENT_CENTER, 320, 16, Style.GOLD)
-		Screen.RESULT:
-			draw_rect(Rect2(0, 0, 320, 180), Style.SKY)
-			draw_string(Style.DISPLAY, Vector2(0, 30), _result["title"], HORIZONTAL_ALIGNMENT_CENTER, 320, 12, Style.LAMP)
-			var y := 52.0
-			for line: Dictionary in _result["lines"]:
-				var name: String = Liftable.Kind.keys()[line["kind"]].capitalize()
-				draw_string(Style.BODY, Vector2(110, y), "%s  x%d" % [name, line["count"]], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Style.TEXT)
-				y += 11.0
-			draw_string(Style.BODY, Vector2(0, 140), "MOOS %d" % _result["score"], HORIZONTAL_ALIGNMENT_CENTER, 320, 16, Style.GOLD)
-			draw_string(Style.BODY, Vector2(0, 156), _result["remark"], HORIZONTAL_ALIGNMENT_CENTER, 320, 16, Style.MUTED)
-			if _screen_time >= RESULT_LOCK:
-				draw_string(Style.BODY, Vector2(0, 172), "PRESS SPACE FOR THE NEXT NIGHT", HORIZONTAL_ALIGNMENT_CENTER, 320, 8, Style.TEXT)
+func _show_screen(next: BoothFlow.Screen) -> void:
+	_clear_view()
+	# Music only during the night: an attract screen that plays music all day wears a booth down.
+	_sound.music(next == BoothFlow.Screen.PLAY)
+	match next:
+		BoothFlow.Screen.ATTRACT:
+			_last_run = null
+			_replace_arena()
+			var attract := Attract.new()
+			attract.flow = flow
+			attract.scores = scores
+			attract.run_source = func() -> Run: return arena.run if is_instance_valid(arena) else null
+			_set_view(attract)
+		BoothFlow.Screen.PLAY:
+			_last_run = null
+			_lives_lost.clear()
+			_sound.play(&"confirm")
+			_replace_arena(true)
+			arena.run.life_lost.connect(func(cause: StringName) -> void: _lives_lost.append(cause))
+			# A catch cuts the beam; a latched toggle-hold must let go too, or the
+			# player's next press would only unlatch it.
+			arena.run.beam_lost.connect(func() -> void: _hold.reset(_button_down))
+		BoothFlow.Screen.RESULT:
+			_clear_arena()
+			var report := MissionReportView.new()
+			if _last_run != null:
+				report.haul = _last_run.haul.duplicate(true)
+				report.times_caught = _last_run.times_caught
+			report.score = flow.last_score
+			report.cause = flow.last_cause
+			report.flow = flow
+			_set_view(report)
+		BoothFlow.Screen.NAME:
+			_clear_arena()
+			var name_entry := NameEntry.new()
+			name_entry.picker = flow.picker
+			name_entry.flow = flow
+			_last_name = flow.picker.name() + str(flow.picker.slot)
+			_set_view(name_entry)
+		BoothFlow.Screen.BOARD:
+			_clear_arena()
+			var page := Leaderboard.new()
+			page.table = scores.table
+			page.today_start = scores.today_start()
+			page.last_rank = flow.last_rank
+			_set_view(page)
+
+
+func _replace_arena(with_sound := false) -> void:
+	_clear_arena()
+	arena = load("res://scenes/game/arena.tscn").instantiate() as Arena
+	if with_sound:
+		arena.input_source = _read_arena_input
+		arena.sound = _sound
+	else:
+		var bot := _attract_bot
+		var attract := arena
+		arena.input_source = func() -> Dictionary: return bot.decide(attract.run)
+	arena.shake_enabled = booth.shake
+	_arena_slot.add_child(arena)
+	arena.start(tuning.duplicate(true) as Tuning, randi())
+	arena.run_finished.connect(_on_run_finished)
+
+
+func _clear_arena() -> void:
+	if is_instance_valid(arena):
+		arena.queue_free()
+	arena = null
+
+
+func _set_view(view: Node2D) -> void:
+	_view = view
+	_view_slot.add_child(view)
+
+
+func _clear_view() -> void:
+	if is_instance_valid(_view):
+		_view.queue_free()
+	_view = null
+
+
+func _read_arena_input() -> Dictionary:
+	return _current_input.duplicate(true)
+
+
+func _on_name_confirmed(name: String, score: int) -> void:
+	_sound.play(&"confirm")
+	flow.last_rank = scores.submit(name, score)
+
+
+func _on_scores_changed() -> void:
+	if is_instance_valid(_view):
+		_view.queue_redraw()

@@ -33,8 +33,8 @@ func _draw() -> void:
 	var cells := layout(lines)
 	for i in lines.size():
 		var at := cells[i]
-		ScreenKit.sprite(self, ScreenKit.kind_key(lines[i]["kind"]), at, 1.0, 0)
-		ScreenKit.text(self, "x%d" % lines[i]["count"], Vector2(at.x - STEP * 0.5, at.y + 22.0), 16, Style.TEXT, STEP)
+		ScreenKit.sprite(self, ScreenKit.kind_key(lines[i]["kind"]), at, 1.5, 0)
+		ScreenKit.text(self, "x%d" % lines[i]["count"], Vector2(at.x - STEP * 0.5, at.y + 26.0), 16, Style.TEXT, STEP)
 	if lines.is_empty():
 		ScreenKit.text(self, "nothing came aboard", Vector2(0, ROW_Y + 4.0), 16, Style.MUTED, ScreenKit.W)
 	ScreenKit.title(self, "MOOS %d" % score, 126, 8, Style.GOLD)

@@ -1,81 +1,313 @@
 extends GdUnitTestSuite
-## The short playtest loop: title → night → report → next night.
-## (Replaced by the full booth flow in plan task T10.)
+## The main node composes the booth flow, arenas, session log and score storage.
 
 const DT := 1.0 / 60.0
-const LOG := "user://test_main_sessions.csv"
+const SESSIONS_PATH := "user://test_main_sessions.csv"
+const SCORES_PATH := "user://test_main_scores.json"
+const BOOTH_PATH := "user://test_main_booth.cfg"
 
-var _held := false
+var _beam := false
 
 
-func before_test() -> void:
-	_held = false
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(LOG))
+func _main(initial_pressed := false) -> Main:
+	var m: Main = auto_free(load("res://scenes/main.tscn").instantiate())
+	m.session_log_path = SESSIONS_PATH
+	m.scores_path = SCORES_PATH
+	m.booth_path = BOOTH_PATH
+	_beam = initial_pressed
+	m.input_source = func() -> Dictionary: return {"move": Vector2.ZERO, "beam": _beam}
+	add_child(m)
+	m._process(DT)
+	return m
+
+
+func _flow(m: Main) -> BoothFlow:
+	return m.get("flow") as BoothFlow
+
+
+func _node_count(root: Node) -> int:
+	var count := 1
+	for child in root.get_children():
+		count += _node_count(child)
+	return count
+
+
+func _tap(m: Main) -> void:
+	_beam = true
+	m._process(DT)
+	_beam = false
+	m._process(DT)
+
+
+func _play_frames(m: Main, seconds: float) -> void:
+	for i in int(round(seconds / DT)):
+		m._process(DT)
+		m.arena._physics_process(DT)
+
+
+func _idle(_seconds: float) -> Dictionary:
+	return {"move": Vector2.ZERO, "beam": false}
 
 
 func after_test() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(LOG))
+	get_tree().paused = false
+	for path in [SESSIONS_PATH, SCORES_PATH, SCORES_PATH + ".tmp", BOOTH_PATH]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-func _main() -> Main:
-	var main: Main = auto_free(load("res://scenes/main.tscn").instantiate())
-	main.session_log_path = LOG
-	main.input_source = func() -> Dictionary: return {"move": Vector2.ZERO, "beam": _held}
-	add_child(main)
-	main._process(DT) # the first frame, with the button as it is at launch
-	return main
+func test_main_starts_on_attract() -> void:
+	assert_int(_flow(_main()).screen).is_equal(BoothFlow.Screen.ATTRACT)
 
 
-func _frames(main: Main, n: int) -> void:
-	for i in n:
-		main._process(DT)
+func test_button_held_at_launch_does_not_start() -> void:
+	var m := _main(true)
+	var flow := _flow(m)
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.ATTRACT)
+	_beam = false
+	m._process(DT)
+	_tap(m)
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.PLAY)
 
 
-func _tap(main: Main) -> void:
-	_held = true
-	_frames(main, 2)
-	_held = false
-	_frames(main, 2)
+func test_button_starts_a_fresh_play_arena() -> void:
+	var m := _main()
+	_tap(m)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+	assert_object(m.arena.run).is_not_null()
 
 
-func test_starts_on_the_title_and_a_press_starts_a_night() -> void:
-	var main := _main()
-	assert_int(main.screen).is_equal(Main.Screen.TITLE)
-	_tap(main)
-	assert_int(main.screen).is_equal(Main.Screen.PLAY)
-	assert_object(main.arena.run).is_not_null()
+func test_bot_starts_and_plays() -> void:
+	var m := _main()
+	m.use_bot()
+	for i in 180:
+		m._process(DT)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+	assert_object(m.arena.run).is_not_null()
 
 
-func test_a_button_held_at_launch_does_not_start() -> void:
-	_held = true
-	var main := _main()
-	_frames(main, 10)
-	assert_int(main.screen).is_equal(Main.Screen.TITLE)
+func test_attract_arena_is_played_by_the_bot() -> void:
+	var m := _main()
+	# A calf starts right under the saucer, so the bot lights the beam at once
+	# (how long the lift takes depends on who else wanders into the beam).
+	var lit := 0
+	for i in 60:
+		m._process(DT)
+		m.arena._physics_process(DT)
+		if m.arena.run.beam.on:
+			lit += 1
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.ATTRACT)
+	assert_int(lit).is_greater(30)
 
 
-func test_end_of_night_shows_the_report_and_logs_the_run() -> void:
-	var main := _main()
-	_tap(main)
-	main.arena.run.elapsed = main.arena.run.tuning.run_time_cap - 0.001
-	main.arena._physics_process(DT)
-	_frames(main, 1)
-	assert_int(main.screen).is_equal(Main.Screen.RESULT)
-	var lines := FileAccess.get_file_as_string(LOG).strip_edges().split("\n")
+func test_attract_view_gets_the_scores_for_its_inline_board() -> void:
+	var m := _main()
+	var view := m.get("_view") as Attract
+	assert_object(view).is_not_null()
+	assert_object(view.scores).is_same(m.scores)
+
+
+func test_attract_demo_is_played_by_the_hero_bot_and_shown_to_the_view() -> void:
+	var m := _main()
+	assert_bool(m.get("_attract_bot") is HeroBot).is_true()
+	var view := m.get("_view") as Attract
+	assert_object(view.run_source.call()).is_same(m.arena.run)
+
+
+func test_report_view_gets_the_nights_haul() -> void:
+	var m := _main()
+	_tap(m)
+	var run := m.arena.run
+	run.haul.append({"kind": Liftable.Kind.COW, "lit": true})
+	run.times_caught = 2
+	m.arena.run_finished.emit(4, &"dawn")
+	var view := m.get("_view") as MissionReportView
+	assert_object(view).is_not_null()
+	assert_int(view.haul.size()).is_equal(1)
+	assert_int(view.score).is_equal(4)
+	assert_str(String(view.cause)).is_equal("dawn")
+	assert_int(view.times_caught).is_equal(2)
+	assert_object(view.flow).is_same(_flow(m))
+
+
+func test_name_entry_view_gets_the_flow_for_its_countdown() -> void:
+	var m := _main()
+	_flow(m).run_finished(50, &"no_lives", 100)
+	_flow(m).tick(6.1, _idle(6.1))
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.NAME)
+	var view := m.get("_view") as NameEntry
+	assert_object(view).is_not_null()
+	assert_object(view.flow).is_same(_flow(m))
+
+
+func test_attract_arena_starts_over_when_its_run_ends() -> void:
+	var m := _main()
+	var first := m.arena
+	first.run_finished.emit(5, &"no_lives")
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.ATTRACT)
+	assert_object(m.arena).is_not_same(first)
+
+
+func test_full_booth_cycle_saves_name_and_returns_to_attract() -> void:
+	var m := _main()
+	var flow := _flow(m)
+	var nodes_before := _node_count(m)
+	var screens := []
+	flow.screen_changed.connect(func(screen: BoothFlow.Screen) -> void: screens.append(screen))
+	_tap(m)
+	m.arena.run_finished.emit(50, &"no_lives")
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.RESULT)
+	flow.tick(6.1, _idle(6.1))
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+	flow.tick(0.6, _idle(0.6)) # the button rests first
+	for i in 3: # the button walks the three letters, then saves
+		flow.tick(DT, {"move": Vector2.ZERO, "beam": false})
+		flow.tick(DT, {"move": Vector2.ZERO, "beam": true})
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.BOARD)
+	assert_bool(FileAccess.file_exists(SCORES_PATH)).is_true()
+	flow.tick(6.1, _idle(6.1))
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.ATTRACT)
+	await get_tree().process_frame
+	assert_int(_node_count(m)).is_equal(nodes_before)
+	assert_array(screens).is_equal([
+		BoothFlow.Screen.PLAY,
+		BoothFlow.Screen.RESULT,
+		BoothFlow.Screen.NAME,
+		BoothFlow.Screen.BOARD,
+		BoothFlow.Screen.ATTRACT,
+	])
+	assert_bool(FileAccess.file_exists(SESSIONS_PATH)).is_true()
+
+
+func test_each_night_adds_a_line_with_its_hour_to_the_session_log() -> void:
+	var m := _main()
+	_tap(m)
+	var run := m.arena.run
+	run.elapsed = run.tuning.run_time_cap - 0.001
+	m.arena._physics_process(DT)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.RESULT)
+	var lines := FileAccess.get_file_as_string(SESSIONS_PATH).strip_edges().split("\n")
 	assert_int(lines.size()).is_equal(2)
 	assert_str(lines[1]).contains(",dawn,")
+	assert_str(lines[1]).contains(",4,")
 
 
-func test_report_takes_the_button_after_a_second_and_starts_a_fresh_night() -> void:
-	var main := _main()
-	_tap(main)
-	var first := main.arena.run
-	first.elapsed = first.tuning.run_time_cap - 0.001
-	main.arena._physics_process(DT)
-	_frames(main, 1)
-	_tap(main)
-	assert_int(main.screen).is_equal(Main.Screen.RESULT)
-	_frames(main, 60)
-	_tap(main)
-	assert_int(main.screen).is_equal(Main.Screen.PLAY)
-	assert_object(main.arena.run).is_not_same(first)
-	assert_bool(main.arena.run.is_over).is_false()
+func test_non_qualifying_score_skips_name_entry() -> void:
+	var m := _main()
+	var flow := _flow(m)
+	var today := m.scores.today_start()
+	for i in 10:
+		m.scores.table.submit("ABC", 100 + i, today + i)
+	_tap(m)
+	m.arena.run_finished.emit(1, &"no_lives")
+	flow.tick(6.1, _idle(6.1))
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.BOARD)
+
+
+func test_idle_run_returns_to_attract_without_result_or_score() -> void:
+	var m := _main()
+	var flow := _flow(m)
+	_tap(m)
+	m.arena.run_finished.emit(0, &"idle")
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.ATTRACT)
+	assert_bool(FileAccess.file_exists(SESSIONS_PATH)).is_true()
+
+
+func test_returning_to_attract_replaces_the_old_run() -> void:
+	var m := _main()
+	var flow := _flow(m)
+	_tap(m)
+	var first := m.arena.run
+	m.arena.run_finished.emit(0, &"no_lives")
+	flow.tick(6.1, _idle(6.1))
+	flow.tick(6.1, _idle(6.1))
+	await get_tree().process_frame
+	flow.tick(0.6, _idle(0.6)) # the button rests first
+	_tap(m)
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.PLAY)
+	assert_object(m.arena.run).is_not_same(first)
+
+
+func test_operator_menu_pauses_the_game_and_saves_changes() -> void:
+	var m := _main()
+	m.open_operator_menu()
+	assert_bool(m.is_operator_menu_open()).is_true()
+	assert_bool(get_tree().paused).is_true()
+	var menu: OperatorMenu = m.get("_menu")
+	menu.selected = OperatorMenu.Item.RUN_CAP
+	m.input_source = func() -> Dictionary: return {"move": Vector2.LEFT, "beam": false}
+	m._process(DT)
+	assert_float(m.tuning.run_time_cap).is_equal(60.0)
+	assert_float(BoothConfig.load_from(BOOTH_PATH).run_cap).is_equal(60.0)
+	m.close_operator_menu()
+	assert_bool(get_tree().paused).is_false()
+
+
+func test_run_cap_from_the_operator_menu_reaches_the_next_night() -> void:
+	for cap: float in [60.0, 150.0]:
+		var m := _main()
+		m.booth.run_cap = cap
+		m.call("_apply_booth")
+		_tap(m)
+		var run := m.arena.run
+		assert_float(run.tuning.run_time_cap).is_equal(cap)
+		var hours := []
+		run.hour_started.connect(func(h: int) -> void: hours.append(h))
+		var wiggle := 1.0
+		while run.elapsed < cap - 0.1:
+			wiggle = -wiggle # keeps the night from ending as idle
+			run.step(DT, Vector2(wiggle, 0.0), false)
+		assert_bool(run.is_over).is_false()
+		assert_int(run.hour()).is_equal(4)
+		assert_array(hours).is_equal([1, 2, 3, 4])
+		while not run.is_over:
+			run.step(DT, Vector2.ZERO, false)
+		assert_str(Hud.clock_text(run.elapsed, run.tuning.run_time_cap)).is_equal("05:00")
+
+
+func test_toggle_hold_turns_two_taps_into_a_hold_during_play() -> void:
+	var m := _main()
+	m.booth.toggle_hold = true
+	m.call("_apply_booth")
+	_tap(m) # starts play
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+	_tap(m)
+	assert_bool(m.call("_read_arena_input")["beam"]).is_true()
+	_tap(m)
+	assert_bool(m.call("_read_arena_input")["beam"]).is_false()
+
+
+func test_toggle_hold_lets_go_of_its_latch_after_a_catch() -> void:
+	var m := _main()
+	m.booth.toggle_hold = true
+	m.call("_apply_booth")
+	_tap(m) # starts play
+	_play_frames(m, 0.5) # past the relight lock
+	_tap(m) # latch: beam on
+	_play_frames(m, 0.1)
+	var run := m.arena.run
+	assert_bool(run.beam.on).is_true()
+	run.farmer.state = Watcher.State.LOOK
+	run.farmer.time_left = 2.0
+	_play_frames(m, 0.3)
+	assert_int(run.times_caught).is_equal(1)
+	assert_bool(run.beam.on).is_false()
+	_play_frames(m, run.tuning.stun_time + 0.1) # the tumble ends
+	_tap(m)
+	_play_frames(m, 0.1)
+	assert_bool(run.beam.on).is_true()
+
+
+func test_closing_the_operator_menu_with_the_button_does_not_start_a_run() -> void:
+	var m := _main()
+	m.open_operator_menu()
+	var menu: OperatorMenu = m.get("_menu")
+	menu.selected = OperatorMenu.Item.CLOSE
+	_beam = true
+	m._process(DT)
+	assert_bool(m.is_operator_menu_open()).is_false()
+	m._process(DT)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.ATTRACT)
+	_beam = false
+	m._process(DT)
+	_tap(m)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
