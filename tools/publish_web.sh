@@ -34,6 +34,8 @@ if ! git -C "$SITE" rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
 fi
 # export.sh regenerates web/shell.html; a stale committed copy would dirty the tree mid-publish.
 python3 "$GAME/tools/make_web_shell.py" --check || exit 1
+# The same for NOTICES.txt, which export.sh regenerates from the engine.
+"${GODOT_BIN:-godot}" --headless --path "$GAME" -s tools/make_notices.gd -- --check >/dev/null || exit 1
 # Untracked files count too: an un-added script would be exported but missing from the named commit.
 if [ -n "$(git -C "$GAME" status --porcelain)" ]; then
 	echo "Uncommitted or untracked files in the game repo: commit first, so the build matches a commit" >&2

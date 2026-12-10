@@ -77,4 +77,4 @@ Needs the Godot 4.7.2 export templates.
 
 ## Licence
 
-Code: MIT, see [LICENSE](LICENSE). Art and audio: see [assets/ASSETS.md](assets/ASSETS.md).
+Code: MIT, see [LICENSE](LICENSE). Art and audio: see [assets/ASSETS.md](assets/ASSETS.md). Godot's licence and the font licences: [NOTICES.txt](NOTICES.txt), which ships beside every build (`tools/make_notices.gd`).

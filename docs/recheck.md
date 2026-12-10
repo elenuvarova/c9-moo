@@ -21,6 +21,8 @@ One pass over the whole project before the 13 Dec playtest and the 10 Jan submis
 
 ### Blockers
 
+**Status 10 Dec 2026:** B3, B4 and B5 are fixed in the commit after `74379eb`. `NOTICES.txt` (Moo's MIT licence, Godot's licence, its third-party notices and the font licences) ships beside each build, inside `Moo.zip` and inside the `.pck`. The macOS build's `NSHumanReadableCopyright` points to the file. B4 now covers Luckiest Guy (Apache 2.0) and Nunito (OFL), because `74379eb` removed Press Start 2P. B1 and B2 wait for Elena's answer (`docs/recheck-elena.md`, question 1).
+
 | # | Finding | How to see it | Expected → actual | Where |
 |---|---|---|---|---|
 | B1 | **Holding the button through a catch throws the night away.** Idle means "no change of input", so a button held still is idle. A catch cuts the beam until the button is let go; a player who keeps holding reaches 20 s of idle, and an idle night goes straight to the title: no report, no name, score lost. Same if they press to start and keep holding. *Reproduced:* caught at 8.42 s, held, night ended `idle` at 20.02 s with 3 points and 2 lives. | Get caught with the button down; keep holding | Night goes on → title after 20 s, score gone | `scripts/core/run.gd:95-96,119-125`, `scripts/core/booth_flow.gd:119-120` |
