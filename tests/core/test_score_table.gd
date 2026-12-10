@@ -1,0 +1,96 @@
+extends GdUnitTestSuite
+## Score ordering, name cleanup, persistence data and local-day filtering.
+
+
+func test_higher_scores_come_first_and_earlier_ties_win() -> void:
+	var table := ScoreTable.new()
+	table.submit("LATE", 150, 200)
+	table.submit("EAR", 150, 100)
+	table.submit("LOW", 90, 50)
+	var rows := table.top(3)
+	assert_array(rows.map(func(row: Dictionary) -> String: return row["name"])).is_equal(["EAR", "LAT", "LOW"])
+	assert_array(rows.map(func(row: Dictionary) -> int: return row["time"])).is_equal([100, 200, 50])
+
+
+func test_names_are_exactly_three_ascii_letters() -> void:
+	assert_str(ScoreTable.clean_name("ab1")).is_equal("ABA")
+	assert_str(ScoreTable.clean_name("zqxmore")).is_equal("ZQX")
+	assert_str(ScoreTable.clean_name("")).is_equal("AAA")
+
+
+func test_empty_and_malformed_json_make_an_empty_table() -> void:
+	for text in ["", "not json", "[]", "{\"entries\":\"wrong type\"}"]:
+		var table: ScoreTable = ScoreTable.from_json(text)
+		assert_array(table.top(ScoreTable.MAX_ENTRIES)).is_empty()
+
+
+func test_table_is_trimmed_to_one_hundred_entries() -> void:
+	var table := ScoreTable.new()
+	for score in 101:
+		table.submit("ABC", score, score)
+	var rows := table.top(ScoreTable.MAX_ENTRIES + 1)
+	assert_int(rows.size()).is_equal(ScoreTable.MAX_ENTRIES)
+	assert_int(rows[0]["score"]).is_equal(100)
+	assert_int(rows[-1]["score"]).is_equal(1)
+
+
+func test_top_filters_by_timestamp() -> void:
+	var table := ScoreTable.new()
+	table.submit("OLD", 300, 100)
+	table.submit("TOD", 200, 200)
+	table.submit("NEW", 100, 300)
+	var rows := table.top(10, 200)
+	assert_array(rows.map(func(row: Dictionary) -> String: return row["name"])).is_equal(["TOD", "NEW"])
+
+
+func test_qualifies_requires_positive_score_and_beats_tenth_place() -> void:
+	var table := ScoreTable.new()
+	assert_bool(table.qualifies(0)).is_false()
+	assert_bool(table.qualifies(1)).is_true()
+	for i in 10:
+		table.submit("ABC", 100 - i * 10, 100 + i)
+	assert_bool(table.qualifies(10)).is_false()
+	assert_bool(table.qualifies(11)).is_true()
+
+
+func test_day_start_respects_positive_and_negative_timezone_offsets() -> void:
+	var jan_1_midnight := Time.get_unix_time_from_datetime_dict({"year": 2024, "month": 1, "day": 1, "hour": 0, "minute": 0, "second": 0})
+	var jan_2_midnight := Time.get_unix_time_from_datetime_dict({"year": 2024, "month": 1, "day": 2, "hour": 0, "minute": 0, "second": 0})
+	var utc_time := Time.get_unix_time_from_datetime_dict({"year": 2024, "month": 1, "day": 2, "hour": 0, "minute": 30, "second": 0})
+	assert_int(ScoreTable.day_start(utc_time, 60)).is_equal(jan_2_midnight - 3600)
+	assert_int(ScoreTable.day_start(utc_time, -120)).is_equal(jan_1_midnight + 7200)
+
+
+func test_json_round_trip_keeps_cleaned_entries() -> void:
+	var table := ScoreTable.new()
+	table.submit("ab1", 75, 1234)
+	var restored: ScoreTable = ScoreTable.from_json(table.to_json())
+	assert_array(restored.top(1)).is_equal([{"name": "ABA", "score": 75, "time": 1234}])
+
+func test_any_since_says_whether_a_day_has_scores_without_copying() -> void:
+	var table := ScoreTable.new()
+	assert_bool(table.any_since(0)).is_false()
+	table.submit("ELE", 31, 100)
+	assert_bool(table.any_since(0)).is_true()
+	assert_bool(table.any_since(100)).is_true()
+	assert_bool(table.any_since(101)).is_false()
+
+
+func test_a_full_table_drops_earlier_days_before_today() -> void:
+	var table := ScoreTable.new()
+	for i in ScoreTable.MAX_ENTRIES:
+		table.submit("OLD", 500 + i, i)
+	var place := table.submit("NEW", 1, 1000, 1000)
+	assert_int(place).is_equal(1)
+	assert_array(table.top(10, 1000).map(func(row: Dictionary) -> String: return row["name"])).is_equal(["NEW"])
+	assert_int(table.top(ScoreTable.MAX_ENTRIES + 1).size()).is_equal(ScoreTable.MAX_ENTRIES)
+	# The all-time best survives.
+	assert_int(table.top(1)[0]["score"]).is_equal(500 + ScoreTable.MAX_ENTRIES - 1)
+
+
+func test_place_counts_only_scores_since_the_given_time() -> void:
+	var table := ScoreTable.new()
+	table.submit("OLD", 900, 10)
+	table.submit("ONE", 50, 1000, 1000)
+	assert_int(table.submit("TWO", 40, 1001, 1000)).is_equal(2)
+	assert_int(table.submit("TOP", 60, 1002, 1000)).is_equal(1)
