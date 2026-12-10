@@ -18,6 +18,8 @@ const SLIPPER_WINDUP := 0.15
 ## How long the shutters take to bang shut or swing open (s).
 const SHUTTER_TIME := 0.12
 const BARK_SHOW := 1.0
+## "LET GO" over a saucer still held after its tumble, repeated this often.
+const LET_GO_EVERY := 2.0
 ## Grandma leans out of the small attic window, so she is drawn smaller.
 const GRANDMA_TEXEL := 0.3
 ## The farmhouse: walls, the farmer's window and grandma's attic window.
@@ -61,6 +63,8 @@ var _slipper := {}
 ## When the dog last barked; it barks on screen for BARK_SHOW seconds.
 var _bark_at := -10.0
 var _swap_at := -10.0
+## When "LET GO" last showed; -INF while the button is not stuck after a catch.
+var _let_go_at := -INF
 ## Loaded sprites and the part of each image that is not transparent.
 var _tex := {}
 var _used := {}
@@ -130,6 +134,7 @@ func _physics_process(delta: float) -> void:
 		var input: Dictionary = input_source.call()
 		run.step(delta, input["move"], input["beam"])
 		_watch_windows()
+		_ask_to_let_go()
 	if sound != null:
 		sound.hum(run != null and not run.is_over and run.beam.on, _hum_pitch())
 	if run != null:
@@ -158,6 +163,17 @@ func _on_caught(who: StringName, percent: int) -> void:
 	_popup(Vector2(160, 70), "CAUGHT - " + cargo, Style.DANGER, CAUGHT_TIME, &"stamp")
 	_trauma = 0.8
 	_sfx(&"slipper")
+
+
+## A newcomer who keeps holding after a catch does not know the beam needs a
+## new press: say so once the tumble is over, and again while they hold on.
+func _ask_to_let_go() -> void:
+	if not run.beam.waits_for_release() or run.stun_left > 0.0:
+		_let_go_at = -INF
+		return
+	if _time - _let_go_at >= LET_GO_EVERY:
+		_let_go_at = _time
+		_popup(run.ufo_pos + Vector2(0, -14), "LET GO", Style.LAMP)
 
 
 ## "Hm." when a look ends without a catch; the lamp click and the shutters.

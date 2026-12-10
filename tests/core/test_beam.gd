@@ -80,3 +80,14 @@ func test_not_allowed_keeps_it_dark_but_a_held_button_is_not_a_release() -> void
 	assert_bool(beam.on).is_false()
 	beam.tick(DT, true)
 	assert_bool(beam.on).is_true()
+
+
+func test_after_a_cut_it_says_it_waits_for_a_release() -> void:
+	var beam := _beam()
+	assert_bool(beam.waits_for_release()).is_false()
+	beam.tick(DT, true)
+	beam.cut()
+	_hold(beam, 1.0, true)
+	assert_bool(beam.waits_for_release()).is_true()
+	beam.tick(DT, false)
+	assert_bool(beam.waits_for_release()).is_false()

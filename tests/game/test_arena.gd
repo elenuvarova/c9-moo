@@ -106,3 +106,36 @@ func test_the_farmer_raises_the_slipper_then_throws_it() -> void:
 	for i in 12:
 		arena._physics_process(DT)
 	assert_bool(arena.slipper_in_hand()).is_false()
+
+
+## A player still holding after a catch is told to let go once the tumble ends,
+## and again every few seconds while they keep holding.
+func test_holding_after_a_catch_asks_to_let_go() -> void:
+	var arena := _arena(Vector2.ZERO, true)
+	arena._physics_process(DT)
+	arena.run.beam.cut()
+	arena.run.stun_left = 0.5
+	for i in 20:
+		arena._physics_process(DT)
+	assert_array(arena.popup_texts()).not_contains(["LET GO"])
+	for i in 20:
+		arena._physics_process(DT)
+	assert_array(arena.popup_texts()).contains(["LET GO"])
+	for i in 60:
+		arena._physics_process(DT)
+	assert_array(arena.popup_texts()).not_contains(["LET GO"])
+	for i in 80:
+		arena._physics_process(DT)
+	assert_array(arena.popup_texts()).contains(["LET GO"])
+
+
+func test_letting_go_after_a_catch_never_asks() -> void:
+	var held := [true]
+	var arena := _arena()
+	arena.input_source = func() -> Dictionary: return {"move": Vector2.ZERO, "beam": held[0]}
+	arena._physics_process(DT)
+	arena.run.beam.cut()
+	held[0] = false
+	for i in 120:
+		arena._physics_process(DT)
+	assert_array(arena.popup_texts()).not_contains(["LET GO"])

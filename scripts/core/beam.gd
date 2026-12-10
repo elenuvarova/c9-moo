@@ -33,6 +33,12 @@ func tick(dt: float, held: bool, allowed := true) -> void:
 		on = true
 
 
+## True after a cut while the button is still held: the beam will not light
+## until it is let go. The arena tells the player so.
+func waits_for_release() -> bool:
+	return _needs_release
+
+
 ## Forces the beam off, as after a catch. It lights again only on a new press.
 func cut() -> void:
 	if on:
