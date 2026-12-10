@@ -416,16 +416,48 @@ func test_losing_the_last_life_ends_the_run_and_freezes_it() -> void:
 	assert_float(run.elapsed).is_equal(elapsed)
 
 
-func test_twenty_seconds_without_a_change_of_input_end_the_run() -> void:
-	for held in [false, true]:
-		var run := _run()
-		var ends := []
-		run.finished.connect(func(score: int, cause: StringName) -> void: ends.append(cause))
-		run.step(DT, Vector2.ZERO, not held)
-		_steps(run, 19.9, held)
-		assert_bool(run.is_over).is_false()
-		_steps(run, 0.2, held)
-		assert_array(ends).is_equal([&"idle"])
+func test_twenty_seconds_with_no_input_end_the_run() -> void:
+	var run := _run()
+	var ends := []
+	run.finished.connect(func(score: int, cause: StringName) -> void: ends.append(cause))
+	run.step(DT, Vector2.ZERO, true)
+	_steps(run, 19.9, false)
+	assert_bool(run.is_over).is_false()
+	_steps(run, 0.2, false)
+	assert_array(ends).is_equal([&"idle"])
+
+
+func test_a_held_button_is_not_idle() -> void:
+	var run := _run()
+	_steps(run, 30.0, true)
+	assert_bool(run.is_over).is_false()
+
+
+func test_holding_through_a_catch_keeps_the_night_and_its_points() -> void:
+	var run := _night()
+	_until_farmer(run, S.LOOK)
+	_steps(run, 0.15, false)
+	run.score = 3
+	run.step(DT, Vector2.ZERO, true)
+	assert_int(run.lives).is_equal(2)
+	_steps(run, 25.0, true)
+	assert_bool(run.is_over).is_false()
+	assert_int(run.score).is_equal(3)
+
+
+func test_holding_the_beam_into_dawn_pays_the_combo() -> void:
+	var run := _run()
+	_put(run, K.COW, run.ufo_pos.x)
+	_put(run, K.COW, run.ufo_pos.x + 2.0)
+	var combos := []
+	run.combo.connect(func(n: int) -> void: combos.append(n))
+	_steps(run, 4.0 + DT, true)
+	assert_int(run.score).is_equal(4)
+	run.elapsed = run.tuning.run_time_cap - DT / 2.0
+	run.step(DT, Vector2.ZERO, true)
+	assert_bool(run.is_over).is_true()
+	assert_array(combos).is_equal([2])
+	assert_int(run.score).is_equal(6)
 
 
 func test_ten_thousand_random_steps_keep_the_field_bounded() -> void:

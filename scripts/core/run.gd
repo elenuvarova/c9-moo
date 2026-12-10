@@ -91,6 +91,9 @@ func step(dt: float, move: Vector2, beam_held: bool) -> void:
 		liftables.append_array(_pasture.tick(dt, _hour, liftables))
 	_pasture.wander(dt, liftables, ufo_pos.x if beam.on else NAN)
 	if elapsed >= tuning.run_time_cap - _EPS:
+		# The rooster is not a catch: cows taken in this hold still count.
+		if beam.on:
+			_pay_combo()
 		_finish(&"dawn")
 	elif _idle >= tuning.idle_limit - _EPS:
 		_finish(&"idle")
@@ -116,8 +119,11 @@ func double_time() -> bool:
 	return (farmer.warns() or grandma.warns()) and not anyone_looking()
 
 
+## Idle means nobody at the controls: no change of direction and the button
+## not held. A held button is a player (often one who has not yet learnt to
+## let go after a catch), so it never throws the night away.
 func _track_idle(dt: float, move: Vector2, held: bool) -> void:
-	if move != _last_move or held != _last_held:
+	if held or move != _last_move or held != _last_held:
 		_idle = 0.0
 	else:
 		_idle += dt

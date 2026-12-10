@@ -49,7 +49,7 @@ He checks the yard on a schedule, with a warning in three stages:
 ## Greed
 
 - **Lit window, double points.** A cow that arrives while any window is at lamp or shadow (stage 1 or 2) and nobody is looking yet scores double: "NERVES ×2". This is the main choice in the game: drop the cow at 80 % or push on.
-- **Two at once.** One hold is the time from the beam turning on to it turning off. If two or more cows reach the saucer in one hold, letting go adds a bonus equal to their number: "DOUBLE MOO". Junk does not count, doubling does not apply to the bonus, and a hold ended by a catch gives no bonus.
+- **Two at once.** One hold is the time from the beam turning on to it turning off. If two or more cows reach the saucer in one hold, letting go adds a bonus equal to their number: "DOUBLE MOO". Junk does not count, doubling does not apply to the bonus, a hold ended by a catch gives no bonus, and a hold still on when the rooster crows is paid.
 
 ## What the beam pulls
 
@@ -77,7 +77,7 @@ A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of nig
 | 03:00 | The dog comes home and lies down by the kennel. The beam within 28 px of the kennel for over 0.6 s and the dog barks: the farmer jumps straight to stage 2. Only a dog lying on the ground barks, at most once every 4 s. He can be stolen in two goes: lift, sit out the look, finish | 3.5–5 |
 | 04:00 | The farmer cannot sleep: checks come faster | 3–4.5 |
 
-**End of a run:** the rooster crows at 05:00 ("ROOSTER! SHIFT OVER") or the three lives are gone ("BUSTED"). 20 s with no change of input also ends the run, without a name entry. The 90 s cap can be changed in the operator menu (60–150 s); the night clock stretches with it.
+**End of a run:** the rooster crows at 05:00 ("ROOSTER! SHIFT OVER") or the three lives are gone ("BUSTED"). 20 s with no change of direction and the button not held also ends the run, without a report or a name entry. A held button counts as a player, so someone still holding after a catch keeps the night. The 90 s cap can be changed in the operator menu (60–150 s); the night clock stretches with it.
 
 ## Mission report
 

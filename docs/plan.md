@@ -9,7 +9,7 @@ Approved by Elena on 9 Dec 2026. The game rules are in [design.md](design.md); t
 ## Watch for (each has a test in its task)
 
 1. Mashing the button: the beam never flashes more than three times a second (T1).
-2. The button held from launch, through a catch, or forever: after a catch the beam stays off until the button is released and pressed again; a held button does not keep an idle run alive (T1, T4).
+2. The button held from launch, through a catch, or forever: after a catch the beam stays off until the button is released and pressed again; a held button counts as a player, so it never ends the night as idle (changed 10 Dec 2026 after re-check B1: holding through a catch used to throw the night away) (T1, T4).
 3. Two watchers and the dog at once: every look still has its own shadow of at least 0.6 s (T2).
 4. Run cap set to 60 or 150 s: all five hours happen and the clock ends exactly at 05:00 (T4, T6).
 5. Thousands of runs: node and object counts do not grow (T12).
