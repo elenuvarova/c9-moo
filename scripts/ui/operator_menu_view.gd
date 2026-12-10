@@ -23,9 +23,9 @@ func _draw() -> void:
 			draw_rect(Rect2(box.position.x + 4, y - 8.5, box.size.x - 8, 11), Color(Style.LAMP, 0.16))
 			draw_rect(Rect2(box.position.x + 4, y - 8.5, 1.5, 11), Style.LAMP)
 		var danger := i == OperatorMenu.Item.RESET and menu.reset_armed
-		ScreenKit.text(self, rows[i][0], Vector2(54, y), 16, Style.TEXT if active else Style.MUTED)
+		ScreenKit.text(self, rows[i][0], Vector2(54, y), Style.SIZE, Style.TEXT if active else Style.MUTED)
 		var value: String = rows[i][1]
 		if value != "":
 			var shown := "< %s >" % value if active and i < OperatorMenu.Item.RESET else value
-			draw_string(Style.BODY, Vector2(130, y), shown, HORIZONTAL_ALIGNMENT_RIGHT, 140, 16 if value.length() < 18 else 8, Style.DANGER if danger else Style.GOLD)
-	ScreenKit.text(self, "arrows: choose and change    button: select    esc: close", Vector2(0, 160), 8, Style.MUTED, ScreenKit.W)
+			draw_string(Style.BODY, Vector2(130, y), shown, HORIZONTAL_ALIGNMENT_RIGHT, 140, Style.SIZE if value.length() < 18 else Style.SIZE_SMALL, Style.DANGER if danger else Style.GOLD)
+	ScreenKit.text(self, "arrows: choose and change    button: select    esc: close", Vector2(0, 160), Style.SIZE_SMALL, Style.MUTED, ScreenKit.W)

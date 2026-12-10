@@ -54,7 +54,7 @@ func _draw_demo() -> void:
 	draw_line(Vector2(0, STRIP.end.y), Vector2(ScreenKit.W, STRIP.end.y), Style.BAR_EDGE, 1.0)
 	var run := run_source.call() as Run
 	var warn := run != null and run.window_lit()
-	ScreenKit.text(self, caption(), Vector2(0, STRIP.position.y + 11), 16, Style.LAMP if warn else Style.TEXT, ScreenKit.W)
+	ScreenKit.text(self, caption(), Vector2(0, STRIP.position.y + 11), Style.SIZE, Style.LAMP if warn else Style.TEXT, ScreenKit.W)
 	ScreenKit.prompt(self, "PRESS", "TO PLAY", STRIP.position.y + 22)
 
 
@@ -64,6 +64,6 @@ func _draw_title() -> void:
 	ScreenKit.panel(self, box)
 	ScreenKit.sprite(self, &"ufo_idle_strip", Vector2(160, 44), 1.0, -1, 8.0)
 	ScreenKit.logo(self, Vector2(160, 76))
-	ScreenKit.text(self, "HOLD: beam a cow up", Vector2(0, 108), 16, Style.TEXT, ScreenKit.W)
-	ScreenKit.text(self, "LIT WINDOW: let go, be the moon", Vector2(0, 122), 16, Style.LAMP, ScreenKit.W)
+	ScreenKit.text(self, "HOLD: beam a cow up", Vector2(0, 108), Style.SIZE, Style.TEXT, ScreenKit.W)
+	ScreenKit.text(self, "LIT WINDOW: let go, be the moon", Vector2(0, 122), Style.SIZE, Style.LAMP, ScreenKit.W)
 	ScreenKit.prompt(self, "PRESS", "TO PLAY", 152)

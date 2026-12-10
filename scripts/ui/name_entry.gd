@@ -23,14 +23,14 @@ func _draw() -> void:
 			var active := picker.slot == i
 			draw_rect(cell, Style.SKY_LOW)
 			draw_rect(cell, Style.LAMP if active else Style.BAR_EDGE, false, 1.0)
-			ScreenKit.text(self, picker.name().substr(i, 1), Vector2(cell.position.x, cell.end.y - 7), 16, Style.TEXT if active else Style.MUTED, SLOT.x, Style.DISPLAY)
+			ScreenKit.text(self, picker.name().substr(i, 1), Vector2(cell.position.x, cell.end.y - 7), Style.DISPLAY_HUGE, Style.TEXT if active else Style.MUTED, SLOT.x, Style.DISPLAY)
 			if active:
 				_arrow(Vector2(cell.get_center().x, cell.position.y - 4), -1.0)
 				_arrow(Vector2(cell.get_center().x, cell.end.y + 4), 1.0)
-	ScreenKit.text(self, "up/down: letter", Vector2(0, 118), 16, Style.MUTED, ScreenKit.W)
+	ScreenKit.text(self, "up/down: letter", Vector2(0, 118), Style.SIZE, Style.MUTED, ScreenKit.W)
 	var left := flow.name_seconds_left() if flow != null else 0
 	if left > 0 and left <= COUNTDOWN_FROM:
-		ScreenKit.text(self, "auto-save in %d" % left, Vector2(0, 130), 16, Style.LAMP, ScreenKit.W)
+		ScreenKit.text(self, "auto-save in %d" % left, Vector2(0, 130), Style.SIZE, Style.LAMP, ScreenKit.W)
 	var last := picker == null or picker.last_slot()
 	ScreenKit.prompt(self, "PRESS", "TO SAVE" if last else "NEXT LETTER", 142, last)
 

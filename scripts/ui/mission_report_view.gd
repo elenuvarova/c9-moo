@@ -53,16 +53,16 @@ func _draw() -> void:
 	for i in lines.size():
 		var at := cells[i]
 		ScreenKit.sprite(self, ScreenKit.kind_key(lines[i]["kind"]), at, 1.5, 0)
-		ScreenKit.text(self, "x%d" % lines[i]["count"], Vector2(at.x - STEP * 0.5, at.y + 26.0), 16, Style.TEXT, STEP)
+		ScreenKit.text(self, "x%d" % lines[i]["count"], Vector2(at.x - STEP * 0.5, at.y + 26.0), Style.SIZE, Style.TEXT, STEP)
 		var name := label(lines[i]["kind"])
 		if name != "":
-			ScreenKit.text(self, name, Vector2(at.x - STEP * 0.5, at.y + 35.0), 16, Style.MUTED, STEP)
+			ScreenKit.text(self, name, Vector2(at.x - STEP * 0.5, at.y + 35.0), Style.SIZE, Style.MUTED, STEP)
 	if lines.is_empty():
-		ScreenKit.text(self, "nothing came aboard", Vector2(0, ROW_Y + 4.0), 16, Style.MUTED, ScreenKit.W)
-	ScreenKit.title(self, "MOOS %d" % score, 126, 8, Style.GOLD)
-	ScreenKit.text(self, MissionReport.remark(haul, score, times_caught), Vector2(0, 144), 16, Style.MUTED, ScreenKit.W)
+		ScreenKit.text(self, "nothing came aboard", Vector2(0, ROW_Y + 4.0), Style.SIZE, Style.MUTED, ScreenKit.W)
+	ScreenKit.title(self, "MOOS %d" % score, 126, Style.DISPLAY_SIZE, Style.GOLD)
+	ScreenKit.text(self, MissionReport.remark(haul, score, times_caught), Vector2(0, 144), Style.SIZE, Style.MUTED, ScreenKit.W)
 	if words.size() == 2:
 		var age := flow.screen_time - STAMP_AT if flow != null else 1.0
-		ScreenKit.stamp(self, words[0], words[1], STAMP_CENTRE, Style.DANGER if cause == &"no_lives" else Style.GOLD, age, 16)
+		ScreenKit.stamp(self, words[0], words[1], STAMP_CENTRE, Style.DANGER if cause == &"no_lives" else Style.GOLD, age, Style.SIZE)
 	if flow == null or flow.result_takes_press():
 		ScreenKit.prompt(self, "PRESS", "TO CONTINUE", 162)

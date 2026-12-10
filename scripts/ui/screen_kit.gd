@@ -37,15 +37,50 @@ static func panel(ci: CanvasItem, rect: Rect2, heading := "", alpha := 0.94) -> 
 	ci.draw_rect(rect, Color(Style.BAR, alpha))
 	if heading != "":
 		var y := rect.position.y + HEADING_Y
-		ci.draw_string_outline(Style.DISPLAY, Vector2(rect.position.x, y), heading, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 8, 3, Style.INK)
-		ci.draw_string(Style.DISPLAY, Vector2(rect.position.x, y), heading, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 8, Style.LAMP)
+		ci.draw_string_outline(Style.DISPLAY, Vector2(rect.position.x, y), heading, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, Style.DISPLAY_SIZE, 3, Style.INK)
+		ci.draw_string(Style.DISPLAY, Vector2(rect.position.x, y), heading, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, Style.DISPLAY_SIZE, Style.LAMP)
 
 
-## Pixel text. With `width` it is centred in that width starting at `at.x`.
-## Sizes stay crisp: BODY at multiples of 8, DISPLAY at multiples of 4.
+## Text. With `width` it is centred in that width starting at `at.x`.
 static func text(ci: CanvasItem, s: String, at: Vector2, size: int, color: Color, width := -1.0, font: Font = Style.BODY) -> void:
 	var align := HORIZONTAL_ALIGNMENT_CENTER if width > 0.0 else HORIZONTAL_ALIGNMENT_LEFT
 	ci.draw_string(font, at, s, align, width, size, color)
+
+
+## Like draw_string, but every digit takes the width of the widest one, so a
+## ticking clock or a growing score stays put (Nunito has no tabular figures).
+static func tabular(ci: CanvasItem, font: Font, at: Vector2, s: String, align: HorizontalAlignment, width: float, size: int, color: Color) -> void:
+	var cell := 0.0
+	for d in "0123456789":
+		cell = maxf(cell, font.get_string_size(d, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	# Runs of digits and of everything else, each with its width.
+	var runs: Array[String] = []
+	for ch in s:
+		if _digit(ch) or runs.is_empty() or _digit(runs[-1]):
+			runs.append(ch)
+		else:
+			runs[-1] += ch
+	var widths: Array[float] = []
+	var total := 0.0
+	for run in runs:
+		var w := cell if _digit(run) else font.get_string_size(run, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		widths.append(w)
+		total += w
+	var x := at.x
+	if align == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (width - total) * 0.5
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += width - total
+	for i in runs.size():
+		if _digit(runs[i]):
+			ci.draw_string(font, Vector2(x, at.y), runs[i], HORIZONTAL_ALIGNMENT_CENTER, cell, size, color)
+		else:
+			ci.draw_string(font, Vector2(x, at.y), runs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+		x += widths[i]
+
+
+static func _digit(s: String) -> bool:
+	return s[0] >= "0" and s[0] <= "9"
 
 
 ## Big outlined title in the display face, centred across the screen.
@@ -59,20 +94,20 @@ static func title(ci: CanvasItem, s: String, y: float, size: int, color: Color) 
 ## a turned pixel font loses its letters (H reads as A).
 const STAMP_DROP := 0.12
 
-static func stamp(ci: CanvasItem, word: String, line: String, centre: Vector2, color: Color, age: float, line_size := 8) -> void:
+static func stamp(ci: CanvasItem, word: String, line: String, centre: Vector2, color: Color, age: float, line_size := Style.SIZE_SMALL) -> void:
 	if age < 0.0:
 		return
 	var drop := 1.0 + 0.6 * maxf(0.0, 1.0 - age / STAMP_DROP)
-	var w := maxf(Style.DISPLAY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, \
+	var w := maxf(Style.DISPLAY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_BIG).x, \
 		Style.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, line_size).x) + 12.0
-	var h := 19.0 + (float(line_size) if line != "" else 0.0)
+	var h := 19.0 + (float(line_size) + 5.0 if line != "" else 0.0)
 	ci.draw_set_transform(centre.round(), 0.0, Vector2.ONE * drop)
 	var box := Rect2(-round(w * 0.5), -15, round(w), h)
 	ci.draw_rect(box, Color(Style.INK, 0.85))
 	ci.draw_rect(box.grow(-1.0), color, false, 1.0)
-	ci.draw_string(Style.DISPLAY, Vector2(box.position.x, 0), word, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 12, color)
+	ci.draw_string(Style.DISPLAY, Vector2(box.position.x, 0), word, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, Style.DISPLAY_BIG, color)
 	if line != "":
-		ci.draw_string(Style.BODY, Vector2(box.position.x, line_size + 1), line, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, line_size, Style.TEXT)
+		ci.draw_string(Style.BODY, Vector2(box.position.x, line_size + 3), line, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, line_size, Style.TEXT)
 	ci.draw_set_transform(Vector2.ZERO)
 
 
@@ -128,13 +163,13 @@ static func prompt(ci: CanvasItem, before: String, after: String, y: float, blin
 	if blink and not prompt_visible():
 		return
 	var font := Style.DISPLAY
-	var size := 8
+	var size := Style.DISPLAY_SIZE
 	var w1 := font.get_string_size(before, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var w2 := font.get_string_size(after, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var gap := 12.0
 	var x := (W - (w1 + gap + w2)) * 0.5
 	ci.draw_string(font, Vector2(x, y), before, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Style.TEXT)
-	button_icon(ci, Vector2(x + w1 + gap * 0.5, y - 3.0), 3.5)
+	button_icon(ci, Vector2(x + w1 + gap * 0.5, y - 4.5), 3.5)
 	ci.draw_string(font, Vector2(x + w1 + gap, y), after, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Style.TEXT)
 
 

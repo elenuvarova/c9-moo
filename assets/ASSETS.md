@@ -6,8 +6,8 @@ Some sprites start as sketches generated with PixelLab and are redrawn by hand. 
 
 | File | Source | Licence |
 |---|---|---|
-| `assets/fonts/monogram.ttf` | datagoblin, https://datagoblin.itch.io/monogram (v1.1.0), same file as in Quack | CC0 1.0 (public domain), as stated on the author's page |
-| `assets/fonts/PressStart2P-Regular.ttf` | CodeMan38, Press Start 2P (file from google/fonts `ofl/pressstart2p`), same file as in Quack | SIL OFL 1.1, Reserved Font Name "Press Start 2P"; licence in `assets/fonts/PressStart2P-OFL.txt` |
+| `assets/fonts/LuckiestGuy-Regular.ttf` | Astigmatic, Luckiest Guy (file from google/fonts `apache/luckiestguy`) | Apache License 2.0; licence in `assets/fonts/LuckiestGuy-LICENSE.txt` |
+| `assets/fonts/Nunito-ExtraBold.ttf` | Vernon Adams, Cyreal, Jacques Le Bailly, Nunito (google/fonts `ofl/nunito`). Cut down for Moo: the variable font set to weight 800 and reduced to Latin letters and punctuation with fontTools | SIL OFL 1.1; licence in `assets/fonts/Nunito-OFL.txt` |
 | `assets/sprites/bg.png` | Night sky and pasture background. PixelLab, made from Elena's picked references `docs/probes/cow6-grazing.png` and `docs/probes/farmer4-flashlight.png` (style E-kawaii, `docs/probes/PICKS.md`), 9 Dec 2026 | PixelLab terms of service (outputs may be distributed; not for training AI models) |
 | `assets/sprites/house.png` | Farmhouse with the farmer's window and the attic window. PixelLab, made from Elena's picked references `docs/probes/cow6-grazing.png` and `docs/probes/farmer4-flashlight.png` (style E-kawaii, `docs/probes/PICKS.md`), 9 Dec 2026 | PixelLab terms of service (outputs may be distributed; not for training AI models) |
 | `assets/sprites/cow.png` | Cow standing (from `cow6-grazing.png`, grass removed). PixelLab, made from Elena's picked references `docs/probes/cow6-grazing.png` and `docs/probes/farmer4-flashlight.png` (style E-kawaii, `docs/probes/PICKS.md`), 9 Dec 2026 | PixelLab terms of service (outputs may be distributed; not for training AI models) |

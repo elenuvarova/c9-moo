@@ -287,11 +287,11 @@ func _draw_word(p: Dictionary) -> void:
 	var k: float = Juice.pop(p["age"] / 0.25)
 	var at: Vector2 = (p["pos"] + Vector2(0, -6.0 * p["age"])).round()
 	# Keep the word on screen and below the top strip.
-	var half := Style.BODY.get_string_size(p["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x / 2.0
+	var half := Style.DISPLAY.get_string_size(p["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_SIZE).x / 2.0
 	at.x = clampf(at.x, half + 2.0, 318.0 - half)
 	at.y = maxf(at.y, 24.0)
-	var size := 16 if k > 0.5 else 8
-	_outlined(Style.BODY, at + Vector2(-80, 0), p["text"], 160, size, p["color"])
+	var size := Style.DISPLAY_SIZE if k > 0.5 else Style.SIZE_SMALL
+	_outlined(Style.DISPLAY, at + Vector2(-80, 0), p["text"], 160, size, p["color"])
 
 
 func _outlined(font: Font, at: Vector2, text: String, width: float, size: int, color: Color) -> void:
@@ -306,14 +306,14 @@ func _draw_bubble(p: Dictionary) -> void:
 	if k <= 0.05:
 		return
 	var text: String = p["text"]
-	var w := Style.BODY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 6.0
+	var w := Style.BODY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x + 6.0
 	var at: Vector2 = (p["pos"] as Vector2).round()
 	draw_set_transform(at, 0.0, Vector2.ONE * minf(k, 1.15))
 	var box := Rect2(-w / 2.0, -10.0, w, 10.0)
 	draw_colored_polygon(PackedVector2Array([Vector2(-w / 2.0 + 3, 0), Vector2(-w / 2.0 + 8, 0), Vector2(-w / 2.0, 4)]), Style.TEXT)
 	draw_rect(box, Style.TEXT)
 	draw_rect(box, Style.INK, false, 0.5)
-	draw_string(Style.BODY, Vector2(-w / 2.0, -2.0), text, HORIZONTAL_ALIGNMENT_CENTER, w, 16, p["color"])
+	draw_string(Style.BODY, Vector2(-w / 2.0, -2.0), text, HORIZONTAL_ALIGNMENT_CENTER, w, Style.SIZE, p["color"])
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -343,8 +343,8 @@ func _draw_house() -> void:
 			# Red on the dark house vanishes for red-green colour-blind players, so the
 			# red "!" gets a light rim and the yellow one a dark rim: always a clear shape.
 			var bang_at := Vector2(rect.get_center().x - 3.0, rect.position.y - 2.0)
-			draw_string_outline(Style.DISPLAY, bang_at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 2, Style.INK if blink else Style.TEXT)
-			draw_string(Style.DISPLAY, bang_at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
+			draw_string_outline(Style.DISPLAY, bang_at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_BIG, 2, Style.INK if blink else Style.TEXT)
+			draw_string(Style.DISPLAY, bang_at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_BIG, Style.LAMP if blink else Style.DANGER)
 
 
 func _draw_window(w: Watcher, rect: Rect2) -> void:

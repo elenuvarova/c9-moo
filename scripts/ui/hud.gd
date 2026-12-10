@@ -34,8 +34,8 @@ func _draw() -> void:
 			draw_arc(Vector2.ZERO, 4.5, 0.0, TAU, 16, Style.BAR_EDGE, 1.0)
 			draw_set_transform(Vector2.ZERO)
 			draw_arc(at + Vector2(0, -1.5), 1.8, PI, TAU, 8, Style.BAR_EDGE, 0.75)
-	draw_string(Style.BODY, Vector2(0, 9.5), clock_text(run.elapsed, run.tuning.run_time_cap), HORIZONTAL_ALIGNMENT_CENTER, 320, 16, Style.TEXT)
-	draw_string(Style.BODY, Vector2(0, 9.5), "MOOS %d" % run.score, HORIZONTAL_ALIGNMENT_RIGHT, 316, 16, Style.GOLD)
+	ScreenKit.tabular(self, Style.BODY, Vector2(0, 9.5), clock_text(run.elapsed, run.tuning.run_time_cap), HORIZONTAL_ALIGNMENT_CENTER, 320, Style.SIZE, Style.TEXT)
+	ScreenKit.tabular(self, Style.BODY, Vector2(0, 9.5), "MOOS %d" % run.score, HORIZONTAL_ALIGNMENT_RIGHT, 316, Style.SIZE, Style.GOLD)
 
 
 ## "00:00" at the start, "05:00" at the cap.

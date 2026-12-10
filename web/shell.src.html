@@ -37,8 +37,8 @@
 <style>
 /* Moo loading screen. Source: web/shell.src.html; tools/make_web_shell.py inlines the
    game's own fonts and sprites into web/shell.html, which Godot uses as its HTML shell. */
-@font-face { font-family: "Press Start"; src: url(data:font/ttf;base64,{{FONT:PressStart2P-Regular}}) format("truetype"); font-display: block; }
-@font-face { font-family: "monogram"; src: url(data:font/ttf;base64,{{FONT:monogram}}) format("truetype"); font-display: block; }
+@font-face { font-family: "Luckiest Guy"; src: url(data:font/ttf;base64,{{FONT:LuckiestGuy-Regular}}) format("truetype"); font-display: block; }
+@font-face { font-family: "Nunito"; src: url(data:font/ttf;base64,{{FONT:Nunito-ExtraBold}}) format("truetype"); font-weight: 800; font-display: block; }
 
 :root {
 	--sky: #1b1f3b;
@@ -68,8 +68,8 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--sky); overfl
 #boot {
 	position: fixed; inset: 0; z-index: 10;
 	color: var(--text);
-	font-family: monogram, ui-monospace, monospace;
-	-webkit-font-smoothing: none;
+	font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800;
+	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 	background: linear-gradient(var(--sky) 55%, var(--sky-low));
 	user-select: none; -webkit-user-select: none;
@@ -91,12 +91,12 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--sky); overfl
 
 h1 {
 	position: relative; margin: 0;
-	font-family: "Press Start", monospace; font-weight: normal;
-	font-size: calc(var(--s) * 16px); line-height: 1; letter-spacing: 0;
+	font-family: "Luckiest Guy", sans-serif; font-weight: normal;
+	font-size: calc(var(--s) * 22px); line-height: 1; letter-spacing: 0;
 	color: var(--moon);
 	text-shadow: calc(var(--s) * -1px) 0 0 var(--ink), var(--px) 0 0 var(--ink), 0 calc(var(--s) * -1px) 0 var(--ink), 0 calc(var(--s) * 2px) 0 var(--ink);
 }
-.sub { position: relative; margin: 0; font-size: calc(var(--s) * 8px); color: var(--muted); }
+.sub { position: relative; margin: 0; font-size: calc(var(--s) * 5px); color: var(--muted); }
 
 /* The scene: the saucer up top, its beam, the cow rising with the real download. */
 .scene { position: relative; width: calc(var(--s) * 96px); height: calc(var(--s) * 132px); }
@@ -117,14 +117,14 @@ h1 {
 	box-shadow: inset 0 var(--px) 0 var(--ground-edge);
 }
 
-.status { position: relative; display: flex; gap: calc(var(--s) * 6px); align-items: baseline; font-size: calc(var(--s) * 8px); min-height: calc(var(--s) * 8px); }
+.status { position: relative; display: flex; gap: calc(var(--s) * 6px); align-items: baseline; font-size: calc(var(--s) * 5px); min-height: calc(var(--s) * 8px); }
 .phase { color: var(--text); }
 .phase.busy::after { content: ""; animation: ellipsis 1.6s steps(4) infinite; }
 .pct { color: var(--gold); min-width: 3ch; text-align: right; }
 #boot.failed .phase { color: var(--danger); }
 .start {
 	position: relative; margin: 0;
-	font-family: "Press Start", monospace; font-size: calc(var(--s) * 4px); line-height: 1;
+	font-family: "Luckiest Guy", sans-serif; font-size: calc(var(--s) * 6px); line-height: 1;
 	color: var(--text); visibility: hidden;
 	display: flex; align-items: center; gap: calc(var(--s) * 3px);
 }
@@ -132,7 +132,7 @@ h1 {
 .start .dot { width: calc(var(--s) * 4px); height: calc(var(--s) * 4px); border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 var(--px) var(--ink); }
 .keys {
 	position: relative; display: flex; flex-wrap: wrap; justify-content: center;
-	gap: calc(var(--s) * 2px) calc(var(--s) * 6px); font-size: calc(var(--s) * 6px); color: var(--muted);
+	gap: calc(var(--s) * 2px) calc(var(--s) * 6px); font-size: calc(var(--s) * 4px); color: var(--muted);
 	max-width: 92vw;
 }
 .keys kbd {
@@ -140,7 +140,7 @@ h1 {
 	border: var(--px) solid #3a4170; border-radius: calc(var(--s) * 2px);
 	padding: 0 calc(var(--s) * 2px); margin-right: calc(var(--s) * 2px);
 }
-.touch-note { display: none; position: relative; font-size: calc(var(--s) * 6px); color: var(--muted); text-align: center; max-width: 90vw; }
+.touch-note { display: none; position: relative; font-size: calc(var(--s) * 4px); color: var(--muted); text-align: center; max-width: 90vw; }
 #boot.touch .keys { display: none; }
 #boot.touch .touch-note { display: block; }
 
@@ -148,7 +148,7 @@ h1 {
 #fx { position: fixed; inset: 0; z-index: 11; pointer-events: none; }
 .shout {
 	position: absolute; transform: translate(-50%, -50%);
-	font-family: "Press Start", monospace; font-size: calc(var(--s) * 8px);
+	font-family: "Luckiest Guy", sans-serif; font-size: calc(var(--s) * 11px);
 	color: var(--gold); white-space: nowrap;
 	text-shadow: calc(var(--s) * -1px) 0 0 var(--ink), var(--px) 0 0 var(--ink), 0 calc(var(--s) * -1px) 0 var(--ink), 0 calc(var(--s) * 2px) 0 var(--ink);
 }
@@ -195,7 +195,7 @@ h1 {
 	background: radial-gradient(circle at 38% 30%, #fff1b8 0, #ffd36b 48%, #e0a92e 100%);
 	box-shadow: 0 6px 0 #9a6f12, 0 10px 22px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .45);
 	display: flex; align-items: center; justify-content: center;
-	font-family: "Press Start", monospace; font-size: 12px; color: #0e1020; letter-spacing: 0;
+	font-family: "Luckiest Guy", sans-serif; font-size: 16px; color: #0e1020; letter-spacing: 0;
 	opacity: .78;
 	transition: transform .08s, box-shadow .08s, opacity .15s;
 	pointer-events: none;
@@ -210,7 +210,7 @@ h1 {
 .bbtn.down::after { opacity: 1; }
 .pad-hint {
 	position: absolute; left: 0; right: 0; top: max(12px, env(safe-area-inset-top));
-	text-align: center; font-family: monogram, monospace; font-size: 24px; color: rgba(232, 236, 248, .6);
+	text-align: center; font-family: Nunito, sans-serif; font-weight: 800; font-size: 15px; color: rgba(232, 236, 248, .6);
 	pointer-events: none; transition: opacity .6s;
 }
 @media (orientation: landscape) { .pad-hint.portrait-only { display: none; } }

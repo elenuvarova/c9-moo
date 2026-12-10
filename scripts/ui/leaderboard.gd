@@ -38,7 +38,7 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 		return
 	var rows := table.top(10, today_start)
 	if rows.is_empty():
-		ScreenKit.text(ci, "no scores yet. be the first", Vector2(0, 80), 16, Style.MUTED, ScreenKit.W)
+		ScreenKit.text(ci, "no scores yet. be the first", Vector2(0, 80), Style.SIZE, Style.MUTED, ScreenKit.W)
 	for i in rows.size():
 		var y := 46.0 + i * 10.0
 		var row: Dictionary = rows[i]
@@ -46,12 +46,12 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 		if mine:
 			ci.draw_rect(Rect2(box.position.x + 4, y - 7.5, box.size.x - 8, 9.5), Color(Style.GOOD, 0.16))
 			ci.draw_rect(Rect2(box.position.x + 4, y - 7.5, 1.5, 9.5), Style.GOOD)
-		ScreenKit.text(ci, "#%d" % (i + 1), Vector2(64, y), 16, Style.GOOD if mine else Style.MUTED)
-		ScreenKit.text(ci, String(row["name"]), Vector2(96, y), 16, Style.TEXT)
+		ScreenKit.text(ci, "#%d" % (i + 1), Vector2(64, y), Style.SIZE, Style.GOOD if mine else Style.MUTED)
+		ScreenKit.text(ci, String(row["name"]), Vector2(96, y), Style.SIZE, Style.TEXT)
 		var score := str(row["score"])
-		ci.draw_string(Style.BODY, Vector2(150, y), score, HORIZONTAL_ALIGNMENT_RIGHT, 106, 16, Style.GOLD)
+		ci.draw_string(Style.BODY, Vector2(150, y), score, HORIZONTAL_ALIGNMENT_RIGHT, 106, Style.SIZE, Style.GOLD)
 		# Dot leaders carry the eye from the name across to its score.
-		var dots_to := 256.0 - Style.BODY.get_string_size(score, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x - 5.0
+		var dots_to := 256.0 - Style.BODY.get_string_size(score, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x - 5.0
 		for x in leader_dots(122.0, dots_to):
 			ci.draw_rect(Rect2(x, y - 2.0, 1.0, 1.0), Color(Style.MUTED, 0.9 if mine else 0.7))
 	# With a footer the all-time line moves up to make room for it.
@@ -59,12 +59,12 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 	var best := table.top(1)
 	if not best.is_empty():
 		ci.draw_line(Vector2(56, best_y - 11), Vector2(264, best_y - 11), Style.BAR_EDGE, 1.0)
-		ScreenKit.text(ci, "all-time best: %s  %d" % [best[0]["name"], best[0]["score"]], Vector2(0, best_y), 16, Style.MUTED, ScreenKit.W)
+		ScreenKit.text(ci, "all-time best: %s  %d" % [best[0]["name"], best[0]["score"]], Vector2(0, best_y), Style.SIZE, Style.MUTED, ScreenKit.W)
 	match footer_kind(footer, live_score):
 		&"prompt":
 			ScreenKit.prompt(ci, "PRESS", "TO START" if footer == Footer.PROMPT else "TO PLAY", 167)
 		&"score":
-			ScreenKit.text(ci, live_text(live_score), Vector2(0, 167), 16, Style.GOLD, ScreenKit.W)
+			ScreenKit.text(ci, live_text(live_score), Vector2(0, 167), Style.SIZE, Style.GOLD, ScreenKit.W)
 
 
 ## The second-monitor window's line while someone plays.

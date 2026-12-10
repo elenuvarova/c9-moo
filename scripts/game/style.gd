@@ -7,10 +7,19 @@ extends Object
 ## Pixel grid: game logic is 320×180 units and the window scales by a whole
 ## number (×6 at 1080p). One sprite pixel (texel) is half a unit.
 
-## Monospace pixel font for HUD and labels. Crisp at multiples of 8.
-const BODY: FontFile = preload("res://assets/fonts/monogram.ttf")
-## Chunky pixel font for big shouted words. Crisp at multiples of 4.
-const DISPLAY: FontFile = preload("res://assets/fonts/PressStart2P-Regular.ttf")
+## Rounded sans for the HUD, hints and the leaderboard: Nunito ExtraBold (OFL).
+const BODY: Font = preload("res://assets/fonts/Nunito-ExtraBold.ttf")
+## Cartoon capitals for headings, prompts and shouted words: Luckiest Guy (Apache 2.0).
+const DISPLAY: Font = preload("res://assets/fonts/LuckiestGuy-Regular.ttf")
+
+## Text sizes in game units (the window scales them by 6 at 1080p).
+## BODY for running text, and smaller for fine print.
+const SIZE := 10
+const SIZE_SMALL := 6
+## DISPLAY for headings and prompts, stamps, and the name-entry letters.
+const DISPLAY_SIZE := 12
+const DISPLAY_BIG := 16
+const DISPLAY_HUGE := 20
 
 ## Units per sprite pixel at normal size.
 const TEXEL := 0.5
