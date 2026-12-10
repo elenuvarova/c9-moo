@@ -1,12 +1,14 @@
 extends Node2D
 ## Developer probe for stage 3 art: draws the candidate looks for Elena to
 ## compare and saves stills. Not used by the game.
-## Run with: godot --path . -- --art-probe --grab=<dir> [--probe=beam|motion|house]
+## Run with: godot --path . -- --art-probe --grab=<dir> [--probe=beam|motion|house|yard]
 ## beam: each beam look with a cow on its way up (three moments of one lift).
 ## motion: each tumble after a catch and each swap to the moon face, frozen at
 ## fixed moments so the stills are exact.
 ## house: the farmer's window through one look (shutters, shadow, face, "Hm."),
 ## the slipper in flight, and grandma's shadow in the attic.
+## yard: the dog asleep, waking (bark pips), barking and trotting in; the
+## washing line with its laundry.
 
 const K := Liftable.Kind
 ## Seconds before each still of one beam look, so the motion shows.
@@ -30,7 +32,9 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_grab_dir)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 	get_tree().root.size = Vector2i(1920, 1080)
-	if probe == "house":
+	if probe == "yard":
+		await _shoot_yard()
+	elif probe == "house":
 		await _shoot_house()
 	elif probe == "motion":
 		for look in UfoMotion.TUMBLE_NAMES.size():
@@ -139,5 +143,37 @@ func _shoot_house() -> void:
 	arena.queue_redraw()
 	await get_tree().process_frame
 	_save("house_9-grandma-shadow.png")
+	arena.queue_free()
+	await get_tree().process_frame
+
+
+func _shoot_yard() -> void:
+	var arena := _arena(false)
+	await get_tree().physics_frame
+	arena.set_physics_process(false)
+	var run := arena.run
+	var t := run.tuning
+	run.ufo_pos.x = 300.0
+	for x in t.laundry_x:
+		run.liftables.append(Liftable.make(K.LAUNDRY, x, t))
+	var dog := Liftable.make(K.DOG, t.dog_x, t)
+	run.liftables.append(dog)
+	# [name, bark fill share, seconds since a bark, dog walking]
+	var shots := [
+		["1-asleep", 0.0, 10.0, false],
+		["2-waking-third", 0.4, 10.0, false],
+		["3-waking-most", 0.9, 10.0, false],
+		["4-barking", 0.0, 0.2, false],
+		["5-trotting-in", 0.0, 10.0, true],
+	]
+	for shot in shots:
+		arena._time = 20.0 + shots.find(shot) * 0.37
+		run.bark_fill = shot[1] * t.bark_time
+		arena._bark_at = arena._time - shot[2]
+		dog.vel_x = -20.0 if shot[3] else 0.0
+		dog.x = t.dog_x + (30.0 if shot[3] else 0.0)
+		arena.queue_redraw()
+		await get_tree().process_frame
+		_save("yard_%s.png" % shot[0])
 	arena.queue_free()
 	await get_tree().process_frame

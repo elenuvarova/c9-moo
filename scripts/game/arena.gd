@@ -15,6 +15,7 @@ const SLIPPER_FLY := 0.45
 const SLIPPER_FALL := 0.5
 ## How long the shutters take to bang shut or swing open (s).
 const SHUTTER_TIME := 0.12
+const BARK_SHOW := 1.0
 ## The farmhouse: walls, the farmer's window and grandma's attic window.
 const HOUSE := Rect2(6, 104, 44, 46)
 const WINDOW := Rect2(35.75, 139, 19.5, 12)
@@ -53,6 +54,8 @@ var _shut := {}
 var _shutter_at := {}
 ## The slipper in the air: {"from", "to", "at"} or empty.
 var _slipper := {}
+## When the dog last barked; it barks on screen for BARK_SHOW seconds.
+var _bark_at := -10.0
 var _swap_at := -10.0
 ## Loaded sprites and the part of each image that is not transparent.
 var _tex := {}
@@ -86,6 +89,7 @@ func start(tuning: Tuning, seed_value: int) -> void:
 		_sfx(&"combo"))
 	run.caught.connect(_on_caught)
 	run.barked.connect(func() -> void:
+		_bark_at = _time
 		_popup(Vector2(run.tuning.dog_x + 6, 136), "WOOF", Style.TEXT)
 		_sfx(&"bark"))
 	run.hour_started.connect(func(_h: int) -> void: _sfx(&"hour"))
@@ -219,7 +223,7 @@ func _draw() -> void:
 		draw_rect(Rect2(-8, ground, 336, 40), Style.GROUND)
 		draw_line(Vector2(-8, ground), Vector2(328, ground), Style.GROUND_EDGE, 1.0)
 	_draw_house()
-	draw_line(Vector2(64, WASHING_LINE_Y), Vector2(96, WASHING_LINE_Y), Style.MUTED, 0.5)
+	_draw_washing_line()
 	_draw_kennel()
 	if run.beam.on:
 		_draw_beam()
@@ -365,15 +369,44 @@ func _draw_kennel() -> void:
 	var g := run.tuning.ground_y
 	if _tex.has("kennel"):
 		_sprite("kennel", Vector2(x, g + 1.0), 0.5)
-		if run.bark_fill > 0.0:
-			draw_rect(Rect2(x - 7, g + 3, 14.0 * run.bark_fill / run.tuning.bark_time, 1.5), Style.DANGER)
+	else:
+		draw_rect(Rect2(x - 6, g - 9, 12, 9), Style.KENNEL)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 8, g - 9), Vector2(x, g - 15), Vector2(x + 8, g - 9)]), Style.ROOF)
+		draw_rect(Rect2(x - 2.5, g - 6, 5, 6), Style.INK)
+	_draw_bark_meter(x, g - 20.0)
+
+
+## How close the dog is to waking: three pips over the kennel that fill up
+## (a count, so it does not rely on colour).
+func _draw_bark_meter(x: float, y: float) -> void:
+	if run.bark_fill <= 0.0:
 		return
-	draw_rect(Rect2(x - 6, g - 9, 12, 9), Style.KENNEL)
-	draw_colored_polygon(PackedVector2Array([Vector2(x - 8, g - 9), Vector2(x, g - 15), Vector2(x + 8, g - 9)]), Style.ROOF)
-	draw_rect(Rect2(x - 2.5, g - 6, 5, 6), Style.INK)
-	if run.bark_fill > 0.0:
-		var w := 14.0 * run.bark_fill / run.tuning.bark_time
-		draw_rect(Rect2(x - 7, g + 3, w, 1.5), Style.DANGER)
+	var k := run.bark_fill / run.tuning.bark_time
+	for i in 3:
+		var pip := Rect2(roundf(x - 6.0 + i * 4.5), y, 3.0, 3.0)
+		if k > i / 3.0:
+			draw_rect(pip, Style.DANGER)
+		else:
+			draw_rect(pip, Style.MUTED, false, 0.5)
+
+
+## Two posts and the line the laundry hangs from (its sprite has the pegs).
+func _draw_washing_line() -> void:
+	var g := run.tuning.ground_y
+	for px in [64.0, 96.0]:
+		draw_rect(Rect2(px - 0.5, WASHING_LINE_Y - 1.0, 1.0, g - WASHING_LINE_Y + 1.0), Style.KENNEL)
+	draw_line(Vector2(64, WASHING_LINE_Y), Vector2(96, WASHING_LINE_Y), Style.MUTED, 0.5)
+
+
+## Little pixel "z"s drifting up from a sleeping dog.
+func _draw_zs(at: Vector2) -> void:
+	for i in 2:
+		var t := fmod(_time * 0.5 + i * 0.5, 1.0)
+		var p := (at + Vector2(-4.0 + t * 3.0, -20.0 - t * 8.0)).round()
+		var c := Color(Style.TEXT, 0.9 * sin(t * PI))
+		draw_rect(Rect2(p, Vector2(3, 1)), c)
+		draw_rect(Rect2(p + Vector2(1, 1), Vector2(1, 1)), c)
+		draw_rect(Rect2(p + Vector2(0, 2), Vector2(3, 1)), c)
 
 
 func _draw_beam() -> void:
@@ -441,10 +474,7 @@ func _draw_item(item: Liftable) -> void:
 			var h := float((_used["laundry"] as Rect2i).size.y) * 0.5
 			_sprite("laundry", at + Vector2(0, h - 8.0), 0.5, false, sin(_time * 2.0 + item.x) * 0.05)
 		K.DOG when _tex.has("dog"):
-			if item.progress == 0.0 and _tex.has("dog_bark_strip"):
-				_sprite("dog_bark_strip", at, 0.45, item.vel_x > 0.0, 0.0, Color.WHITE, int(_time * 10.0) % 8)
-			else:
-				_sprite("dog", at, 0.45, item.vel_x > 0.0, sin(_time * 16.0) * 0.15 if item.progress > 0.0 else 0.0)
+			_draw_dog(item, at)
 		K.CHICKEN:
 			draw_circle(at + Vector2(0, -3), 3.0, Style.CHICKEN)
 			draw_rect(Rect2(at + Vector2(-1, -7.5), Vector2(2, 1.5)), Style.COMB)
@@ -458,6 +488,25 @@ func _draw_item(item: Liftable) -> void:
 		K.DOG:
 			draw_rect(Rect2(at + Vector2(-5, -4), Vector2(10, 4)), Style.DOG)
 			draw_circle(at + Vector2(5, -4), 2.2, Style.DOG)
+
+
+## The dog: kicking in the beam, trotting to its kennel, barking for a moment
+## after a bark, otherwise asleep (breathing, "z"s) and trembling as it wakes.
+func _draw_dog(item: Liftable, at: Vector2) -> void:
+	var right := item.vel_x > 0.0
+	if item.progress > 0.0:
+		_sprite("dog", at, 0.45, right, sin(_time * 16.0) * 0.15)
+	elif item.vel_x != 0.0:
+		_sprite("dog", at + Vector2(0, -absf(sin(_time * 12.0)) * 1.5), 0.45, right)
+	elif _time - _bark_at < BARK_SHOW and _tex.has("dog_bark_strip"):
+		_sprite("dog_bark_strip", at, 0.45, right, 0.0, Color.WHITE, int(_time * 10.0) % 8)
+	else:
+		var waking := run.bark_fill / run.tuning.bark_time
+		var tremble := Vector2(sin(_time * 60.0) * waking, 0.0)
+		var breath := Vector2(1.0, 0.92 + 0.04 * sin(_time * 2.5))
+		_sprite("dog", at + tremble, 0.45, right, 0.0, Color.WHITE, 0, breath)
+		if waking <= 0.0:
+			_draw_zs(at)
 
 
 func _moon_face() -> bool:

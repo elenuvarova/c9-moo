@@ -33,3 +33,9 @@ Other probes in this folder were not picked. Next sprites are made from these re
 `house-window.png`, left to right, top to bottom (`--art-probe --probe=house`): lamp light through shut shutters; shadow with the shutters thrown open; the shadow come up to the glass; the look; "Hm." and the shutters banging shut; asleep behind shut shutters; the slipper in flight; the slipper falling; grandma's shadow in the attic. One version each, made by the agent at Elena's request; shot twice, fixing a dim lamp behind the slats, a shadow that read as a blob, grey shutters on a red house and a slipper too small to see.
 
 The shutters tie picture to sound: the `shutters` sound already played when the shadow appeared, so the shutters now swing open at that moment and bang shut after "Hm.". At the start of a night they are open. **For the playtest:** the lamp now shows as bright stripes through the slats rather than a plain yellow window; check that people still notice it.
+
+## Stage 3: the yard (drawn in code)
+
+`yard.png`, top to bottom (`--art-probe --probe=yard`): the dog asleep, waking with one and three bark pips, barking, trotting in; posts for the washing line in each. The bark meter is three pips over the kennel (a count, not only a colour) and the dog trembles harder as it fills. The dog barks on screen for a second after a bark; before, it played the bark animation all the time, even asleep or walking.
+
+**Needs a sprite (Elena first):** a sleeping dog. The only dog sprite sits with its eyes and mouth open, so the "z"s alone do not make it look asleep.
