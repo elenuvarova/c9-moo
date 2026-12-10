@@ -29,12 +29,19 @@ var sound: Sound
 var shake_enabled := true
 ## How the beam is drawn (`BeamLook.Look`); the art probe switches it.
 var beam_look := BeamLook.Look.SPARKLE
+## How the saucer tumbles when caught and swaps to and from the moon face
+## (`UfoMotion`); the art probe switches them.
+var tumble_look := UfoMotion.Tumble.DIZZY
+var swap_look := UfoMotion.Swap.SQUASH
 
 var _popups: Array[Dictionary] = []
 var _stars: Array[Vector2] = []
 var _time := 0.0
 var _trauma := 0.0
 var _was := {}
+## Whether the moon face was on last frame, and when it last changed.
+var _moon_was := false
+var _swap_at := -10.0
 ## Loaded sprites and the part of each image that is not transparent.
 var _tex := {}
 var _used := {}
@@ -100,6 +107,11 @@ func _physics_process(delta: float) -> void:
 		var input: Dictionary = input_source.call()
 		run.step(delta, input["move"], input["beam"])
 		_watch_windows()
+	if run != null:
+		var face := _moon_face()
+		if face != _moon_was:
+			_moon_was = face
+			_swap_at = _time
 	queue_redraw()
 	_hud.queue_redraw()
 
@@ -150,11 +162,14 @@ func _window_rect(w: Watcher) -> Rect2:
 
 ## Draws the visible part of a sprite with its bottom centre at `at`.
 ## `flip` mirrors it; `turn` rotates it around that point.
-func _sprite(key: String, at: Vector2, texel: float, flip := false, turn := 0.0, tint := Color.WHITE, frame := 0) -> void:
+## `stretch` scales it around its middle.
+func _sprite(key: String, at: Vector2, texel: float, flip := false, turn := 0.0, tint := Color.WHITE, frame := 0, stretch := Vector2.ONE) -> void:
 	var used: Rect2i = _used[key]
 	used.position.x += frame * (_tex[key] as Texture2D).get_height()
 	var size := Vector2(used.size)
-	draw_set_transform(at, turn, Vector2(texel * (-1.0 if flip else 1.0), texel))
+	var half_h := size.y * texel / 2.0
+	at.y += half_h * (stretch.y - 1.0)
+	draw_set_transform(at, turn, Vector2(texel * stretch.x * (-1.0 if flip else 1.0), texel * stretch.y))
 	draw_texture_rect_region(_tex[key], Rect2(Vector2(-size.x / 2.0, -size.y), size), Rect2(used), tint)
 	draw_set_transform(Vector2.ZERO)
 
@@ -352,21 +367,36 @@ func _draw_item(item: Liftable) -> void:
 			draw_circle(at + Vector2(5, -4), 2.2, Style.DOG)
 
 
+func _moon_face() -> bool:
+	return not run.beam.on and run.window_lit() and run.stun_left <= 0.0
+
+
 func _draw_ufo() -> void:
-	var at := run.ufo_pos
-	var tumble := run.stun_left * 10.0
-	var moon_face := not run.beam.on and run.window_lit() and run.stun_left <= 0.0
+	var pose := UfoMotion.tumble(tumble_look, run.stun_left, run.tuning.stun_time)
+	var at: Vector2 = run.ufo_pos + pose["offset"]
+	var tumble: float = pose["angle"]
+	var moon_face := _moon_face()
+	var swap := UfoMotion.swap(swap_look, _time - _swap_at)
+	var stretch: Vector2 = swap["scale"]
 	if _tex.has("ufo"):
 		var bob := sin(_time * 3.0) * 1.0
 		if moon_face:
-			_sprite("ufo_moon", at + Vector2(0, 12), 0.38, false, tumble)
+			_sprite("ufo_moon", at + Vector2(0, 12), 0.38, false, tumble, Color.WHITE, 0, stretch)
 		else:
 			if _tex.has("ufo_idle_strip"):
-				_sprite("ufo_idle_strip", at + Vector2(0, 14 + bob), 0.5, false, tumble, Color.WHITE, int(_time * 8.0) % 8)
+				_sprite("ufo_idle_strip", at + Vector2(0, 14 + bob), 0.5, false, tumble, Color.WHITE, int(_time * 8.0) % 8, stretch)
 			else:
-				_sprite("ufo", at + Vector2(0, 14 + bob), 0.5, false, tumble)
-		return
-	draw_set_transform(at, tumble, Vector2.ONE)
+				_sprite("ufo", at + Vector2(0, 14 + bob), 0.5, false, tumble, Color.WHITE, 0, stretch)
+	else:
+		_draw_ufo_shapes(at, tumble, moon_face, stretch)
+	if pose["stars"]:
+		_draw_dizzy_stars(at)
+	if swap["puff"] >= 0.0:
+		_draw_puff(at, swap["puff"])
+
+
+func _draw_ufo_shapes(at: Vector2, tumble: float, moon_face: bool, stretch: Vector2) -> void:
+	draw_set_transform(at, tumble, stretch)
 	if moon_face:
 		# "I am the moon."
 		draw_circle(Vector2.ZERO, 9.0, Style.MOON)
@@ -375,10 +405,28 @@ func _draw_ufo() -> void:
 		draw_line(Vector2(-2, 3), Vector2(2, 3), Style.INK, 0.6)
 	else:
 		draw_circle(Vector2(0, -3), 4.5, Style.DOME)
-		draw_set_transform(at, tumble, Vector2(1.0, 0.38))
+		draw_set_transform(at, tumble, stretch * Vector2(1.0, 0.38))
 		draw_circle(Vector2.ZERO, 13.0, Style.HULL)
-		draw_set_transform(at, tumble, Vector2.ONE)
+		draw_set_transform(at, tumble, stretch)
 		for i in 5:
 			var lit := (i + int(_time * 6.0)) % 5 == 0
 			draw_circle(Vector2(-9 + i * 4.5, 1), 0.9, Style.LIGHTS if lit else Style.HULL.darkened(0.3))
 	draw_set_transform(Vector2.ZERO)
+
+
+## Three little stars circling over the dome while the saucer is dazed.
+func _draw_dizzy_stars(at: Vector2) -> void:
+	for i in 3:
+		var a := _time * 6.0 + i * TAU / 3.0
+		var p := (at + Vector2(cos(a) * 9.0, -12.0 + sin(a) * 2.5)).round()
+		draw_rect(Rect2(p, Vector2.ONE), Style.GOLD)
+		draw_rect(Rect2(p + Vector2(-1, 0), Vector2(3, 1)), Color(Style.GOLD, 0.6))
+		draw_rect(Rect2(p + Vector2(0, -1), Vector2(1, 3)), Color(Style.GOLD, 0.6))
+
+
+## A puff of cloud that hides the swap: pale blobs that swell and fade.
+func _draw_puff(at: Vector2, k: float) -> void:
+	var a := 0.9 * (1.0 - k)
+	for i in 6:
+		var d := Vector2(cos(i * TAU / 6.0) * 9.0, sin(i * TAU / 6.0) * 4.0) * (0.6 + 0.6 * k)
+		draw_circle(at + Vector2(0, 4) + d, 3.0 + 3.0 * k, Color(Style.MOON, a))
