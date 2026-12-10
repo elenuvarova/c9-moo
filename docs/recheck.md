@@ -21,7 +21,9 @@ One pass over the whole project before the 13 Dec playtest and the 10 Jan submis
 
 ### Blockers
 
-**Status 10 Dec 2026:** B3, B4 and B5 are fixed in the commit after `74379eb`. `NOTICES.txt` (Moo's MIT licence, Godot's licence, its third-party notices and the font licences) ships beside each build, inside `Moo.zip` and inside the `.pck`. The macOS build's `NSHumanReadableCopyright` points to the file. B4 now covers Luckiest Guy (Apache 2.0) and Nunito (OFL), because `74379eb` removed Press Start 2P. B1 and B2 wait for Elena's answer (`docs/recheck-elena.md`, question 1).
+**Status 10 Dec 2026:** B3, B4 and B5 are fixed in the commit after `74379eb`. `NOTICES.txt` (Moo's MIT licence, Godot's licence, its third-party notices and the font licences) ships beside each build, inside `Moo.zip` and inside the `.pck`. The macOS build's `NSHumanReadableCopyright` points to the file. B4 now covers Luckiest Guy (Apache 2.0) and Nunito (OFL), because `74379eb` removed Press Start 2P. B1 and B2 were fixed on Elena's answer the same night (`283ca70`): a held button counts as a player and never ends the night as idle, and a combo still in the beam at 05:00 is paid. A "LET GO" word now shows over a saucer still held after its tumble (`b9dfd34`).
+
+**Also fixed 10 Dec, after Elena's answers:** S1, the top remark now needs half a point per second of night (30/45/75 at 60/90/150 s; bots: greedy 52–62 % of nights, careful never; `c288c20`). S4, the key that closes the web loader no longer reaches the game (Chromium and WebKit, `f3df326`). N4, builds leave out `scenes/dev` and `scripts/dev` and honour only `--board-window` and `--no-music`; `--demo` plays on its own files (`81f0d63`). M8, the webhook and Coolify ids moved to an ignored `tools/publish.env` (`9b84e4f`). N3, new commits use a GitHub noreply address; history is not rewritten.
 
 | # | Finding | How to see it | Expected → actual | Where |
 |---|---|---|---|---|
