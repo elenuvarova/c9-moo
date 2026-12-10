@@ -522,7 +522,20 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	addEventListener("touchstart", onTouch, { passive: true });
 	addEventListener("resize", () => { if (pad.classList.contains("on")) placePad(); });
 	// A hidden page must not keep a key held down (the beam would stay lit).
-	const releaseAll = () => { for (const n of [...held]) key(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
+	// The same goes for a real keyboard: the shell notes which game keys are down, and on hiding
+	// sends their key-ups itself rather than trusting the engine to notice the lost focus.
+	const keyboard = new Map();
+	const byCode = new Map(Object.values(KEYS).map(([code, keyCode]) => [code, keyCode]));
+	addEventListener("keydown", (e) => { if (e.isTrusted && byCode.has(e.code)) keyboard.set(e.code, byCode.get(e.code)); }, true);
+	addEventListener("keyup", (e) => { if (e.isTrusted) keyboard.delete(e.code); }, true);
+	const releaseKeyboard = () => {
+		for (const [code, keyCode] of keyboard) {
+			const init = { code, key: code === "Space" ? " " : code, keyCode, which: keyCode, bubbles: true, cancelable: true };
+			canvas.dispatchEvent(new KeyboardEvent("keyup", init));
+		}
+		keyboard.clear();
+	};
+	const releaseAll = () => { releaseKeyboard(); for (const n of [...held]) key(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
 	addEventListener("blur", releaseAll);
 	addEventListener("pagehide", releaseAll);
 	document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
