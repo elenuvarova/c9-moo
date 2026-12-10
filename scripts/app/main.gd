@@ -44,6 +44,12 @@ var _esc_was_down := false
 ## window that is covered, so Godot's own movie writer only works on top of
 ## everything; this draws by hand and needs no visible window.
 var grab_dir := ""
+## --take=<seed>:<frame>[:reckless]: the seed of the night to play, how many
+## physics frames to play silently before the picture starts, and which bot
+## plays it (HeroBot, or RecklessBot for a catch; see tools/record_take.sh).
+var take_seed := -1
+var take_skip := 0
+var take_reckless := false
 var _grab_frame := 0
 var _grab_track: Array[String] = []
 ## This frame's delta, so the --demo bot keeps time on 120 Hz screens too.
@@ -69,6 +75,19 @@ func _ready() -> void:
 	for arg in args:
 		if arg.begins_with("--grab="):
 			grab_dir = arg.trim_prefix("--grab=")
+		elif arg.begins_with("--take="):
+			var parts := arg.trim_prefix("--take=").split(":")
+			take_seed = int(parts[0])
+			take_skip = int(parts[1]) if parts.size() > 1 else 0
+			take_reckless = parts.size() > 2 and parts[2] == "reckless"
+	if take_seed >= 0:
+		# A take must never touch the booth's real scores or run log. Default
+		# settings and an empty table each time, so a take always plays the same.
+		scores_path = "user://take_scores.json"
+		session_log_path = "user://take_sessions.csv"
+		booth_path = "user://take_booth.cfg"
+		for path in [scores_path, booth_path]:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	# Main keeps running while the game is paused for the operator menu.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_arena_slot.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -100,8 +119,23 @@ func _ready() -> void:
 	if "--no-music" in args:
 		_sound.music_enabled = false
 	_show_screen(flow.screen)
+	if take_seed >= 0:
+		_start_take()
 	if grab_dir != "":
 		_start_grab()
+
+
+## A video take: HeroBot plays the seeded night right away, fast-forwarded in
+## silence to the first frame worth filming. Same frames as tools/find_takes.gd.
+func _start_take() -> void:
+	flow.start_play()
+	var hero: HeroBot = RecklessBot.new() if take_reckless else HeroBot.new()
+	var take_arena := arena
+	take_arena.input_source = func() -> Dictionary: return hero.decide(take_arena.run)
+	take_arena.sound = null
+	for i in take_skip:
+		take_arena._physics_process(1.0 / 60.0)
+	take_arena.sound = _sound
 
 
 func _start_grab() -> void:
@@ -352,7 +386,7 @@ func _replace_arena(with_sound := false) -> void:
 		arena.input_source = func() -> Dictionary: return bot.decide(attract.run)
 	arena.shake_enabled = booth.shake
 	_arena_slot.add_child(arena)
-	arena.start(tuning.duplicate(true) as Tuning, randi())
+	arena.start(tuning.duplicate(true) as Tuning, take_seed if with_sound and take_seed >= 0 else randi())
 	arena.run_finished.connect(_on_run_finished)
 
 

@@ -64,6 +64,8 @@ The report names the three cows under their pictures (`calf`, `cow`, `prize`), s
 
 The agent cannot listen. The sounds were generated in PixelLab from text prompts and checked by measurement only: loudness, peaks, silence at the edges, and a spectrogram each (two bursts for the bark, three crow syllables for the rooster, a whoosh then a smack for the slipper). The first `hour` came out almost silent and was made again. Every effect is trimmed, mono and levelled by its role: the moo and the rooster loudest, menu ticks quietest.
 
+**Easiest way to hear them in place:** two short videos of real nights with the effects and the music, in `~/Movies/Moo video/previews/`: `night-with-sound.mp4` (26 s, seven cows, two under a lit window, "Hm.", the bell of the first hour) and `catch-with-sound.mp4` (5 s: lamp, shutters, the catch and the slipper). In the videos the hum stays at one pitch; in the game it climbs as the cow rises.
+
 **Elena, please listen before the playtest:** `open assets/audio/sfx`, then select a file in Finder and press Space. In the game they also play on https://moo.ontwrpn.com.
 
 | File | When it plays | Listen for |

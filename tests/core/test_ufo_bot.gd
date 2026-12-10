@@ -166,3 +166,11 @@ func test_hero_outscores_the_careful_bot() -> void:
 		careful += (_nights["careful"][i] as Run).score
 		hero += (_nights["hero"][i] as Run).score
 	assert_int(hero).is_greater(careful)
+
+
+func test_the_reckless_bot_is_caught_exactly_once_and_then_plays_safe() -> void:
+	for seed in range(1, 6):
+		var run := _play(RecklessBot.new(), seed)
+		assert_int(run.times_caught).is_equal(1)
+		assert_bool(run.is_over).is_true()
+		assert_int(run.lives).is_equal(Tuning.new().lives - 1)

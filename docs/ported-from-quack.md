@@ -33,5 +33,8 @@ Source: `c9-quack`, branch `proto/greybox`, commit `2073116` (9 Dec 2026). Each 
 | `scripts/dev/soak.gd`, `scenes/dev/soak.tscn`, `tools/soak.sh`, `tests/app/test_soak.gd` | same | `use_bot()`; the soak first fills both fonts' shaped-text caches (`warm_font_caches()`, new test), which otherwise filled over hundreds of nights and looked like a leak |
 | `web/shell.src.html` → `web/shell.html`, `tools/make_web_shell.py` | same | the canvas fitting, touch pad, key release on hide/blur and `?sim`/`?pad` kept; the loader is Moo's own (a cow rising in the beam with the real download, a pop and `PRESS TO START`); pad button `BEAM` sends Space |
 | `tools/publish_web.sh` | same | site `moo.ontwrpn.com`, repo `moo-web`, its own webhook and Coolify app |
+| `tools/record_take.sh`, `--take=<seed>:<frame>` in `scripts/app/main.gd` | same | `:reckless` plays the take with `RecklessBot` (caught once, for the slipper) |
+| `tools/mix_take_sound.py` | same | reads each effect's own sample rate (Moo's are 44.1 kHz); lays the beam hum's loop under its logged stretches |
+| `tools/find_takes.gd` | same | Moo's moments: aboard / lit_aboard, combo, caught, bark, hour; `reckless` for catches |
 
 The table grows as the booth code is ported (plan tasks T6–T13).

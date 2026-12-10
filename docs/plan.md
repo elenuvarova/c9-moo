@@ -61,4 +61,4 @@ Balance from live `sessions.csv`; juice; flash and colour checks; a two-hour run
 
 ## Stage 5. Submission (7–10 Jan)
 
-Takes tool, video 2:30–2:45 with subtitles, README, `AI_SHOWCASE.md`, Devpost text, final branch review and merge *(after Elena's yes)*, public repo *(after Elena's yes)*, `v1.0` with builds. **Submit Moo on 10 Jan**, Quack on 11 Jan; 12 Jan until 20:00 CET is reserve only.
+Takes tool (ported 10 Dec: `tools/find_takes.gd`, `tools/record_take.sh`, sound mixed by `tools/mix_take_sound.py`), video 2:30–2:45 with subtitles, README, `AI_SHOWCASE.md`, Devpost text, final branch review and merge *(after Elena's yes)*, public repo *(after Elena's yes)*, `v1.0` with builds. **Submit Moo on 10 Jan**, Quack on 11 Jan; 12 Jan until 20:00 CET is reserve only.

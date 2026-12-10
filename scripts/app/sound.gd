@@ -57,6 +57,9 @@ func _ready() -> void:
 
 ## The beam hum, on while the beam is on. Pitch follows the load.
 func hum(on: bool, pitch := 1.0) -> void:
+	if log_events and on != humming:
+		# Takes: the hum's stretches, so the mix can lay the loop under them.
+		event_log.append([clock.call(), "hum_on" if on else "hum_off", 1.0, 0.0])
 	humming = on
 	if _hum == null:
 		return
