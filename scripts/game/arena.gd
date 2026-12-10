@@ -338,7 +338,11 @@ func _draw_house() -> void:
 		if w.state == S.SHADOW:
 			# Three blinks a second at most; it is also a shape, not only a colour.
 			var blink := int(_time * 6.0) % 2 == 0
-			draw_string(Style.DISPLAY, Vector2(rect.get_center().x - 3.0, rect.position.y - 2.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
+			# Red on the dark house vanishes for red-green colour-blind players, so the
+			# red "!" gets a light rim and the yellow one a dark rim: always a clear shape.
+			var bang_at := Vector2(rect.get_center().x - 3.0, rect.position.y - 2.0)
+			draw_string_outline(Style.DISPLAY, bang_at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 2, Style.INK if blink else Style.TEXT)
+			draw_string(Style.DISPLAY, bang_at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.LAMP if blink else Style.DANGER)
 
 
 func _draw_window(w: Watcher, rect: Rect2) -> void:

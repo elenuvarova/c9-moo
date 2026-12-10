@@ -91,3 +91,9 @@ Any one that is wrong: say which, and what it should sound like instead; a new t
 `screens.png` (`--art-probe --probe=screens`): the title, the report after a dawn and after a bust, the name entry, the board. The title's MOO is now block letters with cow spots instead of the font. The report's outcome is a stamp that thumps down half a second after the report appears, where the heading was: gold `SHIFT OVER` / "the rooster crowed" after a dawn, red `BUSTED` / "caught 3 times" when the lives ran out; a night that stopped because nobody played keeps the plain `MISSION REPORT` heading. The arena's `CAUGHT` uses the same stamp. After looking: spots on the edge of a letter read as holes in it, so every spot keeps a pixel of white around it; the first stamp beside the score covered it and ran off the panel.
 
 Not done, on purpose: the report as a sheet of paper (dark text on cream reads worse from a queue than the panel does). The name entry and the board are unchanged; they read well as they are.
+
+## Stage 4 checks, done early (10 Dec): flashes and colour
+
+**Flashes.** `tools/check_flashes.py` on 31 s of takes (a whole stretch of night with seven cows, and a catch with the lamp, the shutters, the slipper and the tumble): at most 1 flash a second in any 1/144 of the screen, against the limit of 3 (WCAG 2.3.1, counted on cells far smaller than the rule's area, so stricter than it).
+
+**Colour.** Simulated red-green colour blindness (protanopia, deuteranopia) on the house through a look, `colour-check-house.png` (normal, deuteranopia, protanopia per row). The lit window and the shadow read by brightness and shape for everyone. The red `!` over the window did not: on the house, which also goes dark, it nearly vanished. It now has a light rim in its red phase and a dark rim in its yellow phase, `colour-check-sign.png`. It was never the only warning (the lamp and the shadow come with it), but now it is a clear shape too.
