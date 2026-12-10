@@ -26,5 +26,6 @@ Source: `c9-quack`, branch `proto/greybox`, commit `2073116` (9 Dec 2026). Each 
 | `scripts/ui/leaderboard.gd`, `tests/ui/test_leaderboard.gd` | same | heading `TODAY'S TOP SAUCERS`; live line `now playing: N MOOS` (new test); Moo colours |
 | `scripts/ui/name_entry.gd`, `scripts/ui/operator_menu_view.gd` | same | headings in the night panel; Moo colours |
 | `scripts/ui/mission_report_view.gd`, `tests/ui/test_mission_report_view.gd` | new (replaces Quack's `ResultLogbook`) | Moo's own |
+| `scripts/ui/attract.gd`, `tests/ui/test_attract.gd` | same shape (title, demo with a caption, board) | Moo's own title and captions; the caption strip stays at the top over the sky |
 
 The table grows as the booth code is ported (plan tasks T6–T13).

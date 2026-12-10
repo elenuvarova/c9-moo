@@ -1,0 +1,69 @@
+class_name Attract
+extends Node2D
+## Title over the greedy bot's night: what the game is and how to start,
+## readable in five seconds from a booth queue. Then the bot's night on its
+## own with a caption of what it is doing (so the queue sees it let go when a
+## window lights), then today's leaderboard. BoothFlow decides when.
+
+var flow: BoothFlow
+var scores: Scores
+## Returns the bot's Run (or null) for the demo caption.
+var run_source: Callable = func() -> Run: return null
+
+## The demo strip sits at the top, over the sky: the cows, the house and the
+## kennel are all below it, and the saucer flies just under it.
+const STRIP := Rect2(0, 12, 320, 26)
+
+
+## Caption for the demo strip: what the bot is doing right now. A look comes
+## first, then a lit window, then the beam.
+static func demo_caption(beam_on: bool, window_lit: bool, looking: bool) -> String:
+	if looking:
+		return "SHH. YOU ARE THE MOON"
+	if window_lit:
+		return "WINDOW LIT: LET GO"
+	if beam_on:
+		return "HOLD TO BEAM UP"
+	return "FLY OVER A COW"
+
+
+func caption() -> String:
+	var run := run_source.call() as Run
+	if run == null:
+		return demo_caption(false, false, false)
+	return demo_caption(run.beam.on, run.window_lit(), run.anyone_looking())
+
+
+func _draw() -> void:
+	var today := scores.today_start() if scores != null else 0
+	var phase := flow.attract_phase(today) if flow != null and scores != null else BoothFlow.AttractPhase.TITLE
+	match phase:
+		BoothFlow.AttractPhase.BOARD:
+			# The board panel reaches into the HUD strip; hide the strip so it does not peek out half-covered.
+			draw_rect(Hud.STRIP.grow_side(SIDE_BOTTOM, 1.0), Style.SKY)
+			Leaderboard.paint(self, scores.table, today, 0, Leaderboard.Footer.PROMPT, -1, 0.55)
+		BoothFlow.AttractPhase.DEMO:
+			_draw_demo()
+		_:
+			_draw_title()
+
+
+## The bot's night uncovered, with one strip: the caption and the prompt.
+func _draw_demo() -> void:
+	draw_rect(STRIP, Color(Style.SKY, 0.85))
+	draw_line(Vector2(0, STRIP.end.y), Vector2(ScreenKit.W, STRIP.end.y), Style.BAR_EDGE, 1.0)
+	var run := run_source.call() as Run
+	var warn := run != null and run.window_lit()
+	ScreenKit.text(self, caption(), Vector2(0, STRIP.position.y + 11), 16, Style.LAMP if warn else Style.TEXT, ScreenKit.W)
+	ScreenKit.prompt(self, "PRESS", "TO PLAY", STRIP.position.y + 22)
+
+
+func _draw_title() -> void:
+	ScreenKit.backdrop(self, 0.55)
+	var box := Rect2(40, 16, 240, 150)
+	ScreenKit.panel(self, box)
+	ScreenKit.sprite(self, &"ufo_idle_strip", Vector2(160, 44), 1.0, -1, 8.0)
+	ScreenKit.title(self, "MOO", 86, 24, Style.MOON)
+	ScreenKit.text(self, "HOLD: beam a cow up", Vector2(0, 108), 16, Style.TEXT, ScreenKit.W)
+	ScreenKit.text(self, "LIT WINDOW: let go, be the moon", Vector2(0, 122), 16, Style.LAMP, ScreenKit.W)
+	ScreenKit.prompt(self, "PRESS", "TO PLAY", 152)
