@@ -20,5 +20,6 @@ Source: `c9-quack`, branch `proto/greybox`, commit `2073116` (9 Dec 2026). Each 
 | `tools/contact_sheet.gd` | same | none |
 | `assets/fonts/monogram.ttf`, `PressStart2P-Regular.ttf`, `PressStart2P-OFL.txt` | same | none |
 | `scripts/core/score_table.gd`, `scripts/app/scores.gd`, `tests/core/test_score_table.gd`, `tests/app/test_scores.gd` | same | none |
+| `scripts/core/booth_flow.gd`, `scripts/core/name_picker.gd`, `tests/core/test_booth_flow.gd`, `tests/core/test_name_picker.gd` | same | input key `quack` → `beam`; one comment |
 
 The table grows as the booth code is ported (plan tasks T6–T13).
