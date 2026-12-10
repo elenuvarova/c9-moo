@@ -2,13 +2,30 @@
 
 A small UFO over a farm at night. Beam up the cows before the farmer looks out of the window. When the window lights up, let go: the UFO pretends to be the moon.
 
+![A calf rising in the UFO's beam while the farmhouse window glows](docs/screenshot.png)
+
 A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Category 3: event mini-game). Full design: [docs/design.md](docs/design.md). Plan and progress: [docs/plan.md](docs/plan.md).
 
-**Status:** playable prototype with the first kawaii pixel sprites (farm, house, cows, farmer, UFO and its moon disguise) and flat shapes for the rest. The full booth loop works: attract with a bot → night → mission report → three-letter name → today's leaderboard (on a second monitor if there is one), an operator menu (hold Esc 2 s) and a web build with a touch pad. Full art and sound come next. Running a booth: [docs/booth-guide.md](docs/booth-guide.md).
+**Play in a browser:** https://moo.ontwrpn.com (keyboard, or touch on a phone or tablet).
+
+**Status:** the full game with art and sound. The sprites, the shapes drawn in code, 14 sound effects and the night theme are in (sources in [assets/ASSETS.md](assets/ASSETS.md)); the sounds still wait for Elena's ear, and her own recorded moo will replace the generated one. What remains is polish after the playtest and the submission video. The booth loop: attract with a bot → night → mission report with a stamp → three-letter name → today's leaderboard (on a second monitor if there is one), an operator menu (hold Esc 2 s). Running a booth: [docs/booth-guide.md](docs/booth-guide.md).
 
 ## Controls
 
 Left and right arrows (or A/D, or a gamepad) to fly. One button (Space, Enter or Z): hold to beam, let go to hide.
+
+On a phone or tablet: left thumb flies, right thumb beams (sideways gives a bigger farm). On an iPhone, Share → Add to Home Screen opens it full screen.
+
+## Accessibility
+
+- One button and a direction; an operator option turns holding into press-once, press-again.
+- Every warning is a shape and a sound as well as a colour: the lamp, the shadow in the window, a blinking `!`, rattling shutters, a `WOOF` bubble. Checked with simulated red-green colour blindness (`docs/probes/colour-check-*.png`).
+- At most one flash a second (the limit is three), measured on recorded play with `tools/check_flashes.py`.
+- From the first shadow to the look there is always at least 0.6 s; a test checks it on hundreds of random nights.
+
+## How it was made
+
+Elena Uvarova designed and directed it; Claude (Anthropic), running inside JetBrains Rider through JetBrains Air and in a terminal session, wrote the code, tests and tools and generated sprite and sound candidates in PixelLab for Elena to choose from. Every step, with what was kept and what was thrown away, is logged in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Stack
 
@@ -38,6 +55,14 @@ Runs every suite under `tests/` headless and exits non-zero on failure. Set `GOD
 
 ```
 tools/soak.sh 1000       # 1000 bot nights headless; prints RESULT clean or leak
+```
+
+## Video takes
+
+```
+godot --headless --path . -s res://tools/find_takes.gd -- 200            # moments of 200 bot nights, with frames
+godot --headless --path . -s res://tools/find_takes.gd -- 20 1 reckless  # nights with one catch
+tools/record_take.sh 7:reckless 307 300 ~/Movies/take                   # 1920×1080 PNG frames + take.wav
 ```
 
 ## Build
