@@ -1,12 +1,12 @@
 class_name BeamLook
 extends RefCounted
 ## Ways to draw the tractor beam, for Elena to pick from (stage 3, art probe).
-## The game uses SOFT until a pick is made; the others are only drawn by the
+## The game uses SPARKLE (picked 10 Dec 2026); the others are kept for the
 ## art probe (`--art-probe`). Only draws: no game rules here.
 
 enum Look { SOFT, STEPPED, RINGS, SPARKLE }
 
-const NAMES := ["A soft (now)", "B stepped", "C rings", "D sparkle"]
+const NAMES := ["A soft", "B stepped", "C rings", "D sparkle (in the game)"]
 
 
 ## Draws the beam from the saucer's belly (`x`, `top`) down to the ground `g`.

@@ -28,7 +28,7 @@ var sound: Sound
 ## Off in the operator menu for players who find screen shake uncomfortable.
 var shake_enabled := true
 ## How the beam is drawn (`BeamLook.Look`); the art probe switches it.
-var beam_look := BeamLook.Look.SOFT
+var beam_look := BeamLook.Look.SPARKLE
 
 var _popups: Array[Dictionary] = []
 var _stars: Array[Vector2] = []

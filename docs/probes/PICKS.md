@@ -9,9 +9,9 @@ Chosen by Elena on 9 Dec 2026. Style: cute cartoon pixel art, selective outline,
 
 Other probes in this folder were not picked. Next sprites are made from these references (img2img), not from scratch.
 
-## Stage 3: the beam (waiting for Elena's pick)
+## Stage 3: the beam — D picked
 
-`beam-looks.png`: one row per look, three moments of one lift (0.9 s, 1.15 s, 1.4 s). Drawn in code (`scripts/game/beam_look.gd`), no new sprites; reshoot with `godot --path . -- --art-probe --grab=<dir>`. The game keeps A until a pick.
+`beam-looks.png`: one row per look, three moments of one lift (0.9 s, 1.15 s, 1.4 s). Drawn in code (`scripts/game/beam_look.gd`), no new sprites; reshoot with `godot --path . -- --art-probe --grab=<dir>`. Elena asked the agent to pick on 10 Dec 2026: **D**, the only look with crisp pixel edges and a dithered body, like the sprites; the specks drifting up show which way the beam pulls; a cow reads best against it; nothing flashes.
 
 | Row | Look |
 |---|---|
