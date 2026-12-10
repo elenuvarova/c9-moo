@@ -15,6 +15,9 @@ export_credentials.cfg
 .idea/usage.statistics.xml
 .idea/shelf/
 
+# Local deploy ids for tools/publish_web.sh
+tools/publish.env
+
 # Tool scratch
 .playwright-mcp/
 .superpowers/

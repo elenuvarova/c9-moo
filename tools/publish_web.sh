@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exports the Web preset and publishes it to https://moo.ontwrpn.com.
-# The site is a separate private repo, elenuvarova/moo-web, checked out next to this one; a push
+# The site is a separate private repo (moo-web), checked out next to this one; a push
 # there redeploys through Coolify. The build commit names this repo's commit, so a judge's or
 # tester's note can be matched to the exact build.
 # Re-running after any failure is safe.
@@ -10,10 +10,12 @@ GAME="$(cd "$(dirname "$0")/.." && pwd)"
 SITE="${SITE_REPO:-$GAME/../moo-web}"
 
 SITE_URL="https://moo.ontwrpn.com"
-HOOK_REPO="elenuvarova/moo-web"
-HOOK_ID="${MOO_HOOK_ID:-723167662}"
-APP_UUID="${MOO_APP_UUID:-h0qxgk8mdiymfthqywofyyib}"
-COOLIFY="https://coolify.ontwrpn.com/api/v1"
+# Webhook and host ids live outside git, in tools/publish.env (see publish.env.example).
+HOOK_REPO="" MOO_HOOK_ID="${MOO_HOOK_ID:-}" MOO_APP_UUID="${MOO_APP_UUID:-}" COOLIFY=""
+# shellcheck source=/dev/null
+[ -f "$GAME/tools/publish.env" ] && . "$GAME/tools/publish.env"
+HOOK_ID="$MOO_HOOK_ID"
+APP_UUID="$MOO_APP_UUID"
 
 if [ ! -d "$SITE/.git" ]; then
 	echo "No site repo at $SITE (set SITE_REPO)" >&2
@@ -101,7 +103,7 @@ wait_for_site() {
 # Asks Coolify to deploy. The API sits behind Cloudflare Access: the service-token headers are required.
 coolify_deploy() {
 	local token_file="$HOME/.coolify_token" code
-	if [ -z "$APP_UUID" ] || [ ! -s "$token_file" ]; then
+	if [ -z "$APP_UUID" ] || [ -z "$COOLIFY" ] || [ ! -s "$token_file" ]; then
 		echo "Cannot reach the Coolify API from here; deploy by hand: Coolify -> moo-web -> Redeploy" >&2
 		return 1
 	fi
@@ -118,7 +120,7 @@ coolify_deploy() {
 
 # Did GitHub deliver this push, and did Coolify queue a deploy for it? Polls for up to a minute.
 webhook_queued() {
-	command -v gh >/dev/null && [ -n "$HOOK_ID" ] || return 1
+	command -v gh >/dev/null && [ -n "$HOOK_ID" ] && [ -n "$HOOK_REPO" ] || return 1
 	local deadline=$((SECONDS + 60)) id
 	while [ "$SECONDS" -lt "$deadline" ]; do
 		# Ids straight from the raw JSON: they pass 2^53, and --jq would round them to ids that 404.
