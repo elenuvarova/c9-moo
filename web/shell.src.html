@@ -144,6 +144,14 @@ h1 {
 .touch-note { display: none; position: relative; font-size: calc(var(--s) * 4px); color: var(--muted); text-align: center; max-width: 90vw; }
 #boot.touch .keys { display: none; }
 #boot.touch .touch-note { display: block; }
+/* A phone held sideways is too short for the column: the scene goes left of the text, so the
+   text can stay at twice the sprite pixel instead of shrinking to an unreadable size. */
+#boot.wide {
+	display: grid; justify-content: center; align-content: center; justify-items: center;
+	grid-template-columns: auto auto; column-gap: calc(var(--s) * 16px); row-gap: calc(var(--s) * 4px);
+}
+#boot.wide .scene { grid-column: 1; grid-row: 1 / span 6; align-self: center; }
+#boot.wide > :not(.scene):not(#stars):not(.moon) { grid-column: 2; max-width: calc(var(--s) * 170px); text-align: center; }
 
 /* Effects above the boot layer, so they stay visible while it fades. */
 #fx { position: fixed; inset: 0; z-index: 11; pointer-events: none; }
@@ -294,6 +302,10 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	let s = 2;
 	function layout() {
 		s = Math.max(1, Math.min(6, Math.floor(Math.min(innerWidth / 170, innerHeight / 205))));
+		const sWide = Math.min(6, Math.floor(Math.min(innerWidth / 282, innerHeight / 150)));
+		const wide = s < 2 && sWide > s;
+		boot.classList.toggle("wide", wide);
+		if (wide) s = sWide;
 		root.style.setProperty("--s", s);
 		let html = "";
 		let a = 11;
@@ -503,14 +515,19 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		const band = (h - field.h) / 2, side = (w - field.w) / 2;
 		const inBand = band >= 112;
 		const inSide = !inBand && side >= 88;
+		// No room beside the field (a small phone held sideways): the pad sits over the field at
+		// mid height, smaller, so it covers sky instead of the house window and the pasture.
+		const over = !inBand && !inSide;
+		if (over) { r = Math.min(r, 44); q = Math.min(q, 88); }
 		if (inBand) r = Math.min(r, Math.floor((band - 16) / 2));
 		if (inSide) { r = Math.max(40, Math.min(r, Math.floor(side / 2) - 4)); q = Math.min(q, Math.floor(side) - 10); }
 		stick.style.setProperty("--r", r + "px");
 		bbtn.style.setProperty("--q", q + "px");
 		const gap = Math.max(24, r * 0.5);
-		const cy = inBand ? h - band / 2 : h - Math.max(gap, h * 0.1) - r;
-		home.x = inSide ? side / 2 : gap + r; home.y = cy;
-		bbtn.style.left = (inSide ? w - side / 2 : w - gap - q / 2) + "px"; bbtn.style.top = cy + "px";
+		const cy = inBand ? h - band / 2 : over ? field.y + field.h * 0.42 : h - Math.max(gap, h * 0.1) - r;
+		const edge = over ? 10 : gap;
+		home.x = inSide ? side / 2 : edge + r; home.y = cy;
+		bbtn.style.left = (inSide ? w - side / 2 : w - edge - q / 2) + "px"; bbtn.style.top = cy + "px";
 		if (!stickTouch) { stick.style.left = home.x + "px"; stick.style.top = home.y + "px"; }
 	}
 	const home = { x: 0, y: 0 };
