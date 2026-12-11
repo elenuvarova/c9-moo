@@ -1,6 +1,6 @@
 # How AI was used in Moo
 
-A running log: what the AI agent did, what was kept, what was rejected, and who decided. The agent is Claude, running inside JetBrains Rider through JetBrains Air (and in a terminal session on the same project). Elena decides what the game is and approves every picture.
+A running log: what the AI agent did, what was kept, what was rejected, and who decided. The agent is Claude, running inside JetBrains Rider through JetBrains Air (and in a terminal session on the same project). Elena decides what the game is; the last column says who made each call.
 
 | Date | Task | What the agent did | Kept / rejected | Decided by |
 |---|---|---|---|---|

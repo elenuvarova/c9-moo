@@ -25,7 +25,7 @@ On a phone or tablet: left thumb flies, right thumb beams (sideways gives a bigg
 
 ## How it was made
 
-Elena Uvarova designed and directed it; Claude (Anthropic), running inside JetBrains Rider through JetBrains Air and in a terminal session, wrote the code, tests and tools and generated sprite and sound candidates in PixelLab for Elena to choose from. Every step, with what was kept and what was thrown away, is logged in [AI_SHOWCASE.md](AI_SHOWCASE.md).
+Elena Uvarova came up with the game, set its rules and settled the open questions. Claude (Anthropic), running inside JetBrains Rider through JetBrains Air and in a terminal session, wrote the code, tests and tools, generated sprite and sound candidates in PixelLab and picked most of them itself. Every step is logged in [AI_SHOWCASE.md](AI_SHOWCASE.md): what was kept, what was thrown away, and who decided.
 
 ## Stack
 
