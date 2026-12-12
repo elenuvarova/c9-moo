@@ -2,7 +2,7 @@
 
 Under 3 minutes, public on YouTube. Judges may score Moo from the video, the images and the text alone, so the video has to show the whole loop, say who it is for, and show how JetBrains tools were used. Story agreed with Elena on 12 Dec 2026: **one night by the clock**.
 
-**Status:** plan; takes and cut follow the 12 Dec re-check (`docs/recheck-2026-12-12.md`) so that they show the fixed build.
+**Status:** cut v0.1 rendered on 12 Dec 2026 for Elena's review (below). Takes were filmed after the 12 Dec re-check fixes, at commit `d1c8bde`.
 
 ## The story
 
@@ -51,7 +51,30 @@ Game footage is filmed from seeded bot nights through the real arena, so every s
 1. `godot --headless --path . -s res://tools/find_takes.gd -- 200` prints every moment of 200 HeroBot nights with its frame: aboard, lit_aboard, combo, caught, bark, hour, lamp, fake, shadow, look (with how high the highest thing hangs), hm, finished. Add `reckless` for nights with one catch.
 2. `tools/record_take.sh <seed>[:reckless] <first frame> <frames> "$HOME/Movies/Moo video/footage/<name>"` saves 1920×1080 PNGs at 60 fps with the window minimised, `take.wav` (the logged effects), `sounds.csv` and `ufo.csv` (the saucer's position, which drives the camera).
 
-The take list is filled in when the takes are filmed.
+Takes of cut v0.1 (`~/Movies/Moo video/footage/`, commit `d1c8bde`):
+
+| Take | Seed | First frame | Frames | Moments (seconds into the take) |
+|---|---|---|---|---|
+| 00-attract | none (the attract screen, `--grab` only) | 0 | 960 | sticker logo 0.2–1.2, demo with captions from 7 |
+| 01-cold | 18 | 1300 | 600 | lamp 2.27, shadow 3.05, look with a cow at 61 % 3.80, "Hm." 5.43, moo 7.03, DOUBLE MOO 8.53 |
+| 02-start | 45 | 0 | 900 | calf 1.18, cow 3.85, lamp 6.12, look 7.58, "Hm." 9.03 |
+| 03-greed | 13 | 1300 | 780 | lamp 2.60, prize cow under the lamp +10 NERVES x2 2.63, fake lamp 3.12, chickens |
+| 04-grandma | 109 | 2150 | 450 | grandma's shadow 2.20, her look with a cow at 54 % 2.90, "Hm." 3.72 |
+| 05-dog | 6 | 3700 | 450 | bark 3.05, look 3.72, "Hm." 5.13 |
+| 06-catch | 19:reckless@72 | 4200 | 600 | 04:00 at 1.98, look 3.13, CAUGHT - PRIZE COW AT 84% 3.23 |
+| 07-dawn | 45 | 5100 | 1800 | 05:00 and SHIFT OVER 4.98, the report, the name screen, the board |
+
+Booth stills: `--screens-preview --grab` (sample names and scores). Moo's spectrogram and waveform: ffmpeg `showspectrumpic` and `showwavespic` of `assets/audio/sfx/moo.wav`.
+
+## Cut v0.1 (12 Dec 2026)
+
+`~/Movies/Moo video/renders/moo-v0.1.mp4`: 2:34, 3840×2160, 60 fps, −14 LUFS. After Effects project `~/Movies/Moo video/moo-video.aep`, built entirely by the scripts in `~/Movies/Moo video/scripts/` (`mlib.jsx` kit, `build.jsx` master, `build_made.jsx`, `build_end.jsx`; `run.jsx` builds and saves). The beat is 0.62264 s; the music starts on the cold open's moo (5.43 s) and the beat grid counts from there.
+
+Render: quit After Effects, then `aerender -project moo-video.aep -comp "MOO master" -RStemplate "Current Settings" -OMtemplate "H.264 - Match Render Settings - 40 Mbps"`, then a two-pass `loudnorm` to −14 LUFS with `-c:v copy`. The disk cache fills about 1 MB a frame; with little free disk, turn it off for the render (a byte-exact edit of `"Enabled 2"` in the AE prefs file, whose lines end in `\r`; rewriting the file with other line endings makes After Effects reset its preferences).
+
+What v0 → v0.1 fixed after looking at contact sheets: an empty second where a take was shorter than its chapter; the attract screen returning to the title at the end of "the job"; the CAUGHT stamp cut off by a close-up (now 1.5×, whole); the second monitor's sample "23 MOOS" showing under the real score; code and git log running past their window; the kawaii frame hidden behind the background; the end card's letters too far apart.
+
+Still open for Elena: Rider footage (the panels show real code, git log and take-finder output; a recording of the Rider window can replace the first two, on her yes); an optional voice-over in her voice (script below); the reckless bot keeps holding after its catch, so 04:00 shows LET GO for a few seconds.
 
 ## Voice-over (optional, Elena's voice only)
 

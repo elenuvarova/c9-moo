@@ -1,5 +1,7 @@
 # Full re-check, 10 Dec 2026
 
+**Followed by the [re-check of 12 Dec 2026](recheck-2026-12-12.md)**, which says which findings below are fixed and what is still open.
+
 One pass over the whole project before the 13 Dec playtest and the 10 Jan submission. Everything describes **commit `b589bf8`** on `proto/greybox` (Godot 4.7.2, export templates 4.7.2). Nothing in the game was changed; fixes wait until Elena has read this. Raw command output: [recheck-evidence.md](recheck-evidence.md). Elena's hands-on sheet (Russian): [recheck-elena.md](recheck-elena.md).
 
 **Severity.** Blocker: breaks a booth session, loses points, breaks a hackathon rule or someone's rights, leaks a secret; cannot submit like this. Serious: a player, operator or judge will notice; fix before submission. Minor: visible if you look. Note: a decision for Elena. **Test gaps** are listed separately: nobody notices them today, but they decide whether a later fix can break a rule unseen.
