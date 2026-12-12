@@ -174,3 +174,21 @@ func test_the_reckless_bot_is_caught_exactly_once_and_then_plays_safe() -> void:
 		assert_int(run.times_caught).is_equal(1)
 		assert_bool(run.is_over).is_true()
 		assert_int(run.lives).is_equal(Tuning.new().lives - 1)
+
+
+func test_the_reckless_bot_can_wait_for_a_late_hour_before_it_is_caught() -> void:
+	var caught_at := []
+	for seed in range(1, 6):
+		var bot := RecklessBot.new()
+		bot.from_time = 72.0 # 04:00 of a 90 s night
+		var run := Run.new(Tuning.new(), seed)
+		run.caught.connect(func(_who: StringName, _p: int, _k: int) -> void: caught_at.append(run.elapsed))
+		while not run.is_over:
+			var input := bot.decide(run)
+			run.step(1.0 / 60.0, input["move"], input["beam"])
+		# The beam is only on when there is something to lift, so a late look
+		# can pass with it off: at most one catch, never before 72 s.
+		assert_int(run.times_caught).is_less_equal(1)
+	assert_array(caught_at).is_not_empty()
+	for t in caught_at:
+		assert_float(t).is_greater_equal(72.0)

@@ -4,7 +4,7 @@ extends SceneTree
 ## notable moment is printed with the physics frame it happened on.
 ## Record one afterwards with tools/record_take.sh <seed> <first frame> <frames>.
 ##
-## Usage: godot --headless --path . -s res://tools/find_takes.gd -- [seeds=200] [first=1] [reckless]
+## Usage: godot --headless --path . -s res://tools/find_takes.gd -- [seeds=200] [first=1] [reckless[@seconds]]
 ## reckless: RecklessBot, caught once on purpose (record with --take=<seed>:<frame>:reckless).
 ## Output: one line per event, `seed frame event detail`, then a summary per seed.
 
@@ -27,12 +27,17 @@ func _run_all() -> void:
 	var args := OS.get_cmdline_user_args()
 	var count := int(args[0]) if args.size() > 0 else 200
 	var first := int(args[1]) if args.size() > 1 else 1
-	var reckless := "reckless" in args
+	var reckless := false
+	var reckless_from := 0.0
+	for a in args:
+		if a.begins_with("reckless"):
+			reckless = true
+			reckless_from = float(a.get_slice("@", 1)) if "@" in a else 0.0
 	var tuning: Tuning = (load("res://data/tuning.tres") as Tuning).duplicate(true)
 	print("seed\tframe\tevent\tdetail")
 	var summary: Array[String] = []
 	for s in range(first, first + count):
-		summary.append(_play(s, tuning, reckless))
+		summary.append(_play(s, tuning, reckless, reckless_from))
 		if run_aborted:
 			quit(1)
 			return
@@ -42,12 +47,16 @@ func _run_all() -> void:
 	quit()
 
 
-func _play(seed_value: int, tuning: Tuning, reckless: bool) -> String:
+func _play(seed_value: int, tuning: Tuning, reckless: bool, reckless_from := 0.0) -> String:
 	var arena: Arena = load("res://scenes/game/arena.tscn").instantiate()
 	root.add_child(arena)
 	arena.set_physics_process(false)
 	arena.start(tuning.duplicate(true) as Tuning, seed_value)
-	var bot: HeroBot = RecklessBot.new() if reckless else HeroBot.new()
+	var bot: HeroBot = HeroBot.new()
+	if reckless:
+		var r := RecklessBot.new()
+		r.from_time = reckless_from
+		bot = r
 	arena.input_source = func() -> Dictionary: return bot.decide(arena.run)
 	var run := arena.run
 	if run == null:
@@ -99,7 +108,7 @@ func _play(seed_value: int, tuning: Tuning, reckless: bool) -> String:
 					var hanging := 0.0
 					for item in run.liftables:
 						hanging = maxf(hanging, item.progress)
-					log.call("look", "%s hanging=%d%%" % [watcher.who, roundi(hanging * 100.0)])
+					log.call("look", "%s hanging=%d%% x=%d" % [watcher.who, roundi(hanging * 100.0), roundi(run.ufo_pos.x)])
 				Watcher.State.SLEEP:
 					if before == Watcher.State.LAMP:
 						log.call("fake", watcher.who)

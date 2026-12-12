@@ -52,6 +52,8 @@ var grab_dir := ""
 var take_seed := -1
 var take_skip := 0
 var take_reckless := false
+## reckless@<seconds>: the reckless bot is caught no earlier than this.
+var take_reckless_from := 0.0
 var _grab_frame := 0
 var _grab_track: Array[String] = []
 ## This frame's delta, so the --demo bot keeps time on 120 Hz screens too.
@@ -103,7 +105,8 @@ func _ready() -> void:
 			var parts := arg.trim_prefix("--take=").split(":")
 			take_seed = int(parts[0])
 			take_skip = int(parts[1]) if parts.size() > 1 else 0
-			take_reckless = parts.size() > 2 and parts[2] == "reckless"
+			take_reckless = parts.size() > 2 and parts[2].begins_with("reckless")
+			take_reckless_from = float(parts[2].get_slice("@", 1)) if take_reckless and "@" in parts[2] else 0.0
 	if uses_own_files(args, take_seed):
 		# A take or the demo bot must never touch the booth's real scores or run
 		# log. Default settings and an empty table each time, so a take always
@@ -155,7 +158,11 @@ func _ready() -> void:
 ## silence to the first frame worth filming. Same frames as tools/find_takes.gd.
 func _start_take() -> void:
 	flow.start_play()
-	var hero: HeroBot = RecklessBot.new() if take_reckless else HeroBot.new()
+	var hero: HeroBot = HeroBot.new()
+	if take_reckless:
+		var reckless := RecklessBot.new()
+		reckless.from_time = take_reckless_from
+		hero = reckless
 	var take_arena := arena
 	take_arena.input_source = func() -> Dictionary: return hero.decide(take_arena.run)
 	take_arena.sound = null

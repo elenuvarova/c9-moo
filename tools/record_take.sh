@@ -11,13 +11,14 @@
 #
 # Find seeds and frames first with tools/find_takes.gd.
 # Usage: tools/record_take.sh <seed>[:reckless] <first frame> <frames> <out dir> [extra game args]
-# (seed:reckless: RecklessBot plays and gets caught once, for the slipper)
+# (seed:reckless: RecklessBot plays and gets caught once, for the slipper;
+#  seed:reckless@72: not before 72 s into the night, i.e. 04:00 of a 90 s night)
 # Example: tools/record_take.sh 15 3120 600 "$HOME/Movies/Moo video/footage/catch"
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT_BIN:-godot}"
 SEED="${1:?seed}"; FIRST="${2:?first frame}"; BOT=""
-case "$SEED" in *:reckless) BOT=":reckless"; SEED="${SEED%:reckless}" ;; esac; FRAMES="${3:?frames}"; OUT="${4:?out dir}"
+case "$SEED" in *:reckless*) BOT=":${SEED#*:}"; SEED="${SEED%%:*}" ;; esac; FRAMES="${3:?frames}"; OUT="${4:?out dir}"
 shift 4
 rm -rf "$OUT"
 mkdir -p "$OUT"
