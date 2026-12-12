@@ -435,11 +435,9 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		if (st.ready && !st.gone) { swallowed = e.code; dismiss(e); }
 		if (e.code === swallowed) { e.preventDefault(); e.stopImmediatePropagation(); }
 	}, true);
-	addEventListener("keyup", (e) => {
-		if (e.code !== swallowed) return;
-		swallowed = null;
-		e.stopImmediatePropagation();
-	}, true);
+	// The key-up is let through: if the engine did see the press (during the loader's last
+	// moment) it must see the release too, and a release it never saw pressed does nothing.
+	addEventListener("keyup", (e) => { if (e.code === swallowed) swallowed = null; }, true);
 	addEventListener("pointerdown", dismiss);
 
 	function fail(err) {
@@ -598,17 +596,21 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	// The same goes for a real keyboard: the shell notes which game keys are down, and on hiding
 	// sends their key-ups itself rather than trusting the engine to notice the lost focus.
 	const keyboard = new Map();
-	const byCode = new Map(Object.values(KEYS).map(([code, keyCode]) => [code, keyCode]));
+	// Every key the game binds (scripts/app/controls.gd), not only the pad's: Z or Enter held
+	// as the tab hides would otherwise keep the beam lit.
+	const byCode = new Map([...Object.values(KEYS),
+		["KeyA", 65], ["KeyD", 68], ["KeyW", 87], ["KeyS", 83], ["KeyZ", 90], ["Enter", 13], ["NumpadEnter", 13]]);
 	addEventListener("keydown", (e) => { if (e.isTrusted && byCode.has(e.code)) keyboard.set(e.code, byCode.get(e.code)); }, true);
 	addEventListener("keyup", (e) => { if (e.isTrusted) keyboard.delete(e.code); }, true);
 	const releaseKeyboard = () => {
 		for (const [code, keyCode] of keyboard) {
-			const init = { code, key: code === "Space" ? " " : code, keyCode, which: keyCode, bubbles: true, cancelable: true };
+			const key = code === "Space" ? " " : code.endsWith("Enter") ? "Enter" : code.startsWith("Key") ? code.slice(3).toLowerCase() : code;
+			const init = { code, key, keyCode, which: keyCode, bubbles: true, cancelable: true };
 			canvas.dispatchEvent(new KeyboardEvent("keyup", init));
 		}
 		keyboard.clear();
 	};
-	const releaseAll = () => { releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
+	const releaseAll = () => { swallowed = null; releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
 	addEventListener("blur", releaseAll);
 	addEventListener("pagehide", releaseAll);
 	document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
