@@ -2,7 +2,7 @@
 
 Under 3 minutes, public on YouTube. Judges may score Moo from the video, the images and the text alone, so the video has to show the whole loop, say who it is for, and show how JetBrains tools were used. Story agreed with Elena on 12 Dec 2026: **one night by the clock**.
 
-**Status:** cut v0.2 (12 Dec 2026, evening) after Elena's notes on v0.1: no full stop before the caret, the real Rider window, more mysterious music, and the new alien pilots. Takes re-filmed at commit `e4c3508`.
+**Status:** cut v0.3 (12 Dec 2026, evening): v0.2 after Elena's notes on v0.1 (no full stop before the caret, the real Rider window, more mysterious music, the new alien pilots), then the calf's tail fixed and every take re-filmed at commit `c678d19`. `~/Movies/Moo video/renders/moo-v0.3.mp4`, 2:34, 4K60, −14 LUFS.
 
 ## The story
 
