@@ -64,7 +64,8 @@ var _frame_dt := 1.0 / 60.0
 
 
 ## Command-line flags that may reach an exported build: the booth's own. The
-## developer ones (--demo, --take, --grab, --art-probe, --screens-preview)
+## developer ones (--demo, --take, --grab, --pilot, --cycle-pilots, --art-probe,
+## --screens-preview)
 ## work only when the game runs from the project.
 const BUILD_FLAGS := ["--board-window", "--no-music"]
 
@@ -134,6 +135,20 @@ func _ready() -> void:
 	flow.name_confirmed.connect(_on_name_confirmed)
 	if "--demo" in args:
 		use_bot()
+	# Video takes: --pilot=<id> picks who flies; --cycle-pilots pushes right
+	# every 1.25 s on the title, to film the pick.
+	for arg in args:
+		if arg.begins_with("--pilot="):
+			flow.pilot = Pilots.or_default(arg.trim_prefix("--pilot="))
+	if "--cycle-pilots" in args:
+		var read := input_source
+		var frames := [0]
+		input_source = func() -> Dictionary:
+			var input: Dictionary = (read.call() as Dictionary).duplicate()
+			frames[0] += 1
+			if flow.screen == BoothFlow.Screen.ATTRACT and frames[0] % 75 == 0:
+				input["move"] = Vector2.RIGHT
+			return input
 	board = Booth.new()
 	board.flow = flow
 	board.scores = scores

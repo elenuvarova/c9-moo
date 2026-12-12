@@ -9,7 +9,7 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 | Commits | 78 at `512671e` | `git rev-list --count HEAD` |
 | Built from 8 to 12 December 2026 | empty project `af79f30` on 8 Dec; commits per day 1 / 13 / 42 / 5 / 17 at `512671e` | `git log --format=%ad --date=short \| sort \| uniq -c` |
 | Lines of GDScript in `scripts/` | 4,862 | `cat scripts/*/*.gd \| wc -l` |
-| Sprites and sounds | 26 sprite files, 14 effects, 1 music theme (41) | `ls assets/sprites/*.png`, `assets/audio/sfx/*.wav`, `assets/audio/music/` |
+| Sprites and sounds | 36 sprite files, 14 effects, 1 music theme (51) | `ls assets/sprites/*.png`, `assets/audio/sfx/*.wav`, `assets/audio/music/` |
 | Every sprite and sound is PixelLab output or a PixelLab edit; logo built in Figma; icon composed by a script | | `assets/ASSETS.md`, `git log` per file (each sprite has one add commit) |
 | Soak: 3000 booth cycles on the fixed build | `RESULT clean after 3000 runs`, nodes 21, objects 1823–1826, orphans 0, 469 s | `tools/soak.sh 3000`, 12 Dec 03:07, code as at `512671e` |
 | Soak: 3000 booth cycles in a row, nothing leaks | `RESULT clean after 3000 runs`, objects 1819–1826, nodes 21, orphans 0 | `tools/soak.sh 3000` on a fresh clone of `1063810`, 12 Dec |
