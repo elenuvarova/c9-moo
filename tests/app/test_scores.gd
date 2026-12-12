@@ -13,6 +13,8 @@ func before_test() -> void:
 func after_test() -> void:
 	_remove(PATH)
 	_remove(TEMP_PATH)
+	for f in _set_aside():
+		_remove("user://" + f)
 
 
 func _remove(path: String) -> void:
@@ -34,6 +36,36 @@ func test_submit_persists_and_a_new_instance_loads_the_table() -> void:
 	if rows.is_empty():
 		return
 	assert_dict(rows[0]).is_equal({"name": "ABA", "score": 75, "time": rows[0]["time"]})
+
+
+func test_a_damaged_file_is_set_aside_before_the_next_name_overwrites_it() -> void:
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string('{"version":1,"entries":[{"name":"ELE"')
+	file.close()
+	var scores := Scores.new()
+	scores.path = PATH
+	scores.load_table()
+	assert_int(scores.table.top(10).size()).is_equal(0)
+	scores.submit("NEW", 3)
+	var aside := _set_aside()
+	assert_int(aside.size()).is_equal(1)
+	assert_str(FileAccess.get_file_as_string("user://" + aside[0])).is_equal('{"version":1,"entries":[{"name":"ELE"')
+
+
+func test_an_empty_file_is_not_set_aside() -> void:
+	FileAccess.open(PATH, FileAccess.WRITE).close()
+	var scores := Scores.new()
+	scores.path = PATH
+	scores.load_table()
+	assert_int(_set_aside().size()).is_equal(0)
+
+
+func _set_aside() -> PackedStringArray:
+	var out := PackedStringArray()
+	for f in DirAccess.get_files_at("user://"):
+		if f.begins_with(PATH.get_file() + ".damaged-"):
+			out.append(f)
+	return out
 
 
 func test_unwritable_path_keeps_the_table_in_memory() -> void:

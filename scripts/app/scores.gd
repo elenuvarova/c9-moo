@@ -22,6 +22,16 @@ func load_table() -> void:
 	var text := file.get_as_text()
 	file.close()
 	table = ScoreTable.from_json(text)
+	if not text.strip_edges().is_empty() and not JSON.parse_string(text) is Dictionary:
+		_set_aside()
+
+
+## A damaged file would be overwritten by the next name: move it aside first,
+## so an operator can still recover the scores in it.
+func _set_aside() -> void:
+	var aside := "%s.damaged-%d" % [path, int(Time.get_unix_time_from_system())]
+	var error := DirAccess.rename_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(aside))
+	push_warning("score table damaged, moved aside to %s (error %d)" % [aside, error])
 
 
 func submit(name: String, score: int) -> int:
