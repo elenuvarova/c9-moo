@@ -2,7 +2,7 @@
 
 A UFO hangs over a farm at night. Hold the button and the beam pulls a cow up. Let go before the farmer looks out of the window: the UFO goes dark and pretends to be the moon, and the cow hangs in mid-air, still chewing. One screen, arrows plus one button, about a minute and a half per run.
 
-All numbers below are starting values. They live in `data/tuning.tres` (defaults in `scripts/core/tuning.gd`) and change without touching code.
+All numbers below are the defaults in `scripts/core/tuning.gd`. `data/tuning.tres`, which the game loads, can override any of them without touching code; today it overrides none.
 
 ## Screen
 
@@ -39,17 +39,17 @@ He checks the yard on a schedule, with a warning in three stages:
 | Stage | What you see | How long | Meaning |
 |---|---|---|---|
 | 1. Lamp | The window lights up yellow | 0.5–0.9 s | "He might look." From 01:00 some lamps are fakes: the light goes out, he went to the fridge |
-| 2. Shadow | A silhouette in the window, shutters rattle, "!" over the house | 0.8 s, down to 0.6 s late in the night, never less | "He is about to look." This sign never lies |
-| 3. Look | Shutters open, the farmer in pyjamas and a nightcap leans out | 1.2–1.8 s | The beam must be off |
+| 2. Shadow | The shutters swing open, a nightcap silhouette grows towards the glass, a blinking "!" over the window | 0.8 s, down to 0.6 s late in the night, never less | "He is about to look." This sign never lies |
+| 3. Look | The farmer in pyjamas and a nightcap leans out | 1.2–1.8 s | The beam must be off |
 
-- **Beam off during the look:** the farmer squints at two moons, says "Hm." and shuts the shutters. The cow hangs in the air chewing; he does not notice it. The UFO can still move, at half speed (45 px/s), and the farmer's eyes follow the "moon".
-- **Beam on during the look:** a freeze frame "CAUGHT · COW AT 89 %", he throws a slipper. One life lost, the UFO tumbles for a second, then 1.5 s of safety. The cargo starts to sink.
+- **Beam off during the look:** the farmer squints at two moons, says "Hm." and bangs the shutters shut. The cow hangs in the air chewing; he does not notice it. The UFO can still move, at half speed (45 px/s).
+- **Beam on during the look:** a stamp thumps down, "CAUGHT - COW AT 89%" (it names the highest thing in the beam: CALF, PRIZE COW, CHICKEN, LONG JOHNS…, or EMPTY BEAM), and he throws a slipper. One life lost, the UFO tumbles for a second, then 1.5 s of safety. The cargo starts to sink.
 - **Margin for the player:** the first 0.1 s of a look never catches (booth TVs lag).
 
 ## Greed
 
-- **Lit window, double points.** A cow that arrives while any window is at lamp or shadow (stage 1 or 2) and nobody is looking yet scores double: "NERVES ×2". This is the main choice in the game: drop the cow at 80 % or push on.
-- **Two at once.** One hold is the time from the beam turning on to it turning off. If two or more cows reach the saucer in one hold, letting go adds a bonus equal to their number: "DOUBLE MOO". Junk does not count, doubling does not apply to the bonus, a hold ended by a catch gives no bonus, and a hold still on when the rooster crows is paid.
+- **Lit window, double points.** A cow that arrives while any window is at lamp or shadow (stage 1 or 2) and nobody is looking yet scores double: "NERVES x2". This is the main choice in the game: drop the cow at 80 % or push on.
+- **Two at once.** One hold is the time from the beam turning on to it turning off. If two or more cows reach the saucer in one hold, letting go adds a bonus equal to their number: "DOUBLE MOO" for two, "3x MOO" and so on for more. Junk does not count, doubling does not apply to the bonus, a hold ended by a catch gives no bonus, and a hold still on when the rooster crows is paid.
 
 ## What the beam pulls
 
@@ -72,12 +72,12 @@ A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of nig
 | Hour | What is added | Gap between checks, s |
 |---|---|---|
 | 00:00 | Only the farmer, calves and cows. The first check comes no earlier than 6 s in | 5–7 |
-| 01:00 | Fake lamps (about one in four goes out), the prize cow, chickens | 4.5–6.5 |
-| 02:00 | Grandma in the attic window: sometimes looks out 0.8–1.4 s after the farmer. She has her own shadow, with the same 0.6 s minimum | 4–6 |
+| 01:00 | Fake lamps (one in four goes out; three in ten from 03:00), the prize cow, chickens | 4.5–6.5 |
+| 02:00 | Grandma in the attic window: sometimes her shadow starts 0.8–1.4 s after the farmer's look, then she looks out for 0.8–1.2 s. Her shadow has the same 0.6 s minimum | 4–6 |
 | 03:00 | The dog comes home and lies down by the kennel. The beam within 28 px of the kennel for over 0.6 s and the dog barks: the farmer jumps straight to stage 2. Only a dog lying on the ground barks, at most once every 4 s. He can be stolen in two goes: lift, sit out the look, finish | 3.5–5 |
 | 04:00 | The farmer cannot sleep: checks come faster | 3–4.5 |
 
-**End of a run:** the rooster crows at 05:00 ("ROOSTER! SHIFT OVER") or the three lives are gone ("BUSTED"). 20 s with no change of direction and the button not held also ends the run, without a report or a name entry. A held button counts as a player, so someone still holding after a catch keeps the night. The 90 s cap can be changed in the operator menu (60–150 s); the night clock stretches with it.
+**End of a run:** the rooster crows at 05:00 (stamp "SHIFT OVER", "the rooster crowed") or the three lives are gone ("BUSTED", "caught 3 times"). 20 s with no change of direction and the button not held also ends the run, without a report or a name entry. A held button counts as a player, so someone still holding after a catch, or still holding the press that started the night, keeps the night and sees "LET GO". The 90 s cap can be changed in the operator menu (60–150 s); the night clock stretches with it.
 
 ## Mission report
 
@@ -96,17 +96,17 @@ After the run: a "MISSION REPORT" sheet with the haul as pictures and counts, th
 | 9 | Caught twice or more | The slipper has been filed as evidence. |
 | 10 | Anything else | Acceptable. The cows seem unbothered. |
 
-Then, as in Quack: rank → three-letter name (top 10 only) → top 10 → attract screen.
+Then, as in Quack: three-letter name (top 10 only; a rude one is saved as MOO) → today's top 10 → attract screen.
 
 ## Humour
 
-Deadpan faces everywhere. The cow chews on its way into the sky and keeps chewing while it hangs in the dark in front of the farmer. A UFO with a moon face next to the real moon. The farmer in a nightcap says "Hm." and goes back to bed. A slipper as a weapon. A dog barking while it is already rising into the saucer. Base's remarks. A real "moo" recorded on a phone.
+Deadpan faces everywhere. The cow chews on its way into the sky and keeps chewing while it hangs in the dark in front of the farmer. A UFO with a moon face next to the real moon. The farmer in a nightcap says "Hm." and goes back to bed. A slipper as a weapon. A dog barking while it is already rising into the saucer. Base's remarks. A real "moo" recorded on a phone (planned; the game has a generated one for now).
 
 ## Fairness and accessibility
 
 - From the start of the shadow to the look: never less than 0.6 s, plus 0.1 s of grace. A test checks this on hundreds of random nights.
 - Letting go is safe on the same frame, even if an animation is still playing.
-- Every sound has a visual twin: the lamp, the "!", rattling shutters, the word "WOOF".
+- Every sound has a visual twin: the lamp, the "!", the shutters, the word "WOOF".
 - No more than three flashes per second: after the beam goes off it cannot come back on for 0.35 s.
 - Hints never rely on colour alone: silhouette, sign, movement.
 - Operator option: toggle-hold ("press to hold, press again to let go") for players who cannot hold a button.

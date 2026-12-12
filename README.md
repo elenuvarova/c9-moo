@@ -14,13 +14,15 @@ A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Categ
 
 Left and right arrows (or A/D, or a gamepad) to fly. One button (Space, Enter or Z): hold to beam, let go to hide.
 
-On a phone or tablet: left thumb flies, right thumb beams (sideways gives a bigger farm). On an iPhone, Share → Add to Home Screen opens it full screen.
+On a phone or tablet: left thumb flies, right thumb beams (sideways gives a bigger farm). On an iPhone, Share → Add to Home Screen should open it full screen (set up and checked in Safari's engine on a computer; not yet tried on a real iPhone).
+
+Keys are bound by position: on an AZERTY keyboard the keys in the places of A, D and Z do what A, D and Z do here. Arrows, Space and Enter are the same everywhere.
 
 ## Accessibility
 
 - One button and a direction; an operator option turns holding into press-once, press-again.
-- Every warning is a shape and a sound as well as a colour: the lamp, the shadow in the window, a blinking `!`, rattling shutters, a `WOOF` bubble. Checked with simulated red-green colour blindness (`docs/probes/colour-check-*.png`).
-- At most one flash a second (the limit is three), measured on recorded play with `tools/check_flashes.py`.
+- Every warning is a shape and a sound as well as a colour: the lamp, the shadow in the window, a blinking `!`, shutters thrown open, a `WOOF` bubble. Checked with simulated red-green colour blindness (`docs/probes/colour-check-*.png`).
+- Never more than three flashes a second: after the beam goes off it cannot light again for 0.35 s, and a test holds it to that. Recorded play measured 0.5 to 1.5 flashes a second with `tools/check_flashes.py`.
 - From the first shadow to the look there is always at least 0.6 s; a test checks it on hundreds of random nights.
 
 ## How it was made
@@ -70,10 +72,11 @@ tools/record_take.sh 7:reckless 307 300 ~/Movies/take                   # 1920×
 ```
 tools/export.sh          # web, macOS and Windows into build/
 tools/export.sh web      # one target
-tools/publish_web.sh     # export the web build and put it live at https://moo.ontwrpn.com
 ```
 
-Needs the Godot 4.7.2 export templates.
+Needs the Godot 4.7.2 export templates. The operator menu shows which commit a build was made from. The macOS build is signed ad hoc, not notarised: see [docs/booth-guide.md](docs/booth-guide.md) for opening it. The Windows build exports without errors but has not yet been played on a Windows machine.
+
+`tools/publish_web.sh` is the author's own deploy to https://moo.ontwrpn.com; it needs a private site repository and settings that are not in this repository.
 
 ## Licence
 

@@ -2,6 +2,13 @@
 
 One page for whoever runs the booth.
 
+## Before the doors open
+
+- **macOS, first start:** the build is signed ad hoc, not notarised, so a copy that came by download or AirDrop is blocked ("cannot verify the developer"). Right-click `Moo.app` → Open → Open, or System Settings → Privacy & Security → Open Anyway. Once is enough.
+- **Windows:** the build has not yet been played on a Windows machine; try it the day before.
+- Turn off sleep, the screen saver and automatic updates, and switch on Do Not Disturb (macOS Focus, Windows Focus assist), so nothing covers the game during the day.
+- Keys that leave the game: Cmd+Q (macOS) or Alt+F4 (Windows) quit it. A short Esc does nothing; Esc held 2 s opens the operator menu.
+
 ## Start
 
 1. Plug in the keyboard or gamepad, then start Moo (macOS: `Moo.app`; Windows: `Moo.exe`). It opens full screen on the attract screen. To get a window instead, turn off Fullscreen in the operator menu.
@@ -29,6 +36,8 @@ Hold **Esc** for **2 seconds**. The game pauses. Arrows choose and change, the b
 | Fullscreen | On by default. Off gives a window, e.g. to reach the desktop. |
 | Reset scores | Clears the whole leaderboard. Press twice to confirm. |
 
+Under the menu, small print says which build runs (`build <commit> <date>`); quote it when reporting a problem.
+
 ## Where files live
 
 | File | macOS | Windows |
@@ -37,10 +46,11 @@ Hold **Esc** for **2 seconds**. The game pauses. Arrows choose and change, the b
 | Booth settings | same folder, `booth.cfg` | same folder, `booth.cfg` |
 | Night log (CSV) | same folder, `sessions.csv` | same folder, `sessions.csv` |
 
-Deleting `booth.cfg` restores the default settings. A damaged `scores.json` gives an empty leaderboard; the game keeps running.
+Deleting `booth.cfg` restores the default settings. A damaged `scores.json` gives an empty leaderboard and the game keeps running; the damaged file is first moved aside as `scores.json.damaged-<number>` in the same folder, so its scores can be recovered.
 
 ## If something goes wrong
 
 - **No sound:** check Volume and Music in the operator menu, then the computer's volume. In a browser, sound starts only after the first key press or tap.
 - **Wrong monitor:** operator menu → Display.
 - **Game frozen or closed:** start it again. Scores are saved after every name entry.
+- **Stuck on the name screen:** it saves by itself after 15 quiet seconds; a stick that stays pushed does not count as a player, so check it is not jammed.

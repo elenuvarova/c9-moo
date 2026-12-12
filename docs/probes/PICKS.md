@@ -15,7 +15,7 @@ Other probes in this folder were not picked. Next sprites are made from these re
 
 | Row | Look |
 |---|---|
-| A | Soft gradient with one shimmer line (the grey-box beam, in the game now) |
+| A | Soft gradient with one shimmer line (the grey-box beam) |
 | B | Three flat bands (pale edge, body, bright core) with thin lines climbing |
 | C | Faint cone with bright rings rising into the saucer |
 | D | Bright edges, a dithered body and specks drifting up |
@@ -38,7 +38,7 @@ The shutters tie picture to sound: the `shutters` sound already played when the 
 
 `yard.png`, top to bottom (`--art-probe --probe=yard`): the dog asleep, waking with one and three bark pips, barking, trotting in; posts for the washing line in each. The bark meter is three pips over the kennel (a count, not only a colour) and the dog trembles harder as it fills. The dog barks on screen for a second after a bark; before, it played the bark animation all the time, even asleep or walking.
 
-**Needs a sprite (Elena first):** a sleeping dog. The only dog sprite sits with its eyes and mouth open, so the "z"s alone do not make it look asleep.
+**Needed a sprite:** a sleeping dog (in the game since 10 Dec, below). The only dog sprite sits with its eyes and mouth open, so the "z"s alone do not make it look asleep.
 
 ## Stage 3: new sprites (generated 10 Dec 2026) — picked by the agent at Elena's request, in the game
 
@@ -46,9 +46,9 @@ PixelLab, from the sprites already in the game (`farmer.png`, `dog.png`, `cow.pn
 
 | Need | Candidates | Agent's suggestion |
 |---|---|---|
-| Angry farmer (after a catch; now a red tint) | `farmer-angry-slipper.png` (shouting, slipper raised), `farmer-angry-steam.png` (grumpy, fist, steam); side by side with the old one in `farmer-dog-candidates.png` | The slipper one: it sets up the slipper that flies a moment later |
+| Angry farmer (after a catch; was a red tint) | `farmer-angry-slipper.png` (shouting, slipper raised), `farmer-angry-steam.png` (grumpy, fist, steam); side by side with the old one in `farmer-dog-candidates.png` | The slipper one: it sets up the slipper that flies a moment later |
 | Sleeping dog (the only dog sprite sits with eyes open) | `dog-sleep-curled.png`, `dog-sleep-bubble.png` (same sheet) | The bubble one: same build as the standing dog, so the switch to barking does not jump |
-| Grandma in the attic (now a circle) | `grandma-16.png`, 16 candidates numbered left to right, top to bottom | 4, 7 or 9 (candle, glasses, suspicious). Every candidate has a window frame drawn in; the attic window is 7×9 game px, so the frame has to be edited out of the pick |
+| Grandma in the attic (was a circle) | `grandma-16.png`, 16 candidates numbered left to right, top to bottom | 4, 7 or 9 (candle, glasses, suspicious). Every candidate has a window frame drawn in; the attic window is 7×9 game px, so the frame has to be edited out of the pick |
 
 Picked: the farmer raising a slipper (`farmer_angry.png`), the dog asleep with a bubble (`dog_sleep.png`), and grandma 9 with the frame edited out (`grandma-9-frameless.png` → `grandma.png`; at about 15 game px her face is lost, but the raised candle still reads as "looking"). The rough edge where the angry farmer still held his slipper while the thrown one flew is fixed (below).
 
@@ -77,7 +77,7 @@ The agent cannot listen. The sounds were generated in PixelLab from text prompts
 | `hour.wav` | each new hour | a small bell, not a doorbell |
 | `slipper.wav` | after a catch | whoosh, then smack |
 | `lamp.wav` | a window lights up | a click you notice; it is the warning, so it must not hide under the music |
-| `shutters.wav` | grandma's shutters | wooden bang |
+| `shutters.wav` | the shutters of both windows, opening at a shadow and banging shut after "Hm." | wooden bang |
 | `confirm.wav`, `blip.wav`, `reset.wav` | menus, name entry, scores reset | quiet, not shrill |
 | `rooster.wav` | dawn, night over | one full crow |
 | `hm.wav` | a look ends without a catch (grandma's plays higher) | a suspicious murmur, not a word |
@@ -94,7 +94,7 @@ Not done, on purpose: the report as a sheet of paper (dark text on cream reads w
 
 ## Stage 4 checks, done early (10 Dec): flashes and colour
 
-**Flashes.** `tools/check_flashes.py` on 31 s of takes (a whole stretch of night with seven cows, and a catch with the lamp, the shutters, the slipper and the tumble): at most 1 flash a second in any 1/144 of the screen, against the limit of 3 (WCAG 2.3.1, counted on cells far smaller than the rule's area, so stricter than it).
+**Flashes.** `tools/check_flashes.py` on 31 s of takes (a whole stretch of night with seven cows, and a catch with the lamp, the shutters, the slipper and the tumble): at most 1 flash a second in any 1/144 of the screen (three later takes, one with the slipper, measured 0.5 to 1.5), against the limit of 3 (WCAG 2.3.1, counted on cells far smaller than the rule's area, so stricter than it).
 
 **Colour.** Simulated red-green colour blindness (protanopia, deuteranopia) on the house through a look, `colour-check-house.png` (normal, deuteranopia, protanopia per row). The lit window and the shadow read by brightness and shape for everyone. The red `!` over the window did not: on the house, which also goes dark, it nearly vanished. It now has a light rim in its red phase and a dark rim in its yellow phase, `colour-check-sign.png`. It was never the only warning (the lamp and the shadow come with it), but now it is a clear shape too.
 

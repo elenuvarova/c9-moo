@@ -1,6 +1,6 @@
 # Moo playtest (13 Dec 2026)
 
-Goal: find out whether the game is funny and whether people want another night. The build is the full booth loop (attract → night → mission report → name → leaderboard → attract) with the first sprites and the first sounds (generated, not yet heard by Elena; list in `docs/probes/PICKS.md`). Running the booth: [booth-guide.md](booth-guide.md).
+Goal: find out whether the game is funny and whether people want another night. The build is the full booth loop (attract → night → mission report → name → leaderboard → attract) with all the sprites and sounds (the sounds generated, not yet heard by Elena; list in `docs/probes/PICKS.md`). Running the booth: [booth-guide.md](booth-guide.md).
 
 ## Builds
 
@@ -9,7 +9,7 @@ Goal: find out whether the game is funny and whether people want another night. 
 - iPhone: open https://moo.ontwrpn.com in Safari, sideways is better. A tap starts, left thumb flies, right thumb beams. Sound plays even with the silent switch on (iOS 17 and later). For full screen without Safari's bars: Share → Add to Home Screen, then open Moo from the home screen.
 - Or from the source: `godot --path .`
 
-Controls: left and right arrows; Space (or Enter, Z) — hold to beam, let go to hide. On the web, phones get a touch pad (left thumb flies, right thumb beams). Up and down only matter for the letters of a name.
+Controls: left and right arrows; Space (or Enter, Z) — hold to beam, let go to hide. On the web, phones get a touch pad (left thumb flies, right thumb beams). Up and down only matter for the letters of a name and in the operator menu.
 
 The game starts on the attract screen; a press starts a night. Between people, do nothing: after the leaderboard it returns to attract by itself. Before the first person, hold Esc for 2 s and reset the scores, so the board shows only today's players.
 
@@ -42,7 +42,7 @@ Every finished night adds a line to `sessions.csv` (duration, score, hour reache
 godot --headless --path . -s tools/sessions_report.gd
 ```
 
-On macOS the file is `~/Library/Application Support/Godot/app_userdata/Moo/sessions.csv`. If older rows are there, note how many lines it had before the playtest. The soak writes to its own files, but `--demo` writes the bot's nights into this same file and its scores into the real leaderboard: do not run `--demo` on the playtest machine.
+On macOS the file is `~/Library/Application Support/Godot/app_userdata/Moo/sessions.csv`. If older rows are there, note how many lines it had before the playtest. The soak, `--demo` and video takes write to their own files (`take_*`), so they can run on the playtest machine.
 
 ## Decision (Elena)
 
@@ -51,9 +51,9 @@ On macOS the file is `~/Library/Application Support/Godot/app_userdata/Moo/sessi
 - Is it clear in 5 seconds, and do they find "let go" on their own?
 - Median night 60–90 s? (A night is capped at 90 s, so a median near 90 means most people survive to dawn; that is fine if they lose a life or two on the way.)
 
-If not: tune the numbers in `data/tuning.tres` (farmer rhythm, lift times, `sink_rate`). If that does not help, go back to the other two designs (claw-machine cow, flashlight).
+If not: tune the numbers (defaults in `scripts/core/tuning.gd`, overrides in `data/tuning.tres`) (farmer rhythm, lift times, `sink_rate`). If that does not help, go back to the other two designs (claw-machine cow, flashlight).
 
 
 ## Seen in the bot's nights (for the decision)
 
-Over 1000 nights the careful bot beamed up 8–19 chickens a night, because chickens run into a lit beam. If players also end with "Wrong animal. Please re-read the briefing.", look at `chicken_max` and `chicken_turn` in `data/tuning.tres`.
+Over 1000 nights the careful bot beamed up 8–19 chickens a night, because chickens run into a lit beam. If players also end with "Wrong animal. Please re-read the briefing.", look at `chicken_max` and `chicken_turn` (set them in `data/tuning.tres`).
