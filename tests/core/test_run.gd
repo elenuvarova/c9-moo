@@ -542,6 +542,7 @@ func test_a_bark_while_grandma_is_lit_still_gives_the_farmer_a_full_shadow() -> 
 func test_a_cow_arriving_in_the_first_tenth_of_a_look_scores_single() -> void:
 	var run := _night()
 	_until_farmer(run, S.LOOK)
+	run.grandma._enter(S.SHADOW, 5.0) # a warning up elsewhere must not make it double
 	var cow := _put(run, K.COW, run.ufo_pos.x, 0.999)
 	var got := []
 	run.beamed_up.connect(func(item: Liftable, points: int, lit: bool) -> void: got.append([points, lit]))
