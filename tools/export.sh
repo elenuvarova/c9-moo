@@ -23,6 +23,9 @@ place_notices() { # output path
 	esac
 }
 
+# Which commit a booth runs: the operator menu shows build.txt (not in git; inside every .pck).
+echo "$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . ':!build.txt' || echo -dirty) $(date +%Y-%m-%d)" > build.txt
+
 # NOTICES.txt is generated from the engine that exports, so it names that exact Godot version.
 "$GODOT" --headless --path . -s tools/make_notices.gd
 

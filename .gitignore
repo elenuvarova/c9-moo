@@ -27,3 +27,5 @@ tools/publish.env
 
 # Screenshots waiting for review before they go into docs/
 /evidence/
+# Written by tools/export.sh: the commit inside each build
+/build.txt

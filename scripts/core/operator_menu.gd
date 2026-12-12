@@ -108,3 +108,15 @@ func rows() -> Array:
 		["Reset scores", "press again to confirm" if reset_armed else "all scores"],
 		["Close", ""],
 	]
+
+
+## Which commit this booth runs: tools/export.sh writes res://build.txt
+## ("<commit> <date>") into every export; the editor and tests have none.
+static func build_label(text: String) -> String:
+	var line := text.strip_edges()
+	return "build " + line if line != "" else "not an exported build"
+
+
+static func read_build_label() -> String:
+	var path := "res://build.txt"
+	return build_label(FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else "")

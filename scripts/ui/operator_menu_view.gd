@@ -3,6 +3,8 @@ extends Node2D
 ## Draws the operator menu over whatever is on screen.
 
 var menu: OperatorMenu
+## Which commit runs, read once when the menu opens.
+var build := OperatorMenu.read_build_label()
 
 
 func _draw() -> void:
@@ -29,3 +31,4 @@ func _draw() -> void:
 			var shown := "< %s >" % value if active and i < OperatorMenu.Item.RESET else value
 			draw_string(Style.BODY, Vector2(130, y), shown, HORIZONTAL_ALIGNMENT_RIGHT, 140, Style.SIZE if value.length() < 18 else Style.SIZE_SMALL, Style.DANGER if danger else Style.GOLD)
 	ScreenKit.text(self, "arrows: choose and change    button: select    esc: close", Vector2(0, 160), Style.SIZE_SMALL, Style.MUTED, ScreenKit.W)
+	ScreenKit.text(self, build, Vector2(0, 176), Style.SIZE_SMALL, Style.MUTED, ScreenKit.W)
