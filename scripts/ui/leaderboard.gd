@@ -30,13 +30,21 @@ func _draw() -> void:
 	paint(self, table, today_start, last_rank, footer, live_score)
 
 
+## The board shows today's top ten.
+const ROWS := 10
+
+
+static func shown_rows(table: ScoreTable, today_start: int) -> Array[Dictionary]:
+	return table.top(ROWS, today_start)
+
+
 static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank := 0, footer := Footer.NONE, live_score := -1, backdrop := 1.0) -> void:
 	ScreenKit.backdrop(ci, backdrop)
 	var box := Rect2(40, 6, 240, 168)
 	ScreenKit.panel(ci, box, "TODAY'S TOP SAUCERS")
 	if table == null:
 		return
-	var rows := table.top(10, today_start)
+	var rows := shown_rows(table, today_start)
 	if rows.is_empty():
 		ScreenKit.text(ci, "no scores yet. be the first", Vector2(0, 80), Style.SIZE, Style.MUTED, ScreenKit.W)
 	for i in rows.size():

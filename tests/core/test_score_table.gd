@@ -99,3 +99,13 @@ func test_place_counts_only_scores_since_the_given_time() -> void:
 	table.submit("ONE", 50, 1000, 1000)
 	assert_int(table.submit("TWO", 40, 1001, 1000)).is_equal(2)
 	assert_int(table.submit("TOP", 60, 1002, 1000)).is_equal(1)
+
+
+func test_trimming_to_one_hundred_never_drops_the_all_time_best() -> void:
+	var table := ScoreTable.new()
+	table.submit("ELE", 1000, 1)
+	for i in 120:
+		table.submit("BOB", 10 + i % 50, 1000 + i, 1000)
+	assert_int(table.top(200).size()).is_equal(100)
+	assert_str(table.top(1)[0]["name"]).is_equal("ELE")
+	assert_int(table.top(1)[0]["score"]).is_equal(1000)

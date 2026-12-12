@@ -53,6 +53,7 @@ func test_two_chickens_are_not_enough_for_the_chicken_remark() -> void:
 func test_the_stamp_says_how_the_night_ended() -> void:
 	assert_array(Array(MissionReport.stamp(&"dawn", 0))).is_equal(["SHIFT OVER", "the rooster crowed"])
 	assert_array(Array(MissionReport.stamp(&"no_lives", 3))).is_equal(["BUSTED", "caught 3 times"])
+	assert_array(Array(MissionReport.stamp(&"no_lives", 5))).is_equal(["BUSTED", "caught 5 times"])
 	assert_array(Array(MissionReport.stamp(&"idle", 1))).is_empty()
 
 

@@ -519,3 +519,44 @@ func test_the_first_calf_waits_under_the_ufo() -> void:
 	var run := Run.new(Tuning.new(), 3)
 	var calves := run.liftables.filter(func(i: Liftable) -> bool: return i.kind == K.CALF and i.x == run.ufo_pos.x)
 	assert_int(calves.size()).is_equal(1)
+
+
+func test_a_bark_while_grandma_is_lit_still_gives_the_farmer_a_full_shadow() -> void:
+	var run := _run()
+	_with_dog(run)
+	run.grandma._enter(S.SHADOW, 5.0)
+	run.ufo_pos.x = 190.0 + 20.0
+	var barks := [0]
+	run.barked.connect(func() -> void: barks[0] += 1)
+	_steps(run, 0.65, true)
+	assert_int(barks[0]).is_equal(1)
+	assert_int(run.farmer.state).is_equal(S.SHADOW)
+	var shadow := 0.0
+	while run.farmer.state == S.SHADOW:
+		run.step(DT, Vector2.ZERO, false)
+		shadow += DT
+	assert_int(run.farmer.state).is_equal(S.LOOK)
+	assert_float(shadow).is_greater_equal(run.tuning.min_warning - 2.0 * DT)
+
+
+func test_a_cow_arriving_in_the_first_tenth_of_a_look_scores_single() -> void:
+	var run := _night()
+	_until_farmer(run, S.LOOK)
+	var cow := _put(run, K.COW, run.ufo_pos.x, 0.999)
+	var got := []
+	run.beamed_up.connect(func(item: Liftable, points: int, lit: bool) -> void: got.append([points, lit]))
+	run.step(DT, Vector2.ZERO, true)
+	assert_array(got).is_equal([[cow.value, false]])
+
+
+func test_the_beam_cannot_light_while_the_saucer_tumbles() -> void:
+	var run := _night()
+	_until_farmer(run, S.LOOK)
+	_steps(run, 0.15, false)
+	_put(run, K.COW, run.ufo_pos.x, 0.5)
+	run.step(DT, Vector2.ZERO, true)
+	assert_int(run.times_caught).is_equal(1)
+	run.step(DT, Vector2.ZERO, false)
+	while run.stun_left > DT:
+		run.step(DT, Vector2.ZERO, true)
+		assert_bool(run.beam.on).is_false()

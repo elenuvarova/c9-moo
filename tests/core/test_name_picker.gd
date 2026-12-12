@@ -61,3 +61,19 @@ func test_a_rude_name_is_saved_as_moo() -> void:
 		assert_str(NamePicker.clean(rude)).is_equal("MOO")
 	for fine in ["AAA", "BOB", "COW", "ZZZ"]:
 		assert_str(NamePicker.clean(fine)).is_equal(fine)
+
+
+func test_every_blocked_name_is_saved_as_moo_and_ordinary_ones_are_kept() -> void:
+	for word in NamePicker.BLOCKED:
+		assert_str(NamePicker.clean(word)).is_equal("MOO")
+	for word in ["MOO", "COW", "ELE", "UFO"]:
+		assert_str(NamePicker.clean(word)).is_equal(word)
+
+
+func test_left_and_right_wrap_around_the_three_letters() -> void:
+	var p := NamePicker.new()
+	p.tick(0.1, Vector2.LEFT, false)
+	assert_int(p.slot).is_equal(2)
+	p.tick(0.1, Vector2.ZERO, false)
+	p.tick(0.1, Vector2.RIGHT, false)
+	assert_int(p.slot).is_equal(0)

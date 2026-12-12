@@ -266,9 +266,12 @@ func test_operator_menu_pauses_the_game_and_saves_changes() -> void:
 func test_the_operator_menu_hushes_the_beam_hum_and_the_music() -> void:
 	var m := _main()
 	var sound: Sound = m.get("_sound")
-	m.open_operator_menu()
 	sound.hum(true)
+	assert_bool((sound.get("_hum") as AudioStreamPlayer).playing).is_true()
+	m.open_operator_menu()
 	assert_bool(sound.hushed).is_true()
+	assert_bool((sound.get("_hum") as AudioStreamPlayer).playing).is_false()
+	sound.hum(true)
 	assert_bool((sound.get("_hum") as AudioStreamPlayer).playing).is_false()
 	m.close_operator_menu()
 	assert_bool(sound.hushed).is_false()
@@ -299,14 +302,18 @@ func test_run_cap_from_the_operator_menu_reaches_the_next_night() -> void:
 		var hours := []
 		run.hour_started.connect(func(h: int) -> void: hours.append(h))
 		var wiggle := 1.0
-		while run.elapsed < cap - 0.1:
+		var guard := 0
+		while run.elapsed < cap - 0.1 and not run.is_over and guard < int(200.0 / DT):
 			wiggle = -wiggle # keeps the night from ending as idle
 			run.step(DT, Vector2(wiggle, 0.0), false)
+			guard += 1
 		assert_bool(run.is_over).is_false()
 		assert_int(run.hour()).is_equal(4)
 		assert_array(hours).is_equal([1, 2, 3, 4])
-		while not run.is_over:
+		guard = 0
+		while not run.is_over and guard < int(200.0 / DT):
 			run.step(DT, Vector2.ZERO, false)
+			guard += 1
 		assert_str(Hud.clock_text(run.elapsed, run.tuning.run_time_cap)).is_equal("05:00")
 
 
@@ -402,3 +409,18 @@ func test_the_demo_bot_and_takes_keep_away_from_the_real_scores() -> void:
 	assert_bool(Main.uses_own_files(PackedStringArray(["--demo"]), -1)).is_true()
 	assert_bool(Main.uses_own_files(PackedStringArray([]), 3)).is_true()
 	assert_bool(Main.uses_own_files(PackedStringArray(["--board-window"]), -1)).is_false()
+
+
+func test_the_menu_pauses_the_music_and_the_off_switch_keeps_it_off() -> void:
+	var m := _main()
+	var sound: Sound = m.get("_sound")
+	var music := sound.get("_music") as AudioStreamPlayer
+	sound.music(true)
+	assert_bool(music.playing).is_true()
+	sound.hushed = true
+	assert_bool(music.stream_paused).is_true()
+	sound.hushed = false
+	assert_bool(music.stream_paused).is_false()
+	sound.music_enabled = false
+	sound.music(true)
+	assert_bool(music.playing).is_false()

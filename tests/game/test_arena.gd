@@ -148,3 +148,14 @@ func test_letting_go_after_a_catch_never_asks() -> void:
 	for i in 120:
 		arena._physics_process(DT)
 	assert_array(arena.popup_texts()).not_contains(["LET GO"])
+
+
+func test_the_hum_stops_when_the_night_ends_with_the_button_held() -> void:
+	var arena := _arena(Vector2.ZERO, true)
+	var sound: Sound = auto_free(Sound.new())
+	arena.sound = sound
+	arena._physics_process(DT)
+	assert_bool(sound.humming).is_true()
+	arena.run.is_over = true
+	arena._physics_process(DT)
+	assert_bool(sound.humming).is_false()

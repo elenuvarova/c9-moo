@@ -155,3 +155,21 @@ func test_animals_on_the_pasture_stay_on_it() -> void:
 			if item.kind in [K.CALF, K.COW, K.CHICKEN] and item.x <= 312.0:
 				assert_float(item.x).is_between(64.0, 312.0)
 		t += 0.5
+
+
+func test_a_cow_taken_from_the_herd_is_replaced() -> void:
+	var tuning := Tuning.new()
+	var pasture := Pasture.new(tuning, 3)
+	var items: Array[Liftable] = []
+	for i in tuning.herd_target - 1:
+		items.append(Liftable.make(Liftable.Kind.COW, 100.0 + i * 30.0, tuning))
+	var arrived: Array[Liftable] = []
+	var t := 0.0
+	while t < tuning.arrival_every + 0.1:
+		arrived.append_array(pasture.tick(1.0 / 60.0, 0, items))
+		t += 1.0 / 60.0
+	var herd := 0
+	for a in arrived:
+		if a.kind == Liftable.Kind.COW or a.kind == Liftable.Kind.CALF:
+			herd += 1
+	assert_int(herd).is_equal(1)

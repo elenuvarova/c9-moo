@@ -22,3 +22,13 @@ func test_leader_dots_stop_short_of_the_score() -> void:
 
 func test_live_score_speaks_of_moos() -> void:
 	assert_str(Leaderboard.live_text(14)).is_equal("now playing: 14 MOOS")
+
+
+func test_the_board_shows_today_s_top_ten_only() -> void:
+	var table := ScoreTable.new()
+	for i in 12:
+		table.submit("ABC", 10 + i, 5000 + i)
+	var rows := Leaderboard.shown_rows(table, 5000)
+	assert_int(rows.size()).is_equal(10)
+	assert_int(rows[0]["score"]).is_equal(21)
+	assert_int(Leaderboard.shown_rows(table, 6000).size()).is_equal(0)
