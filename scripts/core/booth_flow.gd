@@ -26,6 +26,7 @@ var _tuning: Tuning
 var _table: ScoreTable
 var _today_start := 0
 var _idle_time := 0.0
+var _name_last_move := Vector2.ZERO
 var _was_pressed := true
 ## Seconds the button has been let go on this screen, and whether the screen
 ## takes it yet (press_rest, plus result_lock on the result).
@@ -62,10 +63,13 @@ func tick(dt: float, input: Dictionary) -> void:
 			if screen_time + _EPS >= _tuning.result_time or press:
 				_finish_result()
 		Screen.NAME:
-			if move.length_squared() > 0.0 or press:
+			# A change of input is a player; a stick stuck in one direction
+			# (or a child leaning on it) is not, so it cannot hold the booth here.
+			if move != _name_last_move or press:
 				_idle_time = 0.0
 			else:
 				_idle_time += delta
+			_name_last_move = move
 			if picker.tick(delta, move, press):
 				_finish_name()
 			elif _idle_time + _EPS >= _tuning.screen_idle_limit:
@@ -153,6 +157,7 @@ func _show(next: Screen) -> void:
 	screen = next
 	screen_time = 0.0
 	_idle_time = 0.0
+	_name_last_move = Vector2.ZERO
 	_rest = 0.0
 	_armed = false
 	if next == Screen.NAME:

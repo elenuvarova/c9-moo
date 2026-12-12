@@ -100,6 +100,20 @@ func test_name_timeout_saves_the_letters_on_screen() -> void:
 	assert_array(confirmed).is_equal([["AAA", 50]])
 
 
+func test_a_stick_held_in_one_direction_does_not_keep_the_name_screen_forever() -> void:
+	var flow := _flow()
+	_start(flow)
+	flow.run_finished(50, &"no_lives", 100)
+	flow.tick(6.1, _flow_input())
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+	for dir in [Vector2.RIGHT, Vector2.UP]:
+		for i in int(16.0 / DT):
+			flow.tick(DT, _flow_input(false, dir))
+			if flow.screen != BoothFlow.Screen.NAME:
+				break
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.BOARD)
+
+
 func test_name_screen_counts_down_to_the_automatic_save() -> void:
 	var flow := _flow()
 	assert_int(flow.name_seconds_left()).is_equal(0)
