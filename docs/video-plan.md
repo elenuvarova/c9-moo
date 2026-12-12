@@ -2,7 +2,7 @@
 
 Under 3 minutes, public on YouTube. Judges may score Moo from the video, the images and the text alone, so the video has to show the whole loop, say who it is for, and show how JetBrains tools were used. Story agreed with Elena on 12 Dec 2026: **one night by the clock**.
 
-**Status:** cut v0.1 rendered on 12 Dec 2026 for Elena's review (below). Takes were filmed after the 12 Dec re-check fixes, at commit `d1c8bde`.
+**Status:** cut v0.2 (12 Dec 2026, evening) after Elena's notes on v0.1: no full stop before the caret, the real Rider window, more mysterious music, and the new alien pilots. Takes re-filmed at commit `e4c3508`.
 
 ## The story
 
@@ -11,7 +11,7 @@ The game already tells a story in five hours: every hour of the night adds one n
 | Time | Part | On screen | Caption (status bar) |
 |---|---|---|---|
 | 0:00–0:08 | Cold open | Close on the farmhouse. The lamp clicks on; the shutters open; the farmer leans out. Two moons in the sky; between them a cow hangs in mid-air, chewing. "Hm." Shutters bang shut. One moon turns back into a saucer, the beam comes on, the cow goes up: moo. The music starts on the moo | `// base: the farmer has seen two moons. he is fine with it.` |
-| 0:08–0:14 | Title | The three cow-hide letters of MOO stick on one by one, the saucer lands on them | `be the moon` |
+| 0:08–0:14 | Title | The three cow-hide letters of MOO stick on one by one; then the pilot changes under the arrows: green, cyclops, grey, jelly | `MOO. pick a pilot. be the moon` |
 | 0:14–0:24 | The job | The attract screen with its four captions, then a wide shot of the farm. Arrows and one button, 90 seconds, no tutorial | `hold to beam. window lit: let go.` |
 | 0:24–0:34 | 00:00 | A calf under the saucer, the first hold, the lamp, let go: the saucer becomes the moon and the farmer says "Hm." | `00:00 · one farmer. he checks.` |
 | 0:34–0:46 | 01:00 | Greed: hold through the lamp, the cow arrives under a lit window, `NERVES x2`; a fake lamp; the prize cow with the ribbon; chickens running into the beam | `01:00 · greed pays double` |
@@ -25,7 +25,7 @@ The game already tells a story in five hours: every hour of the night adds one n
 
 "How it was made" in beats (each line is a caption over real material):
 
-1. `built in jetbrains rider: godot 4.7, gdscript` — Rider on `scripts/core/run.gd`, `Run.step()`.
+1. `built in jetbrains rider: godot 4.7, gdscript` — since v0.2 the real Rider window on `scripts/core/run.gd` at `func step` (captured by the agent with Elena's go-ahead: only Rider's window, opened with Rider's own command line; the agent-sessions panel is cut out by the crop, and a "GDScript LSP is not connected" band is cut out of the picture).
 2. `claude in jetbrains air wrote the code, test first` — the Air session on the Moo project.
 3. `the brief was one sentence. elena picked "i am the moon" from three ideas` — the three options as cards.
 4. `five art styles in pixellab. elena picked kawaii` — `docs/probes/A-pastel … E-kawaii`, E lights up.
@@ -40,7 +40,8 @@ The game already tells a story in five hours: every hour of the night adds one n
 - Everything lives in the game's night: sky `#1b1f3b`, bar `#121428`, lamp yellow `#ffd36b`, gold for scores, Luckiest Guy for shouted words, Nunito ExtraBold for captions (`scripts/game/style.gd`).
 - Captions sit in a dark status bar at the bottom of the frame, so nothing in the game covers them and they cover nothing that matters.
 - 4K master, 3840×2160, 60 fps. Game footage is 1920×1080 at exactly 200 %, nearest-neighbour; close-ups at exactly 400 % of a quarter of the frame. Render with "Current Settings" so pixels stay square.
-- Music: the game's own night theme (`assets/audio/music/night.wav`, about 97.5 BPM); cuts on its beat. Sound effects come from the takes. −14 LUFS.
+- Music: since v0.2, a mysterious UFO theme made in PixelLab for the video only (theremin, synth pads, sub bass, music-box stars; Elena picked take 2 of two). It came out at about 99 BPM and is slowed 2.6 % to the cut's 96.4 BPM (`~/Movies/Moo video/music/mystery-96.wav`); cuts on its beat. v0.1 used the game's night theme. Sound effects come from the takes. −14 LUFS.
+- Captions end without a full stop before the typing caret (Elena, 12 Dec).
 - Only real footage and real numbers from the repository. No third-party logos or music.
 - One transition: the beam (a column of light wipes from one shot to the next).
 
@@ -51,11 +52,13 @@ Game footage is filmed from seeded bot nights through the real arena, so every s
 1. `godot --headless --path . -s res://tools/find_takes.gd -- 200` prints every moment of 200 HeroBot nights with its frame: aboard, lit_aboard, combo, caught, bark, hour, lamp, fake, shadow, look (with how high the highest thing hangs), hm, finished. Add `reckless` for nights with one catch.
 2. `tools/record_take.sh <seed>[:reckless] <first frame> <frames> "$HOME/Movies/Moo video/footage/<name>"` saves 1920×1080 PNGs at 60 fps with the window minimised, `take.wav` (the logged effects), `sounds.csv` and `ufo.csv` (the saucer's position, which drives the camera).
 
-Takes of cut v0.1 (`~/Movies/Moo video/footage/`, commit `d1c8bde`):
+Takes (`~/Movies/Moo video/footage/`; v0.1 at commit `d1c8bde`, v0.2 re-filmed at `e4c3508` with the new saucers, same seeds and frames):
 
 | Take | Seed | First frame | Frames | Moments (seconds into the take) |
 |---|---|---|---|---|
 | 00-attract | none (the attract screen, `--grab` only) | 0 | 960 | sticker logo 0.2–1.2, demo with captions from 7 |
+| 00b-pilots | none (`--grab --cycle-pilots`) | 0 | 540 | sticker logo 0.2–1.2, right pushed every 1.25 s: cyclops 1.25, grey 2.5, jelly 3.75, green 5.0 |
+| 03b-prize | 4 | 1400 | 420 | the prize cow (finale spare) |
 | 01-cold | 18 | 1300 | 600 | lamp 2.27, shadow 3.05, look with a cow at 61 % 3.80, "Hm." 5.43, moo 7.03, DOUBLE MOO 8.53 |
 | 02-start | 45 | 0 | 900 | calf 1.18, cow 3.85, lamp 6.12, look 7.58, "Hm." 9.03 |
 | 03-greed | 13 | 1300 | 780 | lamp 2.60, prize cow under the lamp +10 NERVES x2 2.63, fake lamp 3.12, chickens |
