@@ -62,7 +62,7 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 		ScreenKit.text(ci, "all-time best: %s  %d" % [best[0]["name"], best[0]["score"]], Vector2(0, best_y), Style.SIZE, Style.MUTED, ScreenKit.W)
 	match footer_kind(footer, live_score):
 		&"prompt":
-			ScreenKit.prompt(ci, "PRESS", "TO START" if footer == Footer.PROMPT else "TO PLAY", 167)
+			ScreenKit.prompt(ci, "PRESS", "TO PLAY", 167)
 		&"score":
 			ScreenKit.text(ci, live_text(live_score), Vector2(0, 167), Style.SIZE, Style.GOLD, ScreenKit.W)
 

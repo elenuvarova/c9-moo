@@ -29,7 +29,9 @@ func _ready() -> void:
 		get_tree().root.size = Vector2i(1920, 1080)
 	var table := ScoreTable.new()
 	var now := int(Time.get_unix_time_from_system())
-	for row in [["ELE", 41], ["BOB", 33], ["UFO", 27], ["JBR", 22], ["C9X", 19], ["ANN", 14], ["MOO", 11], ["ZED", 8], ["COW", 5], ["CAT", 2]]:
+	# Neutral sample names (no sponsor-like initials: the stills go into the video);
+	# scores in the range bot nights reach at 90 s.
+	for row in [["ELE", 68], ["BOB", 61], ["UFO", 55], ["ANN", 49], ["KAI", 44], ["LOU", 38], ["MOO", 31], ["ZED", 26], ["COW", 19], ["CAT", 12]]:
 		table.submit(row[0], row[1], now)
 	var haul: Array[Dictionary] = []
 	for kind in [K.CALF, K.COW, K.COW, K.CALF, K.PRIZE, K.CHICKEN, K.COW, K.LAUNDRY, K.CALF]:
@@ -83,7 +85,7 @@ func _ready() -> void:
 			var v := Leaderboard.new()
 			v.table = table
 			v.footer = Leaderboard.Footer.LIVE
-			v.live_score = 14
+			v.live_score = 23
 			return v,
 		func() -> Node2D:
 			var v := OperatorMenuView.new()
