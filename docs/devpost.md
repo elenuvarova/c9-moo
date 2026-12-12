@@ -25,7 +25,7 @@ Moo
 
 > A UFO steals cows at night. When the farmer looks out, let go of the button and pretend to be the moon. One button, 90 seconds, a leaderboard that works without Wi-Fi.
 
-(165 characters.)
+(167 characters.)
 
 ## About the project
 
@@ -71,7 +71,7 @@ The booth shell (screens, leaderboard, operator menu, second-monitor window, soa
 - A complete booth loop, from attract to leaderboard and back, with no reset between players, playable in a browser and as a desktop build.
 - Warnings that work without colour and without sound: every one is also a shape and a movement, checked under simulated colour blindness; the beam cannot flash more than three times a second.
 - 294 automated tests, all green. An agent then broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
-- 1000 and 3000 booth cycles in a row with flat node and object counts.
+- 3000 booth cycles in a row on the final build with flat node and object counts.
 
 ## What we learned
 
@@ -91,7 +91,7 @@ True on 12 Dec 2026. Update "Challenges" and "What's next" if any is resolved be
 - No playtest with people has been run yet (planned 13 Dec).
 - Nobody has listened to the sounds yet; they were checked only by measurement.
 - The second-monitor leaderboard has not been seen on a real second monitor; the Windows build has not been played on Windows; the phone controls were checked in browser emulation only.
-- A two-hour soak at normal speed has not been run (1000 and 3000 fast nights were clean).
+- A two-hour soak at normal speed has not been run (3000 fast nights in a row were clean).
 
 ## Potential Impact
 
@@ -150,7 +150,7 @@ godot, gdscript, jetbrains-rider, jetbrains-air, claude, pixellab, figma, gdunit
 
 ## Gallery
 
-Upload in this order. Images 1–5 are real frames from seeded bot nights of the build at commit `d1c8bde`; image 6 is the leaderboard drawn by the game's screens preview with sample names and scores. All are 1920×1080, padded to 3:2 with the night's colour.
+Upload in this order. Images 1–5 are real frames from seeded bot nights of the build at commit `d1c8bde`; image 6 is the leaderboard drawn by the game's screens preview with sample names and scores. Frames are 1920×1080, padded to 1920×1280 (3:2) with the night's colour.
 
 | File | Caption |
 |---|---|
