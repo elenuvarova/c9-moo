@@ -68,10 +68,12 @@ func _init(tuning_: Tuning, seed_value: int) -> void:
 	liftables = _pasture.opening(ufo_pos.x)
 
 
-func step(dt: float, move: Vector2, beam_held: bool) -> void:
+## button_down: the button is physically down even if the booth keeps the
+## beam off (a start press still held); it only keeps the night from idling.
+func step(dt: float, move: Vector2, beam_held: bool, button_down := false) -> void:
 	if is_over:
 		return
-	_track_idle(dt, move, beam_held)
+	_track_idle(dt, move, beam_held or button_down)
 	elapsed += dt
 	var h := hour()
 	if h != _hour:

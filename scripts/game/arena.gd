@@ -132,9 +132,10 @@ func _physics_process(delta: float) -> void:
 	_hud.position = -position
 	if run != null and not run.is_over:
 		var input: Dictionary = input_source.call()
-		run.step(delta, input["move"], input["beam"])
+		var blocked := bool(input.get("blocked", false))
+		run.step(delta, input["move"], input["beam"], blocked)
 		_watch_windows()
-		_ask_to_let_go()
+		_ask_to_let_go(blocked)
 	if sound != null:
 		sound.hum(run != null and not run.is_over and run.beam.on, _hum_pitch())
 	if run != null:
@@ -181,8 +182,10 @@ func _on_caught(who: StringName, percent: int, kind: int) -> void:
 
 ## A newcomer who keeps holding after a catch does not know the beam needs a
 ## new press: say so once the tumble is over, and again while they hold on.
-func _ask_to_let_go() -> void:
-	if not run.beam.waits_for_release() or run.stun_left > 0.0:
+## blocked: the booth holds the beam off until a press that started the
+## night (or closed the menu) is let go.
+func _ask_to_let_go(blocked := false) -> void:
+	if not (blocked or run.beam.waits_for_release()) or run.stun_left > 0.0:
 		_let_go_at = -INF
 		return
 	if _time - _let_go_at >= LET_GO_EVERY:

@@ -76,6 +76,18 @@ func test_button_starts_a_fresh_play_arena() -> void:
 	assert_object(m.arena.run).is_not_null()
 
 
+func test_a_start_press_held_into_the_night_is_a_player_and_is_asked_to_let_go() -> void:
+	var m := _main()
+	_beam = true
+	m._process(DT)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+	_play_frames(m, 25.0)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+	assert_bool(m.arena.run.is_over).is_false()
+	assert_bool(m.arena.run.beam.on).is_false()
+	assert_array(m.arena.popup_texts()).contains(["LET GO"])
+
+
 func test_bot_starts_and_plays() -> void:
 	var m := _main()
 	m.use_bot()

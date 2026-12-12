@@ -467,6 +467,13 @@ func test_a_held_button_is_not_idle() -> void:
 	assert_bool(run.is_over).is_false()
 
 
+func test_a_button_held_while_the_beam_is_not_allowed_is_not_idle() -> void:
+	var run := _run()
+	for i in int(30.0 / DT):
+		run.step(DT, Vector2.ZERO, false, true)
+	assert_bool(run.is_over).is_false()
+
+
 func test_holding_through_a_catch_keeps_the_night_and_its_points() -> void:
 	var run := _night()
 	_until_farmer(run, S.LOOK)

@@ -233,6 +233,9 @@ func _process(delta: float) -> void:
 		if not down:
 			_beam_blocked = false
 			_hold.reset(false)
+	# A press still held from the start (or from closing the menu) is a player
+	# waiting to learn the beam needs a new press: the arena says LET GO.
+	_current_input["blocked"] = _beam_blocked and down
 	if flow.screen == BoothFlow.Screen.NAME and flow.picker != null:
 		var now := flow.picker.name() + str(flow.picker.slot)
 		if now != _last_name:
