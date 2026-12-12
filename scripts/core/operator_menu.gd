@@ -103,7 +103,7 @@ func rows() -> Array:
 		["Screen shake", "on" if c.shake else "off"],
 		["Beam button", "press to hold, press to let go" if c.toggle_hold else "hold and let go"],
 		["Run length", BoothConfig.cap_text(c.run_cap)],
-		["Display", "screen %d of %d" % [c.screen + 1, screen_count]],
+		["Display", "screen %d of %d" % [c.screen + 1, screen_count] if c.screen < screen_count else "screen %d (not connected)" % (c.screen + 1)],
 		["Fullscreen", "on" if c.fullscreen else "off"],
 		["Reset scores", "press again to confirm" if reset_armed else "all scores"],
 		["Close", ""],

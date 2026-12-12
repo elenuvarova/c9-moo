@@ -56,6 +56,13 @@ func test_every_item_has_a_row() -> void:
 	assert_int(_menu().rows().size()).is_equal(OperatorMenu.Item.size())
 
 
+func test_a_screen_that_was_unplugged_says_so() -> void:
+	var m := _menu()
+	m.config.screen = 2
+	m.screen_count = 1
+	assert_str(m.rows()[OperatorMenu.Item.SCREEN][1]).is_equal("screen 3 (not connected)")
+
+
 func test_fullscreen_item_toggles_and_shows_its_state() -> void:
 	var m := _menu()
 	m.selected = OperatorMenu.Item.FULLSCREEN
