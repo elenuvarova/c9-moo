@@ -45,6 +45,13 @@ var beam_look := BeamLook.Look.SPARKLE
 ## (`UfoMotion`); the art probe switches them.
 var tumble_look := UfoMotion.Tumble.DIZZY
 var swap_look := UfoMotion.Swap.SQUASH
+## Who flies the saucer (Pilots); only the saucer's picture and the HUD's
+## lives change with it.
+var pilot: StringName = Pilots.DEFAULT:
+	set(value):
+		pilot = Pilots.or_default(value)
+		if is_instance_valid(_hud):
+			_hud.pilot = pilot
 
 var _popups: Array[Dictionary] = []
 var _stars: Array[Vector2] = []
@@ -114,6 +121,7 @@ func start(tuning: Tuning, seed_value: int) -> void:
 	for i in 40:
 		_stars.append(Vector2(rng.randf_range(0, 320), rng.randf_range(14, 100)))
 	_hud.run = run
+	_hud.pilot = pilot
 	queue_redraw()
 
 
@@ -657,15 +665,20 @@ func _draw_ufo() -> void:
 	var moon_face := _moon_face()
 	var swap := UfoMotion.swap(swap_look, _time - _swap_at)
 	var stretch: Vector2 = swap["scale"]
-	if _tex.has("ufo"):
+	var still := String(Pilots.key(&"ufo", pilot))
+	var strip := String(Pilots.key(&"ufo_idle_strip", pilot))
+	if not _tex.has(still):
+		still = "ufo"
+		strip = "ufo_idle_strip"
+	if _tex.has(still):
 		var bob := sin(_time * 3.0) * 1.0
 		if moon_face:
 			_sprite("ufo_moon", at + Vector2(0, 12), 0.38, false, tumble, Color.WHITE, 0, stretch)
 		else:
-			if _tex.has("ufo_idle_strip"):
-				_sprite("ufo_idle_strip", at + Vector2(0, 14 + bob), 0.5, false, tumble, Color.WHITE, int(_time * 8.0) % 8, stretch)
+			if _tex.has(strip):
+				_sprite(strip, at + Vector2(0, 14 + bob), 0.5, false, tumble, Color.WHITE, int(_time * 8.0) % 8, stretch)
 			else:
-				_sprite("ufo", at + Vector2(0, 14 + bob), 0.5, false, tumble, Color.WHITE, 0, stretch)
+				_sprite(still, at + Vector2(0, 14 + bob), 0.5, false, tumble, Color.WHITE, 0, stretch)
 	else:
 		_draw_ufo_shapes(at, tumble, moon_face, stretch)
 	if pose["stars"]:

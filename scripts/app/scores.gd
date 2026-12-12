@@ -34,8 +34,8 @@ func _set_aside() -> void:
 	push_warning("score table damaged, moved aside to %s (error %d)" % [aside, error])
 
 
-func submit(name: String, score: int) -> int:
-	var place := table.submit(name, score, int(Time.get_unix_time_from_system()), today_start())
+func submit(name: String, score: int, pilot := Pilots.DEFAULT) -> int:
+	var place := table.submit(name, score, int(Time.get_unix_time_from_system()), today_start(), pilot)
 	_save()
 	changed.emit()
 	return place

@@ -31,8 +31,9 @@ func _ready() -> void:
 	var now := int(Time.get_unix_time_from_system())
 	# Neutral sample names (no sponsor-like initials: the stills go into the video);
 	# scores in the range bot nights reach at 90 s.
-	for row in [["ELE", 68], ["BOB", 61], ["UFO", 55], ["ANN", 49], ["KAI", 44], ["LOU", 38], ["MOO", 31], ["ZED", 26], ["COW", 19], ["CAT", 12]]:
-		table.submit(row[0], row[1], now)
+	var rows := [["ELE", 68], ["BOB", 61], ["UFO", 55], ["ANN", 49], ["KAI", 44], ["LOU", 38], ["MOO", 31], ["ZED", 26], ["COW", 19], ["CAT", 12]]
+	for i in rows.size():
+		table.submit(rows[i][0], rows[i][1], now, 0, Pilots.IDS[(i * 3 + 1) % Pilots.IDS.size()])
 	var haul: Array[Dictionary] = []
 	for kind in [K.CALF, K.COW, K.COW, K.CALF, K.PRIZE, K.CHICKEN, K.COW, K.LAUNDRY, K.CALF]:
 		haul.append({"kind": kind, "lit": kind == K.COW})

@@ -226,6 +226,10 @@ func _process(delta: float) -> void:
 		return
 	var was_screen := flow.screen
 	flow.tick(delta, input)
+	# A new pilot on the title: the demo saucer changes crew at once.
+	if is_instance_valid(arena) and arena.pilot != flow.pilot:
+		arena.pilot = flow.pilot
+		_sound.play(&"blip")
 	var down := bool(input.get("beam", false))
 	_button_down = down
 	if was_screen != flow.screen and flow.screen == BoothFlow.Screen.PLAY:
@@ -426,6 +430,7 @@ func _replace_arena(with_sound := false) -> void:
 		var attract := arena
 		arena.input_source = func() -> Dictionary: return bot.decide(attract.run)
 	arena.shake_enabled = booth.shake
+	arena.pilot = flow.pilot
 	_arena_slot.add_child(arena)
 	arena.start(tuning.duplicate(true) as Tuning, take_seed if with_sound and take_seed >= 0 else randi())
 	arena.run_finished.connect(_on_run_finished)
@@ -454,7 +459,7 @@ func _read_arena_input() -> Dictionary:
 
 func _on_name_confirmed(name: String, score: int) -> void:
 	_sound.play(&"confirm")
-	flow.last_rank = scores.submit(name, score)
+	flow.last_rank = scores.submit(name, score, flow.pilot)
 
 
 func _on_scores_changed() -> void:

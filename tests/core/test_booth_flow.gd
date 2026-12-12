@@ -295,3 +295,59 @@ func test_a_held_button_is_not_rest() -> void:
 	flow.tick(DT, _flow_input())
 	flow.tick(DT, _flow_input(true))
 	assert_int(flow.screen).is_equal(BoothFlow.Screen.RESULT)
+
+
+func test_left_and_right_on_the_title_pick_a_pilot_one_push_at_a_time() -> void:
+	var flow := _flow()
+	assert_str(String(flow.pilot)).is_equal("green")
+	for i in 30: # holding right moves one pilot, not one per frame
+		flow.tick(DT, _flow_input(false, Vector2.RIGHT))
+	assert_str(String(flow.pilot)).is_equal("cyclops")
+	flow.tick(DT, _flow_input())
+	flow.tick(DT, _flow_input(false, Vector2.RIGHT))
+	assert_str(String(flow.pilot)).is_equal("grey")
+	flow.tick(DT, _flow_input())
+	for i in 3:
+		flow.tick(DT, _flow_input(false, Vector2.LEFT))
+		flow.tick(DT, _flow_input())
+	assert_str(String(flow.pilot)).is_equal("jelly")
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.ATTRACT)
+
+
+func test_up_and_down_do_not_change_the_pilot() -> void:
+	var flow := _flow()
+	flow.tick(DT, _flow_input(false, Vector2.UP))
+	flow.tick(DT, _flow_input(false, Vector2.DOWN))
+	assert_str(String(flow.pilot)).is_equal("green")
+
+
+func test_picking_a_pilot_brings_the_title_back() -> void:
+	var flow := _flow()
+	var tuning := Tuning.new()
+	flow.tick(tuning.attract_title_time + 1.0, _flow_input())
+	assert_int(flow.attract_phase()).is_equal(BoothFlow.AttractPhase.DEMO)
+	flow.tick(DT, _flow_input(false, Vector2.RIGHT))
+	assert_int(flow.attract_phase()).is_equal(BoothFlow.AttractPhase.TITLE)
+
+
+func test_the_pilot_stays_for_the_night_and_the_next_player() -> void:
+	var flow := _flow()
+	flow.tick(DT, _flow_input(false, Vector2.LEFT))
+	_start(flow)
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.PLAY)
+	flow.tick(DT, _flow_input(false, Vector2.RIGHT)) # steering the saucer picks no pilot
+	assert_str(String(flow.pilot)).is_equal("jelly")
+	flow.run_finished(0, &"no_lives", 100)
+	flow.tick(6.1, _flow_input())
+	flow.tick(6.1, _flow_input())
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.ATTRACT)
+	assert_str(String(flow.pilot)).is_equal("jelly")
+
+
+func test_a_stick_already_held_when_the_title_comes_back_picks_nothing() -> void:
+	var flow := _flow()
+	_start(flow)
+	flow.tick(DT, _flow_input(false, Vector2.RIGHT))
+	flow.run_finished(0, &"idle", 100)
+	flow.tick(DT, _flow_input(false, Vector2.RIGHT))
+	assert_str(String(flow.pilot)).is_equal("green")

@@ -424,3 +424,21 @@ func test_the_menu_pauses_the_music_and_the_off_switch_keeps_it_off() -> void:
 	sound.music_enabled = false
 	sound.music(true)
 	assert_bool(music.playing).is_false()
+
+
+func test_the_picked_pilot_flies_the_night_and_goes_on_the_board() -> void:
+	var m := _main()
+	var flow := _flow(m)
+	flow.tick(DT, {"move": Vector2.RIGHT, "beam": false})
+	flow.tick(DT, _idle(DT))
+	m._process(DT)
+	assert_str(String(m.arena.pilot)).override_failure_message("the attract demo flies the picked pilot").is_equal("cyclops")
+	_tap(m)
+	assert_str(String(m.arena.pilot)).is_equal("cyclops")
+	m.arena.run_finished.emit(50, &"no_lives")
+	flow.tick(6.1, _idle(6.1))
+	flow.tick(0.6, _idle(0.6))
+	for i in 3:
+		flow.tick(DT, {"move": Vector2.ZERO, "beam": false})
+		flow.tick(DT, {"move": Vector2.ZERO, "beam": true})
+	assert_str(String(m.scores.table.top(1)[0]["pilot"])).is_equal("cyclops")

@@ -84,7 +84,13 @@ func _draw_title() -> void:
 	ScreenKit.backdrop(self, 0.55)
 	var box := Rect2(40, 16, 240, 150)
 	ScreenKit.panel(self, box)
-	ScreenKit.sprite(self, &"ufo_idle_strip", Vector2(160, 36), 1.0, -1, 8.0)
+	var pilot := flow.pilot if flow != null else Pilots.DEFAULT
+	ScreenKit.sprite(self, Pilots.key(&"ufo_idle_strip", pilot), Vector2(160, 36), 1.0, -1, 8.0)
+	# Left and right pick who flies: arrows either side of the saucer.
+	for side in [-1.0, 1.0]:
+		var tip := Vector2(160 + side * 31, 34)
+		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-side * 6, -5), tip + Vector2(-side * 6, 5)]), Style.LAMP)
 	ScreenKit.text(self, "HOLD: beam a cow up", Vector2(0, 108), Style.SIZE, Style.TEXT, ScreenKit.W)
 	ScreenKit.text(self, "LIT WINDOW: let go, be the moon", Vector2(0, 122), Style.SIZE, Style.LAMP, ScreenKit.W)
+	ScreenKit.text(self, "LEFT / RIGHT: pick your pilot", Vector2(0, 136), Style.SIZE, Style.MUTED, ScreenKit.W)
 	ScreenKit.prompt(self, "PRESS", "TO PLAY", 152)

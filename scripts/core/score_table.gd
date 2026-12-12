@@ -11,9 +11,10 @@ var _entries: Array[Dictionary] = []
 ## Adds a score and returns its place among the scores set at or after
 ## `since_unix` (today's board), or 0 if it did not make the table. When the
 ## table is full, scores from before `since_unix` go first, so a busy booth
-## never loses today's names to yesterday's.
-func submit(raw_name: String, score: int, unix_time: int, since_unix := 0) -> int:
-	var entry := {"name": clean_name(raw_name), "score": score, "time": unix_time}
+## never loses today's names to yesterday's. `pilot` is who flew the saucer
+## (Pilots), drawn beside the name.
+func submit(raw_name: String, score: int, unix_time: int, since_unix := 0, pilot := Pilots.DEFAULT) -> int:
+	var entry := {"name": clean_name(raw_name), "score": score, "time": unix_time, "pilot": String(Pilots.or_default(pilot))}
 	_insert_entry(entry, since_unix)
 	var place := 0
 	for existing in _entries:
@@ -84,6 +85,8 @@ static func from_json(text: String) -> ScoreTable:
 			"name": clean_name(raw_name),
 			"score": int(raw_score),
 			"time": int(raw_time),
+			# Scores from before pilots existed, or with one we no longer have, fly green.
+			"pilot": String(Pilots.or_default(record.get("pilot", null))),
 		})
 	return table
 

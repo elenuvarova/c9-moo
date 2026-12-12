@@ -35,7 +35,7 @@ func test_submit_persists_and_a_new_instance_loads_the_table() -> void:
 	assert_int(rows.size()).is_equal(1)
 	if rows.is_empty():
 		return
-	assert_dict(rows[0]).is_equal({"name": "ABA", "score": 75, "time": rows[0]["time"]})
+	assert_dict(rows[0]).is_equal({"name": "ABA", "score": 75, "time": rows[0]["time"], "pilot": "green"})
 
 
 func test_a_damaged_file_is_set_aside_before_the_next_name_overwrites_it() -> void:

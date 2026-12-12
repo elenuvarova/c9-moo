@@ -55,6 +55,10 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 			ci.draw_rect(Rect2(box.position.x + 4, y - 7.5, box.size.x - 8, 9.5), Color(Style.GOOD, 0.16))
 			ci.draw_rect(Rect2(box.position.x + 4, y - 7.5, 1.5, 9.5), Style.GOOD)
 		ScreenKit.text(ci, "#%d" % (i + 1), Vector2(64, y), Style.SIZE, Style.GOOD if mine else Style.MUTED)
+		# Who flew it: the pilot's head just before the name.
+		var head: Texture2D = ScreenKit.sprites().get(String(Pilots.key(&"head", row.get("pilot", Pilots.DEFAULT))))
+		if head != null:
+			ci.draw_texture_rect(head, Rect2(Vector2(84, y - 8.0), Vector2(9, 9)), false)
 		ScreenKit.text(ci, String(row["name"]), Vector2(96, y), Style.SIZE, Style.TEXT)
 		var score := str(row["score"])
 		ci.draw_string(Style.BODY, Vector2(150, y), score, HORIZONTAL_ALIGNMENT_RIGHT, 106, Style.SIZE, Style.GOLD)

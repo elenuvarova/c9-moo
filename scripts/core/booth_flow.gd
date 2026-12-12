@@ -21,6 +21,9 @@ var picker: NamePicker
 ## The attract screen shows the leaderboard by itself; false while the board
 ## has its own window on a second monitor.
 var inline_board := true
+## Who flies the saucer (Pilots): left and right on the attract screen pick
+## it, and it stays for the next player until someone picks another.
+var pilot: StringName = Pilots.DEFAULT
 
 var _tuning: Tuning
 var _table: ScoreTable
@@ -28,6 +31,11 @@ var _today_start := 0
 var _idle_time := 0.0
 var _name_last_move := Vector2.ZERO
 var _was_pressed := true
+## Left/right as last seen on the attract screen. A push counts only after
+## the stick was centred: PILOT_WAIT on arrival, so a stick still pushed from
+## the night does not pick a pilot on the way back.
+const PILOT_WAIT := 2
+var _pilot_dir := 0
 ## Seconds the button has been let go on this screen, and whether the screen
 ## takes it yet (press_rest, plus result_lock on the result).
 var _rest := 0.0
@@ -57,6 +65,12 @@ func tick(dt: float, input: Dictionary) -> void:
 	var press := just_pressed and _armed
 	match screen:
 		Screen.ATTRACT:
+			# One pilot per push, so holding a direction does not spin the list.
+			var dir := signi(roundi(move.x))
+			if dir != 0 and _pilot_dir == 0:
+				pilot = Pilots.step(pilot, dir)
+				screen_time = 0.0 # back to the title, where the pilot is shown
+			_pilot_dir = dir
 			if press:
 				_show(Screen.PLAY)
 		Screen.RESULT:
@@ -158,6 +172,7 @@ func _show(next: Screen) -> void:
 	screen_time = 0.0
 	_idle_time = 0.0
 	_name_last_move = Vector2.ZERO
+	_pilot_dir = PILOT_WAIT
 	_rest = 0.0
 	_armed = false
 	if next == Screen.NAME:

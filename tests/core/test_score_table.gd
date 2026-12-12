@@ -70,7 +70,7 @@ func test_json_round_trip_keeps_cleaned_entries() -> void:
 	var table := ScoreTable.new()
 	table.submit("ab1", 75, 1234)
 	var restored: ScoreTable = ScoreTable.from_json(table.to_json())
-	assert_array(restored.top(1)).is_equal([{"name": "ABA", "score": 75, "time": 1234}])
+	assert_array(restored.top(1)).is_equal([{"name": "ABA", "score": 75, "time": 1234, "pilot": "green"}])
 
 func test_any_since_says_whether_a_day_has_scores_without_copying() -> void:
 	var table := ScoreTable.new()
@@ -109,3 +109,22 @@ func test_trimming_to_one_hundred_never_drops_the_all_time_best() -> void:
 	assert_int(table.top(200).size()).is_equal(100)
 	assert_str(table.top(1)[0]["name"]).is_equal("ELE")
 	assert_int(table.top(1)[0]["score"]).is_equal(1000)
+
+
+func test_a_score_keeps_its_pilot() -> void:
+	var table := ScoreTable.new()
+	table.submit("ELE", 31, 100, 0, &"cyclops")
+	table.submit("BOB", 20, 101)
+	var rows := table.top(2)
+	assert_str(String(rows[0]["pilot"])).is_equal("cyclops")
+	assert_str(String(rows[1]["pilot"])).is_equal("green")
+
+
+func test_pilots_survive_the_file_and_old_or_odd_records_fly_green() -> void:
+	var table := ScoreTable.new()
+	table.submit("ELE", 31, 100, 0, &"jelly")
+	var again := ScoreTable.from_json(table.to_json())
+	assert_str(String(again.top(1)[0]["pilot"])).is_equal("jelly")
+	var old := ScoreTable.from_json('{"version":1,"entries":[{"name":"OLD","score":9,"time":1},{"name":"ODD","score":8,"time":2,"pilot":"martian"},{"name":"NUM","score":7,"time":3,"pilot":4}]}')
+	for row in old.top(3):
+		assert_str(String(row["pilot"])).is_equal("green")

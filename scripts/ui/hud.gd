@@ -6,9 +6,25 @@ extends Node2D
 const STRIP := Rect2(0, 0, 320, 12)
 
 var run: Run
-var _ufo: Texture2D = Style.load_sprites({"ufo": "res://assets/sprites/ufo.png"}).get("ufo")
-## The saucer's visible part, measured once.
-var _ufo_used := _ufo.get_image().get_used_rect() if _ufo != null else Rect2i()
+## Lives are little saucers flown by the night's pilot (Pilots).
+var pilot: StringName = Pilots.DEFAULT:
+	set(value):
+		pilot = Pilots.or_default(value)
+		_load_ufo()
+var _ufo: Texture2D
+## The saucer's visible part, measured once per pilot.
+var _ufo_used := Rect2i()
+
+
+func _init() -> void:
+	_load_ufo()
+
+
+func _load_ufo() -> void:
+	var key := String(Pilots.key(&"ufo", pilot))
+	var found := Style.load_sprites({key: Style.SPRITES.get(key, ""), "ufo": Style.SPRITES["ufo"]})
+	_ufo = found.get(key, found.get("ufo"))
+	_ufo_used = _ufo.get_image().get_used_rect() if _ufo != null else Rect2i()
 
 
 func _draw() -> void:

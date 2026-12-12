@@ -95,6 +95,17 @@ const SPRITES := {
 	"farmer_fist": "res://assets/sprites/farmer_fist.png",
 	"dog_sleep": "res://assets/sprites/dog_sleep.png",
 	"grandma": "res://assets/sprites/grandma.png",
+	# The other pilots' saucers (Pilots), and every pilot's head for the board.
+	"ufo_cyclops": "res://assets/sprites/ufo_cyclops.png",
+	"ufo_grey": "res://assets/sprites/ufo_grey.png",
+	"ufo_jelly": "res://assets/sprites/ufo_jelly.png",
+	"ufo_idle_strip_cyclops": "res://assets/sprites/ufo_idle_strip_cyclops.png",
+	"ufo_idle_strip_grey": "res://assets/sprites/ufo_idle_strip_grey.png",
+	"ufo_idle_strip_jelly": "res://assets/sprites/ufo_idle_strip_jelly.png",
+	"head_green": "res://assets/sprites/head_green.png",
+	"head_cyclops": "res://assets/sprites/head_cyclops.png",
+	"head_grey": "res://assets/sprites/head_grey.png",
+	"head_jelly": "res://assets/sprites/head_jelly.png",
 }
 
 
