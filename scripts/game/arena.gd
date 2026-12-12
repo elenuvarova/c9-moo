@@ -156,10 +156,24 @@ func _on_beamed_up(item: Liftable, points: int, lit: bool) -> void:
 	_sfx(&"moo" if item.is_cow() else &"pop")
 
 
-func _on_caught(who: StringName, percent: int) -> void:
+## What the catch stamp calls the highest thing in the beam.
+static func cargo_word(kind: int) -> String:
+	match kind:
+		Liftable.Kind.CALF: return "CALF"
+		Liftable.Kind.COW: return "COW"
+		Liftable.Kind.PRIZE: return "PRIZE COW"
+		Liftable.Kind.CHICKEN: return "CHICKEN"
+		Liftable.Kind.SCARECROW: return "SCARECROW"
+		Liftable.Kind.LAUNDRY: return "LONG JOHNS"
+		Liftable.Kind.DOG: return "DOG"
+	return ""
+
+
+## kind: Liftable.Kind of the highest thing in the beam, -1 for an empty beam.
+func _on_caught(who: StringName, percent: int, kind: int) -> void:
 	var w: Watcher = run.farmer if who == &"farmer" else run.grandma
 	_slipper = {"from": _window_rect(w).get_center(), "to": run.ufo_pos, "at": _time + SLIPPER_WINDUP}
-	var cargo := "COW AT %d%%" % percent if percent > 0 else "EMPTY BEAM"
+	var cargo := "%s AT %d%%" % [cargo_word(kind), percent] if kind >= 0 else "EMPTY BEAM"
 	_popup(Vector2(160, 70), "CAUGHT - " + cargo, Style.DANGER, CAUGHT_TIME, &"stamp")
 	_trauma = 0.8
 	_sfx(&"slipper")

@@ -11,7 +11,7 @@ signal combo(count: int)
 signal hour_started(hour: int)
 signal barked
 ## A watcher saw the lit beam. `percent`: how far the highest cargo had got.
-signal caught(who: StringName, percent: int)
+signal caught(who: StringName, percent: int, kind: int)
 ## The beam was cut without the button being let go (a catch). Toggle-hold
 ## mode lets go of its latch on this.
 signal beam_lost
@@ -229,9 +229,11 @@ func _check_catch() -> void:
 
 func _caught_by(watcher: Watcher) -> void:
 	var highest := 0.0
+	var kind := -1
 	for item in liftables:
-		if item.held:
-			highest = maxf(highest, item.progress)
+		if item.held and (kind < 0 or item.progress > highest):
+			highest = item.progress
+			kind = item.kind
 		item.held = false
 	_hold_cows = 0
 	beam.cut()
@@ -241,7 +243,7 @@ func _caught_by(watcher: Watcher) -> void:
 	stun_left = tuning.stun_time
 	grace_left = tuning.stun_time + tuning.grace_time
 	watcher.scold(tuning.stun_time + tuning.grace_time)
-	caught.emit(watcher.who, floori(highest * 100.0 + _EPS))
+	caught.emit(watcher.who, floori(highest * 100.0 + _EPS), kind)
 	life_lost.emit(watcher.who)
 	beam_lost.emit()
 	if lives <= 0:

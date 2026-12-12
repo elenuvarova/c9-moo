@@ -207,12 +207,12 @@ func test_beam_on_during_a_look_costs_a_life() -> void:
 	_steps(run, 0.15, false)
 	var cow := _put(run, K.COW, run.ufo_pos.x, 0.5)
 	var events := []
-	run.caught.connect(func(who: StringName, percent: int) -> void: events.append([&"caught", who, percent]))
+	run.caught.connect(func(who: StringName, percent: int, kind: int) -> void: events.append([&"caught", who, percent, kind]))
 	run.life_lost.connect(func(cause: StringName) -> void: events.append([&"life_lost", cause]))
 	run.beam_lost.connect(func() -> void: events.append([&"beam_lost"]))
 	run.step(DT, Vector2.ZERO, true)
 	assert_int(run.lives).is_equal(2)
-	assert_array(events).contains_exactly([[&"caught", &"farmer", 50], [&"life_lost", &"farmer"], [&"beam_lost"]])
+	assert_array(events).contains_exactly([[&"caught", &"farmer", 50, K.COW], [&"life_lost", &"farmer"], [&"beam_lost"]])
 	assert_bool(run.beam.on).is_false()
 	assert_float(cow.progress).is_greater(0.0)
 
@@ -238,6 +238,40 @@ func test_letting_go_in_the_first_tenth_of_a_look_is_safe() -> void:
 	_steps(run, 0.05, true)
 	_steps(run, 2.0, false)
 	assert_int(run.lives).is_equal(3)
+
+
+func test_a_catch_names_the_highest_thing_in_the_beam() -> void:
+	var run := _night()
+	_until_farmer(run, S.LOOK)
+	_steps(run, 0.15, false)
+	_put(run, K.CHICKEN, run.ufo_pos.x, 0.64)
+	_put(run, K.COW, run.ufo_pos.x, 0.2)
+	var got := []
+	run.caught.connect(func(_who: StringName, percent: int, kind: int) -> void: got.append([percent, kind]))
+	run.step(DT, Vector2.ZERO, true)
+	# The chicken (0.4 s lift, beam shared by two) rises one frame before the catch.
+	assert_array(got).is_equal([[66, K.CHICKEN]])
+
+
+func test_a_catch_with_something_barely_lifted_is_not_an_empty_beam() -> void:
+	var run := _night()
+	_until_farmer(run, S.LOOK)
+	_steps(run, 0.15, false)
+	_put(run, K.COW, run.ufo_pos.x, 0.0)
+	var got := []
+	run.caught.connect(func(_who: StringName, percent: int, kind: int) -> void: got.append([percent, kind]))
+	run.step(DT, Vector2.ZERO, true)
+	assert_array(got).is_equal([[0, K.COW]])
+
+
+func test_a_catch_with_nothing_in_the_beam_has_no_kind() -> void:
+	var run := _night()
+	_until_farmer(run, S.LOOK)
+	_steps(run, 0.15, false)
+	var got := []
+	run.caught.connect(func(_who: StringName, percent: int, kind: int) -> void: got.append([percent, kind]))
+	run.step(DT, Vector2.ZERO, true)
+	assert_array(got).is_equal([[0, -1]])
 
 
 func test_pressing_late_in_a_look_is_caught_at_once() -> void:

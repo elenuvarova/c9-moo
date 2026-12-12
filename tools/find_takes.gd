@@ -67,9 +67,9 @@ func _play(seed_value: int, tuning: Tuning, reckless: bool) -> String:
 	run.combo.connect(func(n: int) -> void:
 		stats["combos"] += 1
 		log.call("combo", str(n)))
-	run.caught.connect(func(who: StringName, percent: int) -> void:
+	run.caught.connect(func(who: StringName, percent: int, kind: int) -> void:
 		stats["caught"] += 1
-		log.call("caught", "%s %d%%" % [who, percent]))
+		log.call("caught", "%s %s %d%%" % [who, Arena.cargo_word(kind).to_lower() if kind >= 0 else "empty", percent]))
 	run.barked.connect(func() -> void:
 		stats["barks"] += 1
 		log.call("bark", ""))
@@ -77,9 +77,34 @@ func _play(seed_value: int, tuning: Tuning, reckless: bool) -> String:
 	run.finished.connect(func(score: int, cause: StringName) -> void:
 		stats["cause"] = cause
 		log.call("finished", "%s score=%d" % [cause, score]))
+	# Watchers have no signals: their states are compared frame to frame.
+	# lamp / fake (a lamp that went out) / shadow / look / hm (a look that
+	# caught nothing); a look logs how high the highest thing in the air hangs.
+	var was := {&"farmer": Watcher.State.SLEEP, &"grandma": Watcher.State.SLEEP}
 	while not run.is_over and frame[0] < 60 * 200:
 		arena._physics_process(DT)
 		frame[0] += 1
+		for watcher: Watcher in [run.farmer, run.grandma]:
+			var before: int = was[watcher.who]
+			var now := watcher.state
+			if now == before:
+				continue
+			was[watcher.who] = now
+			match now:
+				Watcher.State.LAMP:
+					log.call("lamp", watcher.who)
+				Watcher.State.SHADOW:
+					log.call("shadow", watcher.who)
+				Watcher.State.LOOK:
+					var hanging := 0.0
+					for item in run.liftables:
+						hanging = maxf(hanging, item.progress)
+					log.call("look", "%s hanging=%d%%" % [watcher.who, roundi(hanging * 100.0)])
+				Watcher.State.SLEEP:
+					if before == Watcher.State.LAMP:
+						log.call("fake", watcher.who)
+					elif before == Watcher.State.LOOK:
+						log.call("hm", watcher.who)
 	var line := "%d\t%d\t%d\t%d\t%s\t%d\t%d\t%d\t%d\t%d" % [seed_value, run.score, run.hour(), frame[0], stats["cause"], stats["cows"], stats["lit"], stats["combos"], stats["caught"], stats["barks"]]
 	arena.free()
 	return line

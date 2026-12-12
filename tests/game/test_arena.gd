@@ -45,20 +45,29 @@ func test_a_cow_aboard_pops_its_points() -> void:
 
 func test_a_catch_shows_how_far_the_cow_got() -> void:
 	var arena := _arena()
-	arena.run.caught.emit(&"farmer", 89)
+	arena.run.caught.emit(&"farmer", 89, Liftable.Kind.COW)
 	assert_array(arena.popup_texts()).contains(["CAUGHT - COW AT 89%"])
+
+
+func test_a_catch_stamp_names_what_was_in_the_beam() -> void:
+	var arena := _arena()
+	arena.run.caught.emit(&"farmer", 64, Liftable.Kind.CHICKEN)
+	arena.run.caught.emit(&"grandma", 30, Liftable.Kind.LAUNDRY)
+	arena.run.caught.emit(&"farmer", 0, Liftable.Kind.CALF)
+	arena.run.caught.emit(&"farmer", 0, -1)
+	assert_array(arena.popup_texts()).contains(["CAUGHT - CHICKEN AT 64%", "CAUGHT - LONG JOHNS AT 30%", "CAUGHT - CALF AT 0%", "CAUGHT - EMPTY BEAM"])
 
 
 func test_start_again_clears_the_previous_run() -> void:
 	var arena := _arena()
-	arena.run.caught.emit(&"farmer", 10)
+	arena.run.caught.emit(&"farmer", 10, Liftable.Kind.COW)
 	arena.start(Tuning.new(), 4)
 	assert_array(arena.popup_texts()).is_empty()
 
 
 func test_words_have_their_look() -> void:
 	var arena := _arena()
-	arena.run.caught.emit(&"farmer", 89)
+	arena.run.caught.emit(&"farmer", 89, Liftable.Kind.COW)
 	arena.run.barked.emit()
 	var cow := Liftable.make(Liftable.Kind.COW, 100.0, arena.run.tuning)
 	arena.run.beamed_up.emit(cow, 2, false)
@@ -101,7 +110,7 @@ func test_a_look_that_ends_says_hm_out_loud() -> void:
 
 func test_the_farmer_raises_the_slipper_then_throws_it() -> void:
 	var arena := _arena()
-	arena.run.caught.emit(&"farmer", 50)
+	arena.run.caught.emit(&"farmer", 50, Liftable.Kind.COW)
 	assert_bool(arena.slipper_in_hand()).is_true()
 	for i in 12:
 		arena._physics_process(DT)
