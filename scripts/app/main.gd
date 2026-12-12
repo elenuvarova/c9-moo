@@ -30,6 +30,8 @@ var _view: Node2D
 var _current_input := {"move": Vector2.ZERO, "beam": false}
 var _sound: Sound
 var _last_name := ""
+## --no-music: the music stays off whatever the operator menu says.
+var _no_music := false
 var _beam_blocked := false
 ## Whether the beam button is physically down this frame.
 var _button_down := false
@@ -140,6 +142,7 @@ func _ready() -> void:
 	add_child(board)
 	_apply_booth()
 	if "--no-music" in args:
+		_no_music = true
 		_sound.music_enabled = false
 	_show_screen(flow.screen)
 	if take_seed >= 0:
@@ -284,6 +287,8 @@ func open_operator_menu() -> void:
 	_menu_view.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_menu_view)
 	get_tree().paused = true
+	# Sound runs while paused (the menu blips), so the hum and music are held by hand.
+	_sound.hushed = true
 
 
 func close_operator_menu() -> void:
@@ -293,6 +298,7 @@ func close_operator_menu() -> void:
 	_menu = null
 	_menu_view = null
 	get_tree().paused = false
+	_sound.hushed = false
 	# The press that closed the menu must not reach the game as well.
 	flow.swallow_press()
 	_beam_blocked = true
@@ -308,7 +314,7 @@ func _apply_booth() -> void:
 	var bus := AudioServer.get_bus_index(&"Master")
 	AudioServer.set_bus_mute(bus, booth.volume <= 0.0)
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(booth.volume, 0.001)))
-	_sound.music_enabled = booth.music
+	_sound.music_enabled = booth.music and not _no_music
 	tuning.run_time_cap = booth.run_cap
 	_hold.enabled = booth.toggle_hold
 	if is_instance_valid(arena):

@@ -34,6 +34,17 @@ var event_log: Array = []
 var log_events := false
 ## The frame number written into event_log; Main sets it for takes.
 var clock: Callable = Engine.get_process_frames
+## True while the operator menu is open: the music and the beam hum hold
+## where they are (the menu's own blips still play).
+var hushed := false:
+	set(value):
+		hushed = value
+		if _music != null:
+			_music.stream_paused = value
+		# The hum stops outright; the arena asks for it again every frame
+		# once the game runs, and it fades back in.
+		if value and _hum != null:
+			_hum.stop()
 ## Set from the operator menu; music() stays silent while it is off.
 var music_enabled := true:
 	set(value):
@@ -64,7 +75,7 @@ func hum(on: bool, pitch := 1.0) -> void:
 	if _hum == null:
 		return
 	_hum.pitch_scale = clampf(pitch, 0.5, 2.0)
-	if on and not _hum.playing:
+	if on and not _hum.playing and not hushed:
 		_hum.stream = _stream(HUM)
 		if _hum.stream != null:
 			_hum_gain = 0.0
@@ -73,7 +84,7 @@ func hum(on: bool, pitch := 1.0) -> void:
 
 
 func _process(delta: float) -> void:
-	if _hum == null or not _hum.playing:
+	if _hum == null or not _hum.playing or hushed:
 		return
 	_hum_gain = move_toward(_hum_gain, 1.0 if humming else 0.0, delta / HUM_FADE)
 	if _hum_gain <= 0.0:

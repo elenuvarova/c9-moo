@@ -242,6 +242,31 @@ func test_operator_menu_pauses_the_game_and_saves_changes() -> void:
 	assert_bool(get_tree().paused).is_false()
 
 
+func test_the_operator_menu_hushes_the_beam_hum_and_the_music() -> void:
+	var m := _main()
+	var sound: Sound = m.get("_sound")
+	m.open_operator_menu()
+	sound.hum(true)
+	assert_bool(sound.hushed).is_true()
+	assert_bool((sound.get("_hum") as AudioStreamPlayer).playing).is_false()
+	m.close_operator_menu()
+	assert_bool(sound.hushed).is_false()
+	sound.hum(true)
+	assert_bool((sound.get("_hum") as AudioStreamPlayer).playing).is_true()
+
+
+func test_no_music_survives_a_change_in_the_operator_menu() -> void:
+	var m := _main()
+	m.set("_no_music", true)
+	m.open_operator_menu()
+	var menu: OperatorMenu = m.get("_menu")
+	menu.selected = OperatorMenu.Item.RUN_CAP
+	m.input_source = func() -> Dictionary: return {"move": Vector2.LEFT, "beam": false}
+	m._process(DT)
+	m.close_operator_menu()
+	assert_bool((m.get("_sound") as Sound).music_enabled).is_false()
+
+
 func test_run_cap_from_the_operator_menu_reaches_the_next_night() -> void:
 	for cap: float in [60.0, 150.0]:
 		var m := _main()
