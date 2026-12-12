@@ -99,7 +99,8 @@ static func clean_name(raw: String) -> String:
 				break
 	while cleaned.length() < 3:
 		cleaned += "A"
-	return cleaned
+	# Also catches rude names saved before the filter existed.
+	return NamePicker.clean(cleaned)
 
 
 static func day_start(unix_time: int, bias_minutes: int) -> int:

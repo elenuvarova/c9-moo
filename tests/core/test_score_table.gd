@@ -24,6 +24,11 @@ func test_empty_and_malformed_json_make_an_empty_table() -> void:
 		assert_array(table.top(ScoreTable.MAX_ENTRIES)).is_empty()
 
 
+func test_rude_names_saved_before_the_filter_are_shown_as_moo() -> void:
+	var table := ScoreTable.from_json('{"version":1,"entries":[{"name":"ASS","score":99,"time":5}]}')
+	assert_str(table.top(1)[0]["name"]).is_equal("MOO")
+
+
 func test_table_is_trimmed_to_one_hundred_entries() -> void:
 	var table := ScoreTable.new()
 	for score in 101:
