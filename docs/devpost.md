@@ -45,6 +45,7 @@ UFOs stealing cattle is an old joke, and there are games about it. Moo's own par
 - **Greed is the game.** A cow that arrives while the window is already lit scores double (`NERVES x2`); two cows in one hold pay a `DOUBLE MOO`. Every hold is a choice between dropping the cow at 80 % and pushing on.
 - **One night, five hours, no tutorial.** A run is a night from 00:00 to the rooster at 05:00, 90 seconds by default. Each hour brings one new thing: fake lamps and chickens at 01:00, grandma with a candle in the attic at 02:00, a sleeping dog that barks if you beam too close at 03:00, a farmer who cannot sleep at 04:00.
 - **A report from base.** After the night, the haul as pictures, the score, and one dry remark from base: "Wrong animal. Please re-read the briefing." "The dog has taken command of the ship." "It does not moo. We checked."
+- **Pick your pilot.** Left and right on the title choose one of four aliens to fly the saucer; the leaderboard shows each player's pilot beside the name.
 - **Made for a queue.** Three letters for the top ten, today's leaderboard, then back to an attract screen where a bot plays with captions ("SHH. YOU ARE THE MOON"). Nothing needs resetting between players. A second monitor shows today's top ten and the live score of the night in progress, so the people waiting watch along. Scores are a local file, so everything works with Wi-Fi off.
 - **Run by one person.** Hold Esc for two seconds: volume, music, screen shake, night length (1:00–2:30), a press-to-hold mode for players who cannot hold a button, display, scores reset, and which build is running.
 - **Plays in a browser too.** On a phone or tablet, the left thumb flies and the right thumb beams.
@@ -53,7 +54,7 @@ UFOs stealing cattle is an old joke, and there are games about it. Moo's own par
 
 Godot 4.7.2 and GDScript in **JetBrains Rider**, with Claude running inside Rider through **JetBrains Air** as the agent that wrote the code.
 
-The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by 294 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
+The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by 307 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
 
 Elena Uvarova decided what the game is: the moon bluff out of three proposals, the kawaii art style out of five, the fixes after each review. Claude, in JetBrains Air, wrote the code, the tests and the tools, and generated the sprites and sounds in PixelLab, picking most of them itself when Elena asked it to. `AI_SHOWCASE.md` logs every task with who decided.
 
@@ -70,7 +71,7 @@ The booth shell (screens, leaderboard, operator menu, second-monitor window, soa
 
 - A complete booth loop, from attract to leaderboard and back, with no reset between players, playable in a browser and as a desktop build.
 - Warnings that work without colour and without sound: every one is also a shape and a movement, checked under simulated colour blindness; the beam cannot flash more than three times a second.
-- 294 automated tests, all green. An agent then broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
+- 307 automated tests, all green. An agent then broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
 - 3000 booth cycles in a row on the final build with flat node and object counts.
 
 ## What we learned

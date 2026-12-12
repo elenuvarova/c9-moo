@@ -4,7 +4,7 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 
 | Claim | Value (12 Dec) | Source |
 |---|---|---|
-| Automated tests | 294, 0 failing | `grep -r "func test_" tests \| wc -l`; `tools/test.sh` → `Overall Summary: 294 test cases \| 0 errors \| 0 failures` |
+| Automated tests | 307, 0 failing | `grep -r "func test_" tests \| wc -l`; `tools/test.sh` → `Overall Summary: 307 test cases \| 0 errors \| 0 failures` |
 | Test files | 30 | `ls tests/*/test_*.gd \| wc -l` |
 | Commits | 78 at `512671e` | `git rev-list --count HEAD` |
 | Built from 8 to 12 December 2026 | empty project `af79f30` on 8 Dec; commits per day 1 / 13 / 42 / 5 / 17 at `512671e` | `git log --format=%ad --date=short \| sort \| uniq -c` |

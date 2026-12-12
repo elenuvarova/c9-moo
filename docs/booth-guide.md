@@ -17,6 +17,8 @@ One page for whoever runs the booth.
 
 If nobody touches the game for 20 seconds, the night ends and the booth returns to attract by itself. On the name screen, 15 quiet seconds save the letters shown (a countdown shows for the last 5).
 
+On the title, left and right pick who flies the saucer: four alien pilots, the same game. The pick stays for the next player, and the leaderboard shows each player's pilot beside the name.
+
 The attract screen repeats: the title for 7 seconds, a bot playing for 8 (with a caption of what it is doing, such as "SHH. YOU ARE THE MOON"), and today's leaderboard for 5 (only with one monitor and once someone has scored today).
 
 **Second monitor.** Connect one and the leaderboard opens on it full screen by itself: today's top ten, the all-time best and the score of the night in progress. It sits on the monitor after the game's (Display in the operator menu picks the game's). Unplug it and the board moves back into the attract cycle; plug it back in and the window returns within a second or two.

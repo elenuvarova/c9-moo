@@ -98,6 +98,8 @@ After the run: a "MISSION REPORT" sheet with the haul as pictures and counts, th
 
 Then, as in Quack: three-letter name (top 10 only; a rude one is saved as MOO) → today's top 10 → attract screen.
 
+Pilots (12 Dec 2026, Elena's call): left and right on the title pick one of four aliens in the dome (green, a one-eyed purple, a grey, a pink jelly). Only the picture changes; the board shows the pilot's head beside the name. A push picks one pilot, and only after the stick was centred, so a stick held from the night picks nothing.
+
 ## Humour
 
 Deadpan faces everywhere. The cow chews on its way into the sky and keeps chewing while it hangs in the dark in front of the farmer. A UFO with a moon face next to the real moon. The farmer in a nightcap says "Hm." and goes back to bed. A slipper as a weapon. A dog barking while it is already rising into the saucer. Base's remarks. A real "moo" recorded on a phone (planned; the game has a generated one for now).
