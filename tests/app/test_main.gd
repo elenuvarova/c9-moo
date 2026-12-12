@@ -239,6 +239,15 @@ func test_returning_to_attract_replaces_the_old_run() -> void:
 	assert_object(m.arena.run).is_not_same(first)
 
 
+func test_the_report_judges_a_night_by_its_own_length() -> void:
+	var m := _main()
+	_tap(m)
+	m.tuning.run_time_cap = 60.0 # the operator changed it during a 90 s night
+	m.arena.run_finished.emit(40, &"dawn")
+	var report: MissionReportView = m.get("_view")
+	assert_int(report.top_score).is_equal(45)
+
+
 func test_operator_menu_pauses_the_game_and_saves_changes() -> void:
 	var m := _main()
 	m.open_operator_menu()
