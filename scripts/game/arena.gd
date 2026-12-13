@@ -9,6 +9,15 @@ const K := Liftable.Kind
 const S := Watcher.State
 ## How long pop-up words stay on screen (s).
 const POPUP_TIME := 1.0
+## Speech bubbles. pos is the tail's tip, at the speaker: the dog's mouth (he
+## faces left, from his spot at dog_x on the ground), or the window. One art
+## texel is 0.5 units, so the line, the corners and the steps are 0.5.
+const DOG_MOUTH := Vector2(-4, -11)
+const TEXEL := 0.5
+const BUBBLE_TAIL := 5.0
+const BUBBLE_H := 13.0
+const BUBBLE_PAD := 4.0
+const BUBBLE_OUT := 0.2
 const CAUGHT_TIME := 1.2
 ## The slipper's flight to the saucer, then its fall (s).
 const SLIPPER_FLY := 0.45
@@ -100,12 +109,12 @@ func start(tuning: Tuning, seed_value: int) -> void:
 	run = Run.new(tuning, seed_value)
 	run.beamed_up.connect(_on_beamed_up)
 	run.combo.connect(func(n: int) -> void:
-		_popup(run.ufo_pos + Vector2(0, -14), "DOUBLE MOO" if n == 2 else "%dx MOO" % n, Style.GOLD)
+		_popup(run.ufo_pos + Vector2(0, -14), "DOUBLE MOO" if n == 2 else "%d× MOO" % n, Style.GOLD)
 		_sfx(&"combo"))
 	run.caught.connect(_on_caught)
 	run.barked.connect(func() -> void:
 		_bark_at = _time
-		_popup(Vector2(run.tuning.dog_x + 2, run.tuning.ground_y - 22), "WOOF", Style.INK, POPUP_TIME, &"bubble")
+		_popup(Vector2(run.tuning.dog_x + DOG_MOUTH.x, run.tuning.ground_y + DOG_MOUTH.y), "WOOF", Style.INK, POPUP_TIME, &"bubble")
 		_sfx(&"bark"))
 	run.hour_started.connect(func(_h: int) -> void: _sfx(&"hour"))
 	run.finished.connect(func(score: int, cause: StringName) -> void:
@@ -161,7 +170,7 @@ func _on_beamed_up(item: Liftable, points: int, lit: bool) -> void:
 	if lit and item.is_cow():
 		# Beside the saucer, towards the middle of the screen (above it is the top strip).
 		var side := -1.0 if item.x > 160.0 else 1.0
-		_popup(at + Vector2(side * 42.0, 10.0), "NERVES x2", Style.LAMP)
+		_popup(at + Vector2(side * 42.0, 10.0), "NERVES ×2", Style.LAMP)
 	_sfx(&"moo" if item.is_cow() else &"pop")
 
 
@@ -183,7 +192,7 @@ func _on_caught(who: StringName, percent: int, kind: int) -> void:
 	var w: Watcher = run.farmer if who == &"farmer" else run.grandma
 	_slipper = {"from": _window_rect(w).get_center(), "to": run.ufo_pos, "at": _time + SLIPPER_WINDUP}
 	var cargo := "%s AT %d%%" % [cargo_word(kind), percent] if kind >= 0 else "EMPTY BEAM"
-	_popup(Vector2(160, 70), "CAUGHT - " + cargo, Style.DANGER, CAUGHT_TIME, &"stamp")
+	_popup(Vector2(160, 70), "CAUGHT – " + cargo, Style.DANGER, CAUGHT_TIME, &"stamp")
 	_trauma = 0.8
 	_sfx(&"slipper")
 
@@ -208,7 +217,8 @@ func _watch_windows() -> void:
 		if before != w.state:
 			_state_at[w.who] = _time
 		if before == S.LOOK and w.state == S.SLEEP:
-			var at := _window_rect(w).get_center() + Vector2(14, -10)
+			# The tail points into the lit window the voice comes from.
+			var at := _window_rect(w).get_center() + Vector2(2, -3)
 			_popup(at, "Hm.", Style.INK, POPUP_TIME, &"bubble")
 			# Grandma's "Hm." is the same murmur, higher.
 			_sfx(&"hm", 1.0 if w.who == &"farmer" else 1.35)
@@ -341,27 +351,50 @@ func _outlined(font: Font, at: Vector2, text: String, width: float, size: int, c
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
 
 
-## A speech bubble with a tail pointing down-left to whoever said it.
+## A speech bubble on the art's texel grid: TEXT paper, a one-texel INK line
+## and cut corners, its tail running down to the speaker at p["pos"], the
+## words centred. It rises one texel into place and fades over its last 0.2 s.
 func _draw_bubble(p: Dictionary) -> void:
-	var k: float = Juice.pop(p["age"] / 0.2)
-	if k <= 0.05:
-		return
 	var text: String = p["text"]
-	var w := Style.BODY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x + 6.0
-	var at: Vector2 = (p["pos"] as Vector2).round()
-	draw_set_transform(at, 0.0, Vector2.ONE * minf(k, 1.15))
-	var box := Rect2(-w / 2.0, -10.0, w, 10.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(-w / 2.0 + 3, 0), Vector2(-w / 2.0 + 8, 0), Vector2(-w / 2.0, 4)]), Style.TEXT)
-	draw_rect(box, Style.TEXT)
-	draw_rect(box, Style.INK, false, 0.5)
-	draw_string(Style.BODY, Vector2(-w / 2.0, -2.0), text, HORIZONTAL_ALIGNMENT_CENTER, w, Style.SIZE, p["color"])
-	draw_set_transform(Vector2.ZERO)
+	var tip: Vector2 = p["pos"]
+	var box := bubble_box(tip, Style.BODY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x)
+	if p["age"] < 0.08:
+		box.position.y += TEXEL
+	var a := clampf((p["life"] - p["age"]) / BUBBLE_OUT, 0.0, 1.0)
+	var paper := Color(Style.TEXT, a)
+	var ink := Color(Style.INK, a)
+	var t := TEXEL
+	var bx := clampf(_snap(tip.x - 2.5), box.position.x + 2.0, box.end.x - 7.0)
+	var bottom := box.end.y
+	_cut_rect(box, ink)
+	draw_colored_polygon(PackedVector2Array([Vector2(bx - t, bottom - t), Vector2(bx + 5.0 + t, bottom - t), tip + Vector2(0, t)]), ink)
+	_cut_rect(box.grow(-t), paper)
+	draw_colored_polygon(PackedVector2Array([Vector2(bx, bottom - 2.0 * t), Vector2(bx + 5.0, bottom - 2.0 * t), tip + Vector2(0, -t)]), paper)
+	draw_string(Style.BODY, Vector2(box.position.x, box.position.y + 9.5), text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, Style.SIZE, Color(p["color"], a))
+
+
+## Where a bubble's box goes: above its tip, centred on it, inside the screen.
+static func bubble_box(tip: Vector2, text_w: float) -> Rect2:
+	var w := maxf(_snap(text_w) + BUBBLE_PAD * 2.0, 16.0)
+	var x := clampf(_snap(tip.x - w / 2.0), 2.0, 318.0 - w)
+	var y := maxf(_snap(tip.y - BUBBLE_TAIL - BUBBLE_H), 14.0)
+	return Rect2(x, y, w, BUBBLE_H)
+
+
+static func _snap(v: float) -> float:
+	return roundf(v / TEXEL) * TEXEL
+
+
+## A rectangle with its corner texels cut, for a softer pixel-art box.
+func _cut_rect(r: Rect2, c: Color) -> void:
+	draw_rect(Rect2(r.position.x + TEXEL, r.position.y, r.size.x - 2.0 * TEXEL, r.size.y), c)
+	draw_rect(Rect2(r.position.x, r.position.y + TEXEL, r.size.x, r.size.y - 2.0 * TEXEL), c)
 
 
 ## CAUGHT lands like a rubber stamp: big, thumping down to size, with
 ## what was in the beam underneath.
 func _draw_stamp(p: Dictionary) -> void:
-	var parts: PackedStringArray = (p["text"] as String).split(" - ")
+	var parts: PackedStringArray = (p["text"] as String).split(" – ")
 	ScreenKit.stamp(self, parts[0], parts[1] if parts.size() > 1 else "", p["pos"], p["color"], p["age"])
 
 

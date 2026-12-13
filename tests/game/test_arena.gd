@@ -40,13 +40,13 @@ func test_a_cow_aboard_pops_its_points() -> void:
 	var arena := _arena()
 	var cow := Liftable.make(Liftable.Kind.COW, 100.0, arena.run.tuning)
 	arena.run.beamed_up.emit(cow, 4, true)
-	assert_array(arena.popup_texts()).contains(["+4", "NERVES x2"])
+	assert_array(arena.popup_texts()).contains(["+4", "NERVES ×2"])
 
 
 func test_a_catch_shows_how_far_the_cow_got() -> void:
 	var arena := _arena()
 	arena.run.caught.emit(&"farmer", 89, Liftable.Kind.COW)
-	assert_array(arena.popup_texts()).contains(["CAUGHT - COW AT 89%"])
+	assert_array(arena.popup_texts()).contains(["CAUGHT – COW AT 89%"])
 
 
 func test_a_catch_stamp_names_what_was_in_the_beam() -> void:
@@ -55,7 +55,7 @@ func test_a_catch_stamp_names_what_was_in_the_beam() -> void:
 	arena.run.caught.emit(&"grandma", 30, Liftable.Kind.LAUNDRY)
 	arena.run.caught.emit(&"farmer", 0, Liftable.Kind.CALF)
 	arena.run.caught.emit(&"farmer", 0, -1)
-	assert_array(arena.popup_texts()).contains(["CAUGHT - CHICKEN AT 64%", "CAUGHT - LONG JOHNS AT 30%", "CAUGHT - CALF AT 0%", "CAUGHT - EMPTY BEAM"])
+	assert_array(arena.popup_texts()).contains(["CAUGHT – CHICKEN AT 64%", "CAUGHT – LONG JOHNS AT 30%", "CAUGHT – CALF AT 0%", "CAUGHT – EMPTY BEAM"])
 
 
 func test_start_again_clears_the_previous_run() -> void:
@@ -71,7 +71,7 @@ func test_words_have_their_look() -> void:
 	arena.run.barked.emit()
 	var cow := Liftable.make(Liftable.Kind.COW, 100.0, arena.run.tuning)
 	arena.run.beamed_up.emit(cow, 2, false)
-	assert_str(arena.popup_kind("CAUGHT - COW AT 89%")).is_equal("stamp")
+	assert_str(arena.popup_kind("CAUGHT – COW AT 89%")).is_equal("stamp")
 	assert_str(arena.popup_kind("WOOF")).is_equal("bubble")
 	assert_str(arena.popup_kind("+2")).is_equal("word")
 
@@ -159,3 +159,14 @@ func test_the_hum_stops_when_the_night_ends_with_the_button_held() -> void:
 	arena.run.is_over = true
 	arena._physics_process(DT)
 	assert_bool(sound.humming).is_false()
+
+
+func test_a_speech_bubble_sits_over_its_speaker_and_stays_on_screen() -> void:
+	var t := Tuning.new()
+	var dog := Vector2(t.dog_x, t.ground_y) + Arena.DOG_MOUTH
+	for tip in [dog, Arena.WINDOW.get_center() + Vector2(2, -3), Arena.ATTIC.get_center() + Vector2(2, -3)]:
+		for text in ["WOOF", "Hm."]:
+			var box := Arena.bubble_box(tip, Style.BODY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x)
+			assert_bool(Rect2(0, 0, 320, 180).encloses(box)).is_true()
+			assert_float(box.end.y).is_less_equal(tip.y - Arena.BUBBLE_TAIL + 0.01)
+			assert_bool(box.position.x <= tip.x and tip.x <= box.end.x).is_true()

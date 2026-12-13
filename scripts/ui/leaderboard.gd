@@ -41,7 +41,7 @@ static func shown_rows(table: ScoreTable, today_start: int) -> Array[Dictionary]
 static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank := 0, footer := Footer.NONE, live_score := -1, backdrop := 1.0) -> void:
 	ScreenKit.backdrop(ci, backdrop)
 	var box := Rect2(40, 6, 240, 168)
-	ScreenKit.panel(ci, box, "TODAY'S TOP SAUCERS")
+	ScreenKit.panel(ci, box, "TODAY’S TOP SAUCERS")
 	if table == null:
 		return
 	var rows := shown_rows(table, today_start)

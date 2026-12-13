@@ -55,7 +55,7 @@ func _draw() -> void:
 	for i in lines.size():
 		var at := cells[i]
 		ScreenKit.sprite(self, ScreenKit.kind_key(lines[i]["kind"]), at, 1.5, 0)
-		ScreenKit.text(self, "x%d" % lines[i]["count"], Vector2(at.x - STEP * 0.5, at.y + 26.0), Style.SIZE, Style.TEXT, STEP)
+		ScreenKit.text(self, "×%d" % lines[i]["count"], Vector2(at.x - STEP * 0.5, at.y + 26.0), Style.SIZE, Style.TEXT, STEP)
 		var name := label(lines[i]["kind"])
 		if name != "":
 			ScreenKit.text(self, name, Vector2(at.x - STEP * 0.5, at.y + 35.0), Style.SIZE, Style.MUTED, STEP)

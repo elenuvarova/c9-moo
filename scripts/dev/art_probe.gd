@@ -200,11 +200,11 @@ func _shoot_words() -> void:
 	for age in [0.05, 0.3, 0.7]:
 		arena._popups.clear()
 		arena._popup(Vector2(120, run.tuning.ufo_y - 20), "+2", Style.GOLD)
-		arena._popup(Vector2(162, run.tuning.ufo_y - 10), "NERVES x2", Style.LAMP)
+		arena._popup(Vector2(162, run.tuning.ufo_y - 10), "NERVES ×2", Style.LAMP)
 		arena._popup(Vector2(305, 40), "DOUBLE MOO", Style.GOLD)
 		arena._popup(Vector2(run.tuning.dog_x + 2, run.tuning.ground_y - 22), "WOOF", Style.INK, 1.0, &"bubble")
-		arena._popup(Vector2(60, 128), "Hm.", Style.INK, 1.0, &"bubble")
-		arena._popup(Vector2(160, 80), "CAUGHT - COW AT 89%", Style.DANGER, 1.2, &"stamp")
+		arena._popup(Arena.WINDOW.get_center() + Vector2(2, -3), "Hm.", Style.INK, 1.0, &"bubble")
+		arena._popup(Vector2(160, 80), "CAUGHT – COW AT 89%", Style.DANGER, 1.2, &"stamp")
 		for p in arena._popups:
 			p["age"] = age
 		arena.queue_redraw()
