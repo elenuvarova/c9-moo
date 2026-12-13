@@ -33,3 +33,7 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 **Mutation note.** On 12 Dec an agent broke 52 rules one at a time in a scratch clone (`b28bc52`) and ran the whole suite after each: 39 were caught. Tests were added for the 13 that survived (`9dd262e` and the commit after it), and all 13 were run again against them: all caught. Harness and logs were scratch files, not kept in the repo.
 
 **Not claimed anywhere:** that people have played it at a booth (no playtest yet), that the sounds were heard (they were measured), that it runs on Windows or a real phone (not yet tried), or any player numbers.
+
+## Re-count 13 Dec 2026 (ontwrpn.com case, Moo part)
+
+At `e26dbe2`: 87 commits from 8 to 13 Dec (1 / 13 / 42 / 5 / 25 / 1 per day); 309 test cases, 0 failures; 36 sprite files, 14 effects, 1 music theme; no commit co-authored by Junie. Soak 3000 cycles, 7,200 bot nights and the 52 mutations are quoted from the 12 Dec rows above. On 13 Dec WOOF and "Hm." were redrawn with their tails at the speaker, the popups took "×" and an en dash, and the live build https://moo.ontwrpn.com serves `e26dbe2`. Still not claimed: a playtest, sounds heard by a person, a real phone.
