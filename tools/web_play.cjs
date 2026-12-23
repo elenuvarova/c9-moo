@@ -89,11 +89,30 @@ async function session(browser, port, out, name, opts = {}) {
 	const page = await context.newPage();
 	// Lets a scenario ask what every AudioContext is doing. The page's own script wraps the class
 	// too (it wakes the sound on a tap), so this one goes underneath it.
+	// And no sound, whatever the browser: Chromium and Firefox are muted when they start, WebKit
+	// has no such switch, so what the page sends to the speakers passes a closed tap first. The tap
+	// is what every reader of ctx.destination gets (a wrapper above this one included), and a probe
+	// behind it reports what still gets through: window.__leak() must stay 0.
 	await page.addInitScript(() => {
 		const all = [], Real = window.AudioContext;
-		if (!Real) { window.__audio = () => []; return; }
-		window.AudioContext = class extends Real { constructor(o) { super(o); all.push(this); } };
+		if (!Real) { window.__audio = () => []; window.__leak = () => 0; return; }
+		const taps = new WeakMap(), probes = [];
+		window.AudioContext = class extends Real {
+			constructor(o) {
+				super(o); all.push(this);
+				const speakers = super.destination, shut = this.createGain(), probe = this.createAnalyser();
+				shut.gain.value = 0; shut.connect(probe); probe.connect(speakers);
+				Object.defineProperty(shut, "maxChannelCount", { value: speakers.maxChannelCount });
+				taps.set(this, shut); probes.push(probe);
+			}
+			get destination() { return taps.get(this); }
+		};
 		window.__audio = () => all.map((c) => c.state);
+		window.__leak = () => {
+			let top = 0; const buf = new Float32Array(2048);
+			for (const a of probes) { a.getFloatTimeDomainData(buf); for (const v of buf) top = Math.max(top, Math.abs(v)); }
+			return top;
+		};
 	});
 	// Every state the game reports, not only the one a scenario happens to ask for: the game sets
 	// window.__moo once a frame, and a night's referee (tools/web_player.cjs) wants them all.
@@ -363,10 +382,12 @@ const SCENARIOS = {
 		await s.start();
 		await s.down("Space");
 		const seen = {}; let last = 0;
+		let leak = 0;
 		for (const end = Date.now() + 70000; Date.now() < end;) {
 			await sleep(100);
 			const st = await s.state();
 			if (st.screen !== "play") break;
+			leak = Math.max(leak, await s.page.evaluate(() => window.__leak()));
 			if (st.caught !== last) { last = st.caught; seen["catch " + last] = +(await peak(false)).toFixed(3); }
 		}
 		await s.up("Space");
@@ -375,6 +396,7 @@ const SCENARIOS = {
 		const report = await peak(true);
 		s.info("peaks", { ...seen, night: +night.toFixed(3), report: +report.toFixed(3) });
 		s.check(night > 0.05, "the night is heard at all", +night.toFixed(3));
+		s.check(leak === 0, "and none of it reaches this machine's speakers", leak);
 		s.check(night <= 1.0 && report <= 1.0, "nothing goes over full scale", { night: +night.toFixed(3), report: +report.toFixed(3) });
 		await s.close();
 	},
