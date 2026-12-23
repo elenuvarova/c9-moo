@@ -88,6 +88,29 @@ func test_a_start_press_held_into_the_night_is_a_player_and_is_asked_to_let_go()
 	assert_array(m.arena.popup_texts()).contains(["LET GO"])
 
 
+func test_a_tap_that_starts_the_night_is_not_told_to_let_go() -> void:
+	# A person's press lasts a tenth of a second or two: longer than the frame the night starts
+	# on. The first word over the saucer must not be "LET GO" in the second they learn to hold.
+	for held: float in [0.1, 0.2, 0.3]:
+		var m := _main()
+		_beam = true
+		m._process(DT)
+		assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+		_play_frames(m, held)
+		_beam = false
+		_play_frames(m, 0.1)
+		assert_array(m.arena.popup_texts()).override_failure_message("a press of %.1f s" % held).not_contains(["LET GO"])
+		m.free()
+
+
+func test_a_start_press_still_down_after_most_of_a_second_is_told_to_let_go() -> void:
+	var m := _main()
+	_beam = true
+	m._process(DT)
+	_play_frames(m, 0.8)
+	assert_array(m.arena.popup_texts()).contains(["LET GO"])
+
+
 func test_bot_starts_and_plays() -> void:
 	var m := _main()
 	m.use_bot()

@@ -37,6 +37,9 @@ const SHUTTER_TIME := 0.12
 const BARK_SHOW := 1.0
 ## "LET GO" over a saucer still held after its tumble, repeated this often.
 const LET_GO_EVERY := 2.0
+## The press that starts a night lasts a tenth of a second or two for most
+## people: it is asked to let go only once it has plainly stayed down.
+const LET_GO_AFTER := 0.5
 ## Grandma leans out of the small attic window, so she is drawn smaller.
 const GRANDMA_TEXEL := 0.3
 ## The farmhouse: walls, the farmer's window and grandma's attic window.
@@ -89,6 +92,8 @@ var _bark_at := -10.0
 var _swap_at := -10.0
 ## When "LET GO" last showed; -INF while the button is not stuck after a catch.
 var _let_go_at := -INF
+## How long the press that started the night (or closed the menu) has stayed down.
+var _blocked_for := 0.0
 ## Loaded sprites and the part of each image that is not transparent.
 var _tex := {}
 var _used := {}
@@ -160,7 +165,8 @@ func _physics_process(delta: float) -> void:
 		var blocked := bool(input.get("blocked", false))
 		run.step(delta, input["move"], input["beam"], blocked)
 		_watch_windows()
-		_ask_to_let_go(blocked)
+		_blocked_for = _blocked_for + delta if blocked else 0.0
+		_ask_to_let_go(blocked and _blocked_for >= LET_GO_AFTER)
 	if sound != null:
 		sound.hum(run != null and not run.is_over and run.beam.on, _hum_pitch())
 	if run != null:
