@@ -9,6 +9,14 @@ const K := Liftable.Kind
 const S := Watcher.State
 ## How long pop-up words stay on screen (s).
 const POPUP_TIME := 1.0
+## Floating words: how fast they rise (px/s), the least gap between two, and
+## where a word that would cover another may go instead (steps to the side,
+## lines down).
+const WORD_RISE := 6.0
+const WORD_GAP := 1.0
+const WORD_SIDE := 4.0
+const WORD_SIDE_STEPS := 20
+const WORD_LINES: Array[float] = [0.0, 13.0, 19.0, 26.0, 32.0, 39.0]
 ## Speech bubbles. pos is the tail's tip, at the speaker: the dog's mouth (he
 ## faces left, from his spot at dog_x on the ground), or the window. One art
 ## texel is 0.5 units, so the line, the corners and the steps are 0.5.
@@ -240,7 +248,41 @@ func _watch_windows() -> void:
 ## kind: &"word" floats up with an outline, &"bubble" is a speech bubble
 ## (WOOF, "Hm."), &"stamp" is the CAUGHT stamp.
 func _popup(at: Vector2, text: String, color: Color, life := POPUP_TIME, kind := &"word") -> void:
+	if kind == &"word":
+		at = _free_spot(at, text, life)
 	_popups.append({"pos": at, "text": text, "color": color, "age": 0.0, "life": life, "kind": kind})
+
+
+## Where a new floating word goes so that it covers no word already there:
+## the spot asked for, else the nearest clear one beside it, else a line or two
+## lower. (Two cows under a lit window in one hold put five words in one place.)
+func _free_spot(at: Vector2, text: String, life: float) -> Vector2:
+	if _word_fits(at, text, life):
+		return at
+	var best := at
+	var best_cost := INF
+	for dy: float in WORD_LINES:
+		for i in range(-WORD_SIDE_STEPS, WORD_SIDE_STEPS + 1):
+			# Sideways first: a step down the screen costs as much as four to the side.
+			var cost := absf(i) * WORD_SIDE + dy * 4.0
+			if cost < best_cost and _word_fits(at + Vector2(i * WORD_SIDE, dy), text, life):
+				best = at + Vector2(i * WORD_SIDE, dy)
+				best_cost = cost
+	return best
+
+
+## True if a word born at `at` keeps WORD_GAP away from every live word for as
+## long as both float.
+func _word_fits(at: Vector2, text: String, life: float) -> bool:
+	for p in _popups:
+		if p["kind"] != &"word":
+			continue
+		var both: float = minf(float(p["life"]) - float(p["age"]), life)
+		for k: float in [0.0, 0.5, 1.0]:
+			var mine := word_box(at, text, both * k).grow(WORD_GAP)
+			if mine.intersects(word_box(p["pos"], p["text"], float(p["age"]) + both * k)):
+				return false
+	return true
 
 
 ## The look of the first pop-up showing `text`, or "" if none.
@@ -344,11 +386,23 @@ func _draw_word(p: Dictionary) -> void:
 ## Where a floating word's baseline is centred now: on screen and below the
 ## top strip.
 func _word_at(p: Dictionary) -> Vector2:
-	var at: Vector2 = (p["pos"] + Vector2(0, -6.0 * p["age"])).round()
-	var half := _word_width(p["text"]) / 2.0
+	return word_spot(p["pos"], p["text"], p["age"])
+
+
+## The same for a word born at `pos`, `age` seconds on: it floats up WORD_RISE
+## a second, kept on the screen and below the top strip.
+static func word_spot(pos: Vector2, text: String, age: float) -> Vector2:
+	var at := (pos + Vector2(0, -WORD_RISE * age)).round()
+	var half := _word_width(text) / 2.0
 	at.x = clampf(at.x, half + 2.0, 318.0 - half)
 	at.y = maxf(at.y, 24.0)
 	return at
+
+
+## The box that word takes on the field.
+static func word_box(pos: Vector2, text: String, age: float) -> Rect2:
+	var w := _word_width(text)
+	return Rect2(word_spot(pos, text, age) - Vector2(w / 2.0, Style.DISPLAY_SIZE - 2.0), Vector2(w, Style.DISPLAY_SIZE))
 
 
 static func _word_width(text: String) -> float:
@@ -367,8 +421,7 @@ func qa_popups() -> Array:
 			&"stamp":
 				box = ScreenKit.stamp_box(p["text"], p["pos"])
 			_:
-				var w := _word_width(p["text"])
-				box = Rect2(_word_at(p) - Vector2(w / 2.0, Style.DISPLAY_SIZE - 2.0), Vector2(w, Style.DISPLAY_SIZE))
+				box = word_box(p["pos"], p["text"], p["age"])
 		out.append({text = p["text"], kind = String(p["kind"]), x = box.position.x, y = box.position.y, w = box.size.x, h = box.size.y})
 	return out
 

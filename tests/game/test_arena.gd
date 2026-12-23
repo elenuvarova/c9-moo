@@ -170,3 +170,86 @@ func test_a_speech_bubble_sits_over_its_speaker_and_stays_on_screen() -> void:
 			assert_bool(Rect2(0, 0, 320, 180).encloses(box)).is_true()
 			assert_float(box.end.y).is_less_equal(tip.y - Arena.BUBBLE_TAIL + 0.01)
 			assert_bool(box.position.x <= tip.x and tip.x <= box.end.x).is_true()
+
+
+## The boxes of the floating words on screen now, by their text.
+func _word_boxes(arena: Arena) -> Array:
+	var out := []
+	for w: Dictionary in arena.qa_popups():
+		if w["kind"] == "word":
+			out.append({"text": w["text"], "box": Rect2(w["x"], w["y"], w["w"], w["h"])})
+	return out
+
+
+## Lets the words float for their whole life and returns the first two that
+## touch, as "A over B at 0.35 s"; "" when none ever does. Every word must also
+## stay on the screen and under the top strip.
+func _first_overlap(arena: Arena) -> String:
+	for step in 70:
+		var words := _word_boxes(arena)
+		for i in words.size():
+			var a: Rect2 = words[i]["box"]
+			if a.position.x < 0.0 or a.end.x > 320.0 or a.position.y < 12.0:
+				return "%s off the field at %.2f s: %s" % [words[i]["text"], step * DT, a]
+			for j in range(i + 1, words.size()):
+				if a.intersects(words[j]["box"]):
+					return "%s over %s at %.2f s" % [words[i]["text"], words[j]["text"], step * DT]
+		for p: Dictionary in arena._popups:
+			p["age"] += DT
+		arena._popups = arena._popups.filter(func(p: Dictionary) -> bool: return p["age"] < p["life"])
+	return ""
+
+
+func test_a_word_alone_floats_where_it_was_put() -> void:
+	var arena := _arena()
+	arena._popup(Vector2(160, 60), "DOUBLE MOO", Style.GOLD)
+	var box: Rect2 = _word_boxes(arena)[0]["box"]
+	assert_float(box.get_center().x).is_equal_approx(160.0, 0.6)
+	assert_float(box.end.y).is_equal_approx(62.0, 0.6)
+
+
+func test_two_words_at_one_spot_do_not_cover_each_other() -> void:
+	var arena := _arena()
+	arena._popup(Vector2(160, 24), "+2", Style.GOLD)
+	arena._popup(Vector2(162, 24), "+1", Style.GOLD)
+	assert_str(_first_overlap(arena)).is_equal("")
+
+
+func test_the_bonus_word_keeps_clear_of_the_points_and_the_nerves() -> void:
+	# Two cows under a lit window in one hold, then the button is let go: the
+	# best moment of a night puts five words in one place.
+	for x: float in [20.0, 90.0, 160.0, 240.0, 300.0]:
+		var arena := _arena()
+		var side := -1.0 if x > 160.0 else 1.0
+		arena._popup(Vector2(x - 3, 24), "+4", Style.GOLD)
+		arena._popup(Vector2(x - 3 + side * 42.0, 34), "NERVES ×2", Style.LAMP)
+		for i in 12:
+			for p: Dictionary in arena._popups:
+				p["age"] += DT
+		arena._popup(Vector2(x + 2, 24), "+2", Style.GOLD)
+		arena._popup(Vector2(x + 2 + side * 42.0, 34), "NERVES ×2", Style.LAMP)
+		arena._popup(Vector2(x, 30), "DOUBLE MOO", Style.GOLD)
+		assert_int(_word_boxes(arena).size()).is_equal(5)
+		assert_str(_first_overlap(arena)).override_failure_message("saucer at %d: %s" % [x, _first_overlap(arena)]).is_equal("")
+
+
+func test_a_moved_word_stays_near_where_it_belongs() -> void:
+	var arena := _arena()
+	arena._popup(Vector2(160, 24), "+2", Style.GOLD)
+	arena._popup(Vector2(160, 30), "DOUBLE MOO", Style.GOLD)
+	var moved: Rect2 = _word_boxes(arena)[1]["box"]
+	assert_bool(moved.intersects(_word_boxes(arena)[0]["box"])).is_false()
+	assert_float(absf(moved.get_center().x - 160.0)).is_less(60.0)
+	assert_float(moved.end.y).is_less(64.0)
+
+
+func test_a_word_takes_its_own_spot_again_once_the_old_one_is_gone() -> void:
+	var arena := _arena()
+	arena._popup(Vector2(160, 30), "LET GO", Style.LAMP)
+	for p: Dictionary in arena._popups:
+		p["age"] = 2.0
+	arena._popups = arena._popups.filter(func(p: Dictionary) -> bool: return p["age"] < p["life"])
+	arena._popup(Vector2(160, 30), "LET GO", Style.LAMP)
+	var box: Rect2 = _word_boxes(arena)[0]["box"]
+	assert_float(box.get_center().x).is_equal_approx(160.0, 0.6)
+	assert_float(box.end.y).is_equal_approx(32.0, 0.6)
