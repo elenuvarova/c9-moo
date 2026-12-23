@@ -527,6 +527,7 @@ function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = 
 // pass). Returns the referee with the night's story. `opts.hands` presses; `opts.onEvent(event,
 // state)` is called for catches, hours and the like so a scenario can take a picture.
 // `opts.speed`: how many times faster than life the game's clock runs (the hands keep up).
+// `opts.reads`: ms the player looks at the screen before touching anything.
 async function play(s, manner, opts = {}) {
 	const m = typeof manner === "string" ? MANNERS[manner] : manner;
 	const hands = opts.hands || keyboardHands(s);
@@ -555,6 +556,7 @@ async function play(s, manner, opts = {}) {
 			for (const f of await s.frames()) take(f);
 			for (; told < referee.events.length; told++) if (opts.onEvent) await opts.onEvent(referee.events[told], st);
 		}
+		if (now < t0 + (opts.reads || 0) / k) { await hands.hold(0, false); await sleep(22); continue; }
 		if (m.random) {
 			if (now >= thinkAt) { thinkAt = now + m.think * (0.3 + 1.4 * rng()) / k; mash = [Math.floor(rng() * 3) - 1, rng() < 0.6]; }
 			await hands.hold(mash[0], mash[1]);
@@ -650,7 +652,7 @@ const night = (manner, cap, hands, more = {}) => async (open) => {
 	// SHOOT=combo,caught takes a picture at those events too.
 	const shoot = [...(more.shoot || []), ...(process.env.SHOOT ? process.env.SHOOT.split(",") : [])];
 	const onEvent = async (ev) => { if (shoot.includes(ev.kind) && shots < 8) { shots += 1; await s.shot(`${ev.kind.replace(/ /g, "-")}-${String(ev.words || ev.what || ev.by || "").replace(/[^A-Za-z0-9]+/g, "-")}`); } };
-	const referee = await play(s, manner, { seed: more.seed || 7, hands: hands ? await hands(s) : undefined, speed: more.speed, seconds: cap + 40, onEvent });
+	const referee = await play(s, manner, { seed: more.seed || 7, hands: hands ? await hands(s) : undefined, speed: more.speed, seconds: cap + 40, onEvent, reads: more.reads });
 	verdict(s, referee, `${manner} ${cap} s`, more.must || []);
 	if (process.env.STORY) console.log(JSON.stringify(referee.events));
 	await s.close();
@@ -666,6 +668,8 @@ const SCENARIOS = {
 	referee_reckless: night("reckless", 90, null, { must: ["catch", "after a catch: a second of tumble, then 1.5 s of safety", "the stamp names the cargo"] }),
 	referee_glutton: night("glutton", 120, null, { seed: 3 }),
 	referee_masher: night("masher", 60),
+	// A visitor who reads the screen for five seconds first: the calf must still be there.
+	referee_reader: night("casual", 60, null, { seed: 5, reads: 5000, must: ["the first calf waits for the first beam"] }),
 	// The longest night, which is where the dog, grandma and the fast farmer live.
 	referee_long: night("skilled", 150, null, { seed: 11, must: ["grandma looks out only from 02:00, after the farmer", "dog arrives"] }),
 };
