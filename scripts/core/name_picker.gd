@@ -22,10 +22,27 @@ var slot := 0
 var _letters: Array[String] = ["A", "A", "A"]
 var _previous_move := Vector2.ZERO
 var _repeat_left := 0.0
+## The way the stick was already pushed as the screen opened, per axis (-1, 0
+## or 1): not a push of this screen, so it does nothing until it is let go.
+var _held_before := Vector2.ZERO
+
+
+func _init(held := Vector2.ZERO) -> void:
+	_held_before = Vector2(signf(held.x) if absf(held.x) > 0.5 else 0.0, signf(held.y) if absf(held.y) > 0.5 else 0.0)
 
 
 ## True when the button was pressed on the last letter: the name is done.
 func tick(dt: float, move: Vector2, pressed: bool) -> bool:
+	if _held_before.x != 0.0:
+		if absf(move.x) > 0.5 and signf(move.x) == _held_before.x:
+			move.x = 0.0
+		else:
+			_held_before.x = 0.0
+	if _held_before.y != 0.0:
+		if absf(move.y) > 0.5 and signf(move.y) == _held_before.y:
+			move.y = 0.0
+		else:
+			_held_before.y = 0.0
 	if absf(move.x) > 0.5 and absf(_previous_move.x) <= 0.5:
 		slot = posmod(slot + (1 if move.x > 0.0 else -1), 3)
 	var vertical := absf(move.y) > 0.5

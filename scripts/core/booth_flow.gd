@@ -38,6 +38,8 @@ var _was_pressed := true
 ## the night does not pick a pilot on the way back.
 const PILOT_WAIT := 2
 var _pilot_dir := 0
+## The stick as of the last tick: what is held when a screen opens.
+var _move := Vector2.ZERO
 ## Seconds the button has been let go on this screen, and whether the screen
 ## takes it yet (press_rest, plus result_lock on the result).
 var _rest := 0.0
@@ -54,6 +56,7 @@ func tick(dt: float, input: Dictionary) -> void:
 	var delta := maxf(dt, 0.0)
 	screen_time += delta
 	var move: Vector2 = input.get("move", Vector2.ZERO)
+	_move = move
 	var pressed := bool(input.get("beam", false))
 	var just_pressed := pressed and not _was_pressed
 	_was_pressed = pressed
@@ -182,5 +185,5 @@ func _show(next: Screen) -> void:
 	_rest = 0.0
 	_armed = false
 	if next == Screen.NAME:
-		picker = NamePicker.new()
+		picker = NamePicker.new(_move)
 	screen_changed.emit(screen)

@@ -90,3 +90,30 @@ func test_letters_do_not_race_after_a_hitch() -> void:
 	for i in 5:
 		picker.tick(0.016, Vector2.UP, false)
 	assert_str(picker.name()).is_equal("CAA")
+
+
+func test_a_direction_held_as_the_screen_opens_is_not_a_push() -> void:
+	var picker := NamePicker.new(Vector2.LEFT)
+	for i in 60:
+		picker.tick(1.0 / 60.0, Vector2.LEFT, false)
+	assert_int(picker.slot).is_equal(0)
+	picker.tick(1.0 / 60.0, Vector2.ZERO, false)
+	picker.tick(1.0 / 60.0, Vector2.LEFT, false)
+	assert_int(picker.slot).is_equal(2)
+
+
+func test_up_held_as_the_screen_opens_spins_no_letter() -> void:
+	var picker := NamePicker.new(Vector2.UP)
+	for i in 120:
+		picker.tick(1.0 / 60.0, Vector2.UP, false)
+	assert_str(picker.name()).is_equal("AAA")
+	picker.tick(1.0 / 60.0, Vector2.ZERO, false)
+	picker.tick(1.0 / 60.0, Vector2.UP, false)
+	assert_str(picker.name()).is_equal("BAA")
+
+
+func test_the_other_way_works_while_one_direction_is_still_held_from_before() -> void:
+	var picker := NamePicker.new(Vector2.LEFT)
+	picker.tick(1.0 / 60.0, Vector2.LEFT, false)
+	picker.tick(1.0 / 60.0, Vector2.RIGHT, false)
+	assert_int(picker.slot).is_equal(1)

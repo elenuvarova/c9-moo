@@ -160,6 +160,26 @@ func test_no_name_screen_stays_open_longer_than_a_minute() -> void:
 	assert_array(confirmed).is_equal([50])
 
 
+func test_a_stick_held_through_the_report_does_not_save_the_name_on_one_press() -> void:
+	# Still flying left as the night ends: the held stick is not a push on the name screen.
+	var flow := _flow()
+	_start(flow)
+	flow.run_finished(50, &"dawn", 300)
+	var confirmed := []
+	flow.name_confirmed.connect(func(name: String, score: int) -> void: confirmed.append(name))
+	for i in int(2.0 / DT):
+		flow.tick(DT, _flow_input(false, Vector2.LEFT))
+	flow.tick(DT, _flow_input(true, Vector2.LEFT))
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+	for i in int(1.0 / DT):
+		flow.tick(DT, _flow_input(false, Vector2.LEFT))
+	assert_int(flow.picker.slot).is_equal(0)
+	flow.tick(DT, _flow_input(true, Vector2.LEFT))
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+	assert_int(flow.picker.slot).is_equal(1)
+	assert_array(confirmed).is_empty()
+
+
 func test_choosing_letters_keeps_the_name_screen_open() -> void:
 	var flow := _name_screen()
 	for i in int(40.0 / DT): # one arrow press a second for 40 s
