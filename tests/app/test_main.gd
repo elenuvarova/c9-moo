@@ -551,6 +551,25 @@ func test_a_button_held_all_night_is_heard_and_one_left_down_on_the_title_is_not
 	m.read_controls(100000)
 
 
+func test_a_button_stuck_under_the_operator_menu_is_judged_stuck_though_a_night_is_behind_it() -> void:
+	# The menu was opened during a night and something has lain on the button since. Behind the
+	# menu the screen is still the night, where a long hold is the game: but nobody is playing.
+	Controls._down_since.clear()
+	Controls._stuck.clear()
+	var m := _main()
+	_tap(m)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+	m.open_operator_menu()
+	_space(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(m.read_controls(0)["beam"]).is_true()
+	var heard: bool = m.read_controls(Controls.STUCK_MSEC)["beam"]
+	_space(false)
+	m.read_controls(Controls.STUCK_MSEC + 100)
+	assert_bool(heard).is_false()
+
+
 func test_a_window_that_loses_focus_lets_go_of_the_keyboard() -> void:
 	var m := _main()
 	_space(true)

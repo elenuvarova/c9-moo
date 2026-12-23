@@ -238,9 +238,10 @@ func _save_grab_logs() -> void:
 
 
 ## The booth's own keys and pads. During a night a held button is the game;
-## on every other screen one held for long is something resting on it.
+## on every other screen one held for long is something resting on it. Under
+## the operator menu nobody is playing, whatever screen is behind it.
 func read_controls(now := Time.get_ticks_msec()) -> Dictionary:
-	return Controls.read(now, flow != null and flow.screen == BoothFlow.Screen.PLAY)
+	return Controls.read(now, flow != null and flow.screen == BoothFlow.Screen.PLAY and _menu == null)
 
 
 func _notification(what: int) -> void:
