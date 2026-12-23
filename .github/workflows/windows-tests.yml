@@ -1,0 +1,50 @@
+# Runs the tests, a short soak and a few monkey seeds on Windows: a booth PC may be one, and the
+# game is developed on a Mac. It checks the code and the files it writes, not the exported .exe.
+name: Windows tests
+on:
+  push:
+    branches: ["proto/**"]
+    paths: ["scripts/**", "scenes/**", "tests/**", "data/**", "assets/**", "project.godot", ".github/workflows/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      MSYS_NO_PATHCONV: "1" # Git Bash would rewrite res:// paths
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot
+        run: |
+          curl -fsSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
+          dir="$(cygpath -u "$RUNNER_TEMP")/godot"
+          mkdir -p "$dir"
+          7z x -y -bso0 -o"$(cygpath -w "$dir")" godot.zip
+          rm godot.zip
+          bin="$(find "$dir" -name '*console.exe' | head -1)"
+          "$bin" --version
+          echo "GODOT_BIN=$bin" >> "$GITHUB_ENV"
+      - name: Import
+        run: '"$GODOT_BIN" --headless --path . --import || true'
+      - name: Tests
+        run: tools/test.sh
+      - name: Soak, 1000 nights
+        run: |
+          "$GODOT_BIN" --headless --path . res://scenes/dev/soak.tscn -- --runs=1000 2>&1 | tee soak.txt
+          grep -q "RESULT clean" soak.txt
+          if grep -q "SCRIPT ERROR" soak.txt; then exit 1; fi
+      - name: Monkey, 3 seeds
+        run: |
+          for seed in 1 2 3; do
+            "$GODOT_BIN" --headless --path . res://scenes/dev/monkey.tscn -- --seed=$seed --cycles=10 2>&1 | tee monkey.txt
+            grep -q "RESULT clean" monkey.txt
+            if grep -q "SCRIPT ERROR" monkey.txt; then exit 1; fi
+          done

@@ -1,0 +1,150 @@
+# Stand-ins for hardware: the exported Moo.exe on a real Windows, Moo.app on a Mac that did not
+# build it, a virtual gamepad and a virtual second monitor (both on Windows). [no mac] in the commit
+# message skips the Mac. macOS minutes are expensive: change its own files, or start it by hand.
+name: Stand-ins
+on:
+  push:
+    branches: ["proto/**"]
+    paths: ["tools/hands/**", "tools/export.sh", "export_presets.cfg", ".github/workflows/stand-ins.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stand-ins-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot and the templates it needs
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o godot.zip $base/Godot_v4.7.2-stable_linux.x86_64.zip
+          curl -fsSL -o t.tpz $base/Godot_v4.7.2-stable_export_templates.tpz
+          unzip -q godot.zip
+          dir="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$dir"
+          unzip -q -j t.tpz 'templates/web_nothreads*' templates/macos.zip 'templates/windows_release_x86_64*' templates/version.txt -d "$dir"
+          rm t.tpz
+          echo "GODOT_BIN=$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - run: '"$GODOT_BIN" --headless --path . --import || true'
+      - run: tools/export.sh all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: builds
+          path: |
+            build/web
+            build/macos/Moo.zip
+            build/windows/Moo-windows.zip
+          retention-days: 5
+          compression-level: 0
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      MSYS_NO_PATHCONV: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: builds, path: builds }
+      - name: Unpack the zip a booth would get
+        run: |
+          7z x -y -bso0 -ogame builds/windows/Moo-windows.zip
+          ls -la game
+          python -m pip install -q mss psutil
+      - name: Virtual gamepad driver
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          # vgamepad's own setup opens an installer window: unpack it and install its driver quietly.
+          curl -fsSL -o vg.tgz https://files.pythonhosted.org/packages/06/a5/990701a89ea8d7528a269c2be1ba71d888de38a762a1b0f8d8eae4c2be62/vgamepad-0.2.0.tar.gz
+          echo "6ac247e6441e194a0277b46f6f9abc02d7995de5ed8dc495b67eddd214364a88 *vg.tgz" | sha256sum -c
+          mkdir -p vg && tar xzf vg.tgz -C vg --strip-components=1
+          msi="$(find vg -name '*x64*.msi' | head -1)"; echo "$msi"
+          powershell -Command "exit (Start-Process -Wait -PassThru msiexec -ArgumentList '/i','$(cygpath -w "$PWD/$msi")','/qn','/norestart').ExitCode"
+      - name: Virtual monitor driver
+        continue-on-error: true
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/download/26.12.3/VirtualDisplayDriver-x64.Driver.Only.zip -OutFile vdd.zip
+          Invoke-WebRequest https://github.com/nefarius/nefcon/releases/download/v1.21.1/nefcon_v1.21.1.zip -OutFile nef.zip
+          if ((Get-FileHash vdd.zip).Hash -ne "9238068c6288e05445381e7bfb111d71e1a554d44f5f9293d5156d181c83c066") { throw "vdd.zip is not the file that was checked" }
+          if ((Get-FileHash nef.zip).Hash -ne "28292f4b1417484db6ad23c47ffc18ea99d3de3bdb3bbbe60c8ed11703a3780a") { throw "nef.zip is not the file that was checked" }
+          Expand-Archive vdd.zip vdd; Expand-Archive nef.zip nef
+          New-Item -ItemType Directory -Force C:/VirtualDisplayDriver | Out-Null
+          Copy-Item vdd/vdd_settings.xml C:/VirtualDisplayDriver/
+          $c = (Get-AuthenticodeSignature vdd/MttVDD.cat).SignerCertificate
+          Write-Host "signed by" $c.Subject
+          $s = New-Object System.Security.Cryptography.X509Certificates.X509Store("TrustedPublisher", "LocalMachine")
+          $s.Open("ReadWrite"); $s.Add($c); $s.Close()
+          $n = "nef/x64/nefconc.exe"
+          & $n --create-device-node --hardware-id Root\MttVDD --class-name Display --class-guid 4D36E968-E325-11CE-BFC1-08002BE10318
+          & $n --install-driver --inf-path vdd/MttVDD.inf
+          Start-Sleep 5
+          $id = (Get-PnpDevice -Class Display | Tee-Object -Variable all | Where-Object InstanceId -like "ROOT*").InstanceId
+          $all | Format-Table -AutoSize | Out-String | Write-Host
+          pnputil /disable-device "$id"
+          "MONITOR=$id" | Out-File -Append $env:GITHUB_ENV
+      - name: Play
+        timeout-minutes: 15
+        env: { PYTHONPATH: vg }
+        run: python tools/hands/check.py "$(cygpath -w "$PWD/game/Moo.exe")" shots "$MONITOR" visit gamepad monitor
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-shots, path: shots, retention-days: 5 }
+
+  mac:
+    needs: build
+    if: ${{ !contains(github.event.head_commit.message, '[no mac]') }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: builds, path: builds }
+      - name: A downloaded copy meets Gatekeeper
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          mkdir -p shots down
+          sw_vers; spctl --status || true
+          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;$(uuidgen)" builds/macos/Moo.zip
+          ditto -x -k builds/macos/Moo.zip down
+          xattr -r -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;$(uuidgen)" down/Moo.app
+          codesign --verify --deep --strict down/Moo.app && echo "signature ok"
+          spctl --assess -vv down/Moo.app || true
+          open down/Moo.app & # waits for a person while the dialog is up
+          sleep 10
+          screencapture -x shots/00-gatekeeper.png || true
+          pgrep -fl "Moo.app" || echo "not running: blocked"
+          pkill -f "Moo.app" || true
+          pkill CoreServicesUIAgent || true; kill %1 || true
+          # What Open Anyway amounts to.
+          xattr -dr com.apple.quarantine down/Moo.app
+          (open down/Moo.app &) ; sleep 8; pgrep -fl "Moo.app" || echo 'did not start'; screencapture -x shots/00-allowed.png || true; pkill -f "Moo.app" || true
+      - name: Signed, and opens once allowed
+        timeout-minutes: 3
+        run: |
+          codesign --verify --deep --strict down/Moo.app
+          xattr -dr com.apple.quarantine down/Moo.app
+          open down/Moo.app; sleep 8
+          pgrep -f "Contents/MacOS/Moo"
+          pkill -f "Contents/MacOS/Moo"; sleep 2
+      - name: Play
+        timeout-minutes: 10
+        run: |
+          xattr -dr com.apple.quarantine down/Moo.app || true
+          python3 -m venv v && v/bin/pip install -q pyobjc-framework-Quartz psutil
+          v/bin/python tools/hands/check.py "$PWD/down/Moo.app/Contents/MacOS/Moo" shots - visit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-shots, path: shots, retention-days: 5 }
