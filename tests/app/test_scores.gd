@@ -197,6 +197,91 @@ func test_a_damaged_file_that_cannot_be_moved_still_falls_back_to_the_copy() -> 
 	assert_array(_names()).is_equal(["NEW", "ABC"])
 
 
+## A full disk: the file is made, the bytes never arrive, and nothing says so (the engine does
+## not report a failed flush).
+class FullDiskScores extends Scores:
+	var arrives := 0
+	func _write(file_path: String, text: String) -> bool:
+		var file := FileAccess.open(file_path, FileAccess.WRITE)
+		file.store_string(text.left(arrives))
+		file.close()
+		return true
+
+
+func test_a_full_disk_does_not_empty_the_saved_scores() -> void:
+	for arrives: int in [0, 25]: # nothing at all, or the first few bytes
+		before_test()
+		_saved(["ABC", "DEF"])
+		var full := FullDiskScores.new()
+		full.arrives = arrives
+		full.path = PATH
+		full.load_table()
+		for i in 3:
+			full.submit("NEW", 30 + i)
+		# The names of this session cannot be kept; everything saved before is still there.
+		assert_array(_names()).is_equal(["DEF", "ABC"])
+		assert_array(full.table.top(10).map(func(r: Dictionary) -> String: return r["name"])).contains(["NEW"])
+
+
+func test_a_broken_file_never_replaces_the_good_copy() -> void:
+	_saved(["ABC", "DEF"])
+	FileAccess.open(PATH, FileAccess.WRITE).close() # emptied behind the game's back
+	var scores := Scores.new()
+	scores.path = PATH
+	scores.load_table()
+	scores.submit("GHI", 30)
+	assert_bool(ScoreTable.is_table(FileAccess.get_file_as_string(PATH + ".bak"))).is_true()
+	assert_array(_names()).is_equal(["GHI", "ABC"])
+
+
+## Another program holds scores.json as the game starts: it can be neither read nor moved.
+## Later it lets go.
+class LockedScores extends Scores:
+	var locked := true
+	func _read(file_path: String) -> String:
+		return LOCKED if locked and file_path == path else super(file_path)
+	func _rename(from: String, to: String) -> Error:
+		return ERR_FILE_CANT_WRITE if locked and (from == path or to == path) else super(from, to)
+
+
+func _locked() -> LockedScores:
+	_saved(["ABC", "DEF"])
+	_remove(PATH + ".bak") # the first start of this build over an older scores.json: no copy yet
+	var scores := LockedScores.new()
+	scores.path = PATH
+	scores.load_table()
+	assert_array(scores.table.top(10)).is_empty()
+	return scores
+
+
+func test_scores_in_a_file_locked_at_the_start_are_kept_once_it_is_let_go() -> void:
+	var scores := _locked()
+	scores.locked = false
+	scores.submit("GHI", 30)
+	scores.submit("JKL", 40)
+	assert_array(_names()).is_equal(["JKL", "GHI", "DEF", "ABC"])
+	assert_array(_set_aside()).is_empty()
+
+
+func test_a_file_held_for_the_whole_session_is_read_at_the_next_start() -> void:
+	var scores := _locked()
+	scores.submit("GHI", 30) # still held: this goes to .tmp
+	assert_array(_names()).is_equal(["GHI", "DEF", "ABC"])
+	var later := Scores.new()
+	later.path = PATH
+	later.load_table()
+	later.submit("JKL", 40)
+	later.submit("MNO", 50)
+	assert_array(_names()).is_equal(["MNO", "JKL", "GHI", "DEF", "ABC"])
+
+
+func test_a_reset_while_the_file_is_held_still_clears_it_later() -> void:
+	var scores := _locked()
+	scores.locked = false
+	scores.reset()
+	assert_array(_names()).is_empty()
+
+
 func test_the_pilot_survives_the_copies() -> void:
 	var scores := _saved(["ABC"])
 	scores.submit("JEL", 40, &"jelly")

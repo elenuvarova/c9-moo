@@ -18,17 +18,24 @@ var _today_until_msec := 0
 ## is missing, empty, damaged or locked falls back to the save before it (.bak).
 func load_table() -> void:
 	table = ScoreTable.new()
+	_unread = false
 	var newer := _read(path + ".tmp")
+	var text := _read(path)
 	if ScoreTable.is_table(newer):
 		push_warning("scores taken from %s.tmp" % path)
 		table = ScoreTable.from_json(newer)
+		# The file it never replaced was held by another program all the last
+		# session, and may hold scores that session never saw.
+		if ScoreTable.is_table(text):
+			table.merge(ScoreTable.from_json(text))
+		_unread = text == LOCKED
 		return
-	var text := _read(path)
 	if ScoreTable.is_table(text):
 		table = ScoreTable.from_json(text)
 		return
 	if FileAccess.file_exists(path) and (text == LOCKED or not text.strip_edges().is_empty()):
-		_set_aside()
+		# Locked and not to be moved either: its scores are taken in later.
+		_unread = _set_aside() != OK and text == LOCKED
 	var kept := _read(path + ".bak")
 	if ScoreTable.is_table(kept):
 		push_warning("scores taken from %s.bak" % path)
@@ -36,6 +43,8 @@ func load_table() -> void:
 
 
 const LOCKED := "locked"
+## True while scores.json could be neither read nor moved aside at the start.
+var _unread := false
 
 
 ## The file's text, "" if there is none, or LOCKED if it cannot be opened.
@@ -54,10 +63,27 @@ func _read(file_path: String) -> String:
 ## A damaged or locked file would be overwritten by the next name: move it
 ## aside first, so an operator can still recover the scores in it. If even that
 ## fails, the names of this session are safe in .tmp, which is read first.
-func _set_aside() -> void:
+func _set_aside() -> Error:
 	var aside := "%s.damaged-%d" % [path, int(Time.get_unix_time_from_system())]
 	var error := _rename(path, aside)
 	push_warning("score table damaged, moved aside to %s (error %d)" % [aside, error])
+	return error
+
+
+## A file that could not be read at the start holds scores this table does
+## not. They are taken in as soon as the file can be read, before a save puts
+## anything in its place.
+func _take_in_unread() -> void:
+	if not _unread:
+		return
+	var text := _read(path)
+	if text == LOCKED:
+		return
+	_unread = false
+	if ScoreTable.is_table(text):
+		table.merge(ScoreTable.from_json(text), today_start())
+	elif FileAccess.file_exists(path) and not text.strip_edges().is_empty():
+		_set_aside()
 
 
 func _rename(from: String, to: String) -> Error:
@@ -65,6 +91,7 @@ func _rename(from: String, to: String) -> Error:
 
 
 func submit(name: String, score: int, pilot := Pilots.DEFAULT) -> int:
+	_take_in_unread()
 	var place := table.submit(name, score, int(Time.get_unix_time_from_system()), today_start(), pilot)
 	_save()
 	changed.emit()
@@ -72,6 +99,7 @@ func submit(name: String, score: int, pilot := Pilots.DEFAULT) -> int:
 
 
 func reset() -> void:
+	_take_in_unread()
 	table.clear()
 	_save()
 	changed.emit()
@@ -88,25 +116,41 @@ func today_start() -> int:
 
 func _save() -> void:
 	var temp_path := path + ".tmp"
-	var file := FileAccess.open(temp_path, FileAccess.WRITE)
+	var text := table.to_json()
+	if not _write(temp_path, text):
+		return
+	# A full disk takes the bytes without a word (the engine does not report a
+	# failed flush): the save counts only if the file reads back whole.
+	if _read(temp_path) != text:
+		push_warning("score table write failed, the disk may be full: %s" % path)
+		_remove_temp(temp_path)
+		return
+	# Windows deletes the old file before moving the new one in, so the last
+	# save is kept as .bak: at every moment one whole copy is on the disk.
+	# Only a whole table becomes the copy: an emptied or unreadable file must
+	# not replace a good one.
+	if ScoreTable.is_table(_read(path)):
+		_rename(path, path + ".bak")
+	var error := _rename(temp_path, path)
+	if error != OK:
+		push_warning("score table replace failed, kept as %s" % temp_path)
+
+
+## Puts `text` in a file. False if the disk says it could not.
+func _write(file_path: String, text: String) -> bool:
+	var file := FileAccess.open(file_path, FileAccess.WRITE)
 	if file == null:
 		push_warning("score table not writable: %s" % path)
-		return
-	file.store_string(table.to_json())
+		return false
+	file.store_string(text)
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
 	if write_error != OK:
 		push_warning("score table write failed: %s" % path)
-		_remove_temp(temp_path)
-		return
-	# Windows deletes the old file before moving the new one in, so the last
-	# save is kept as .bak: at every moment one whole copy is on the disk.
-	if FileAccess.file_exists(path):
-		_rename(path, path + ".bak")
-	var error := _rename(temp_path, path)
-	if error != OK:
-		push_warning("score table replace failed, kept as %s" % temp_path)
+		_remove_temp(file_path)
+		return false
+	return true
 
 
 func _remove_temp(temp_path: String) -> void:

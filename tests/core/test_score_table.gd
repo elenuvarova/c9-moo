@@ -152,3 +152,17 @@ func test_a_saved_table_is_told_from_damage() -> void:
 	assert_bool(ScoreTable.is_table(ScoreTable.new().to_json())).is_true()
 	for damage in ["", "{broken", "[]", '{"version":1}', '{"entries":3}', "locked"]:
 		assert_bool(ScoreTable.is_table(damage)).override_failure_message(damage).is_false()
+
+
+func test_merging_takes_in_the_scores_it_does_not_have_once() -> void:
+	var mine := ScoreTable.new()
+	mine.submit("ABC", 10, 1000)
+	mine.submit("DEF", 30, 1001, 0, &"jelly")
+	var other := ScoreTable.from_json(mine.to_json())
+	other.submit("GHI", 20, 1002)
+	mine.submit("JKL", 5, 1003)
+	mine.merge(other)
+	assert_array(mine.top(10).map(func(r: Dictionary) -> String: return r["name"])).is_equal(["DEF", "GHI", "ABC", "JKL"])
+	assert_str(mine.top(1)[0]["pilot"]).is_equal("jelly")
+	mine.merge(other)
+	assert_int(mine.top(10).size()).is_equal(4)

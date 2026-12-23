@@ -69,6 +69,14 @@ func clear() -> void:
 	_entries.clear()
 
 
+## Takes in the scores of `other` that this table does not have. Two records
+## are the same score if name, score, time and pilot all match.
+func merge(other: ScoreTable, keep_since := 0) -> void:
+	for entry in other._entries:
+		if not _entries.any(func(mine: Dictionary) -> bool: return mine == entry):
+			_insert_entry(entry.duplicate(), keep_since)
+
+
 func to_json() -> String:
 	return JSON.stringify({"version": 1, "entries": _entries})
 
