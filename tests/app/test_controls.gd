@@ -120,6 +120,20 @@ func test_a_button_resting_on_a_waiting_screen_stops_counting_and_blocks_nobody(
 	Controls.read(20400)
 
 
+func test_a_resting_button_is_given_up_on_after_eight_seconds() -> void:
+	# The number itself: long enough for a visitor who leans on the button while reading the
+	# board, short enough that the booth is not blocked for the next one.
+	_send(_key(KEY_SPACE, true))
+	await _frames()
+	Controls.read(0)
+	var at_seven: bool = Controls.read(7000)["beam"]
+	var at_nine: bool = Controls.read(9000)["beam"]
+	_send(_key(KEY_SPACE, false))
+	Controls.read(9100)
+	assert_bool(at_seven).is_true()
+	assert_bool(at_nine).is_false()
+
+
 func test_holding_the_beam_all_night_is_playing() -> void:
 	# In Moo holding the button is the game: nothing held during a night is stuck.
 	_send(_key(KEY_SPACE, true))

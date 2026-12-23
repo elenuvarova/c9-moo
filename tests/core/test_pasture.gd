@@ -121,6 +121,15 @@ func test_one_dog_comes_home_at_three_and_lies_down_by_the_kennel() -> void:
 	assert_float(dogs[0].x).is_equal_approx(190.0, 0.01)
 
 
+func test_no_dog_before_three() -> void:
+	# The first two hours teach the farmer; the kennel is empty until 03:00.
+	var pasture := Pasture.new(Tuning.new(), 6)
+	var items := pasture.opening(160.0)
+	for hour in [0, 1, 2]:
+		_play(pasture, items, 30.0, hour)
+		assert_int(_count(items, [K.DOG])).override_failure_message("a dog at 0%d:00" % hour).is_equal(0)
+
+
 func test_the_dog_does_not_come_back_once_taken() -> void:
 	var pasture := Pasture.new(Tuning.new(), 6)
 	var items := _play(pasture, pasture.opening(160.0), 30.0, 3)
