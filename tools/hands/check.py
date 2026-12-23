@@ -233,6 +233,10 @@ def fly_night(hands, seconds, pred=None):
     return state()
 
 
+def brief(s):
+    return [s.get("name"), s.get("slot"), s.get("move_x"), s.get("move_y"), s.get("button"), s.get("fps"), round(s.get("screen_time", 0), 1)]
+
+
 def press(hands):
     hands.beam(True)
     time.sleep(0.12)
@@ -269,9 +273,27 @@ def full_circle(hands, label):
     press(hands)
     s = until(lambda s: s["screen"] == "name", 5, "the name screen")
     time.sleep(0.7)
-    hands.up()
-    time.sleep(0.2)
-    check(state()["name"] == "BAA", "%s: up picks the next letter" % label, state()["name"])
+    # One push up, watched: what the game saw of it goes in the log if the letter is not B.
+    seen, took = [], []
+
+    def push():
+        t = time.time()
+        hands.up()
+        took.append(round(time.time() - t, 2))
+
+    t0, hand = time.time(), threading.Thread(target=push)
+    seen.append(("before", brief(state())))
+    hand.start()
+    while time.time() - t0 < 0.9:
+        now = brief(state())
+        if not seen or seen[-1][1] != now:
+            seen.append((round(time.time() - t0, 2), now))
+        time.sleep(0.02)
+    hand.join()
+    if not check(state()["name"] == "BAA", "%s: up picks the next letter" % label, state()["name"]):
+        print("      the push took", took, "s; name, slot, move, button, fps, seconds on the screen:")
+        for at, what in seen:
+            print("     ", at, what, flush=True)
     shot(label + "-name")
     for slot in range(3):
         press(hands)
