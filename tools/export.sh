@@ -12,7 +12,10 @@ export_one() { # preset name, output path
 	touch build/.gdignore # keep Godot from importing exported files as project assets
 	local log
 	log="$(mktemp)"
-	"$GODOT" --headless --path . --export-release "$1" "$2" 2>&1 | tee "$log"
+	local code=0
+	"$GODOT" --headless --path . --export-release "$1" "$2" 2>&1 | tee "$log" || code=$?
+	# An export that broke off must not leave half a file that looks like a build.
+	if [ "$code" -ne 0 ]; then rm -f "$log" "$2"; echo "export failed: $1 stopped with code $code" >&2; exit 1; fi
 	# Godot can exit 0 after logging errors.
 	if grep -qE "SCRIPT ERROR|Parse Error|Failed to load script" "$log"; then rm -f "$log" "$2"; echo "export failed: $1 has script errors" >&2; exit 1; fi
 	rm -f "$log"
