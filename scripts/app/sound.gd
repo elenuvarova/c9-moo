@@ -9,7 +9,8 @@ const SFX_DIR := "res://assets/audio/sfx/"
 ## intro) and the file ends exactly at the loop end, so there is no seam.
 const MUSIC_PATH := "res://assets/audio/music/night.wav"
 const POOL := 8
-## Effects and music sit a little below full scale so stacked sounds do not clip.
+## Effects and music sit a little below full scale; dawn over a full beam still
+## stacks to 1.5 times full scale, so a limiter on the Master bus holds the peaks.
 const SFX_DB := -4.0
 const MUSIC_DB := -12.0
 ## The beam hum: a loop (its import loops the whole file) that fades in and
@@ -45,15 +46,20 @@ var hushed := false:
 		# once the game runs, and it fades back in.
 		if value and _hum != null:
 			_hum.stop()
-## Set from the operator menu; music() stays silent while it is off.
+## Whether the game wants music now (a night is on), whatever the menu says.
+var _want_music := false
+## Set from the operator menu; music() stays silent while it is off. Turned
+## back on during a night, the night gets its music back.
 var music_enabled := true:
 	set(value):
+		var was := music_enabled
 		music_enabled = value
-		if not value and _music != null:
-			_music.stop()
+		if value != was:
+			music(_want_music)
 
 
 func _ready() -> void:
+	_limit_master()
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = SFX_DB
@@ -64,6 +70,18 @@ func _ready() -> void:
 	add_child(_music)
 	_hum = AudioStreamPlayer.new()
 	add_child(_hum)
+
+
+## Without it the loudest moments crackle on loud speakers. Bus effects do not
+## run in the browser build, so this protects the desktop builds only.
+static func _limit_master() -> void:
+	var bus := AudioServer.get_bus_index(&"Master")
+	for i in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, i) is AudioEffectHardLimiter:
+			return
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.0
+	AudioServer.add_bus_effect(bus, limiter)
 
 
 ## The beam hum, on while the beam is on. Pitch follows the load.
@@ -111,6 +129,7 @@ func play(sfx: StringName, pitch := 1.0, volume_db := 0.0) -> void:
 
 
 func music(on: bool) -> void:
+	_want_music = on
 	if _music == null:
 		return
 	if not on or not music_enabled:
@@ -122,6 +141,12 @@ func music(on: bool) -> void:
 		_music.stream = load(MUSIC_PATH)
 	if _music.stream != null:
 		_music.play()
+		_music.stream_paused = hushed # started under the menu, it waits for it to close
+
+
+## Whether the night's music is heard right now.
+func music_playing() -> bool:
+	return _music != null and _music.playing and not _music.stream_paused
 
 
 func _stream(sfx: StringName) -> AudioStream:
