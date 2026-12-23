@@ -43,7 +43,7 @@ const MOON_POS := Vector2(286, 34)
 
 var run: Run
 ## Returns {"move": Vector2, "beam": bool}. Defaults to the keyboard and gamepad.
-var input_source: Callable = Controls.read
+var input_source: Callable = Controls.read_night
 ## Optional: set by Main for real play; null on attract and in tests (silent).
 var sound: Sound
 ## Off in the operator menu for players who find screen shake uncomfortable.

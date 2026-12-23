@@ -18,7 +18,7 @@ var tuning: Tuning = preload("res://data/tuning.tres")
 var scores_path := "user://scores.json"
 var booth_path := BoothConfig.PATH
 ## Returns {"move": Vector2, "beam": bool}. --demo swaps in UfoBot.
-var input_source: Callable = Controls.read
+var input_source: Callable = read_controls
 ## Plays the player's part in --demo and the soak test.
 var _player_bot: UfoBot
 ## Plays the night behind the attract screen; HeroBot holds through the lamp,
@@ -227,7 +227,16 @@ func _save_grab_logs() -> void:
 	track.close()
 
 
+## The booth's own keys and pads. During a night a held button is the game;
+## on every other screen one held for long is something resting on it.
+func read_controls(now := Time.get_ticks_msec()) -> Dictionary:
+	return Controls.read(now, flow != null and flow.screen == BoothFlow.Screen.PLAY)
+
+
 func _notification(what: int) -> void:
+	# Another window took the keyboard: the key-up will go there, not here.
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		Controls.release_keys()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
 		if grab_dir != "" and _sound != null:
 			_save_grab_logs()

@@ -517,3 +517,47 @@ func test_esc_held_after_closing_the_menu_does_not_open_it_again() -> void:
 	Input.parse_input_event(esc)
 	Input.flush_buffered_events()
 	assert_bool(open).is_false()
+
+
+func _space(pressed: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = KEY_SPACE
+	e.keycode = KEY_SPACE
+	e.pressed = pressed
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func test_the_booth_reads_its_own_controls_by_default() -> void:
+	var m: Main = auto_free(load("res://scenes/main.tscn").instantiate())
+	assert_bool(m.input_source == m.read_controls).is_true()
+
+
+func test_a_button_held_all_night_is_heard_and_one_left_down_on_the_title_is_not() -> void:
+	Controls._down_since.clear()
+	Controls._stuck.clear()
+	var m := _main()
+	_tap(m)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+	_space(true)
+	await get_tree().process_frame
+	await get_tree().process_frame # the press is no longer "just pressed"
+	for msec in range(0, 90001, 1000):
+		assert_bool(m.read_controls(msec)["beam"]).override_failure_message("let go at %d ms" % msec).is_true()
+	_flow(m).to_attract()
+	assert_bool(m.read_controls(90000 + Controls.STUCK_MSEC - 1)["beam"]).is_true()
+	assert_bool(m.read_controls(90000 + Controls.STUCK_MSEC)["beam"]).is_false()
+	_space(false)
+	m.read_controls(100000)
+
+
+func test_a_window_that_loses_focus_lets_go_of_the_keyboard() -> void:
+	var m := _main()
+	_space(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	m.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var held: bool = m.read_controls(0)["beam"]
+	_space(false)
+	m.read_controls(1)
+	assert_bool(held).is_false()

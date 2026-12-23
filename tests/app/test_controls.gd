@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 
 func before_test() -> void:
 	Controls.ensure()
+	Controls._down_since.clear()
+	Controls._stuck.clear()
 
 
 func test_all_actions_exist() -> void:
@@ -42,3 +44,172 @@ func test_ensure_twice_does_not_duplicate_events() -> void:
 	var before := InputMap.action_get_events(&"beam").size()
 	Controls.ensure()
 	assert_int(InputMap.action_get_events(&"beam").size()).is_equal(before)
+
+
+func _pad_button(device: int, button: JoyButton, pressed: bool) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.device = device
+	e.button_index = button
+	e.pressed = pressed
+	return e
+
+
+func _key(key: Key, pressed: bool) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = key
+	e.keycode = key
+	e.pressed = pressed
+	return e
+
+
+func _send(e: InputEvent) -> void:
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+## Two frames later a press is no longer "just pressed".
+func _frames() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_any_gamepad_beams_not_only_the_first() -> void:
+	# A second pad, or an arcade encoder behind a "phantom" device 0, must still play.
+	for device in [0, 1, 3]:
+		assert_bool(InputMap.event_is_action(_pad_button(device, JOY_BUTTON_A, true), &"beam")) \
+			.override_failure_message("device %d" % device).is_true()
+
+
+func test_any_gamepad_moves() -> void:
+	for device in [0, 1, 3]:
+		var stick := InputEventJoypadMotion.new()
+		stick.device = device
+		stick.axis = JOY_AXIS_LEFT_X
+		stick.axis_value = -1.0
+		assert_bool(InputMap.event_is_action(stick, &"move_left")).override_failure_message("stick %d" % device).is_true()
+		assert_bool(InputMap.event_is_action(_pad_button(device, JOY_BUTTON_DPAD_UP, true), &"move_up")) \
+			.override_failure_message("d-pad %d" % device).is_true()
+
+
+func test_every_face_and_shoulder_button_beams() -> void:
+	# Whichever input the big booth button is wired to.
+	for button: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_START]:
+		assert_bool(InputMap.event_is_action(_pad_button(0, button, true), &"beam")) \
+			.override_failure_message("button %d" % button).is_true()
+
+
+func test_a_button_resting_on_a_waiting_screen_stops_counting_and_blocks_nobody() -> void:
+	# A second gamepad lies face down on the table all day.
+	_send(_pad_button(1, JOY_BUTTON_LEFT_SHOULDER, true))
+	await _frames()
+	assert_bool(Controls.read(1000)["beam"]).is_true()
+	assert_bool(Controls.read(1000 + Controls.STUCK_MSEC - 1)["beam"]).is_true()
+	assert_bool(Controls.read(1000 + Controls.STUCK_MSEC)["beam"]).is_false()
+	_send(_key(KEY_SPACE, true))
+	assert_bool(Controls.read(20000)["beam"]).is_true()
+	_send(_key(KEY_SPACE, false))
+	await _frames()
+	assert_bool(Controls.read(20100)["beam"]).is_false()
+	_send(_pad_button(1, JOY_BUTTON_LEFT_SHOULDER, false))
+	Controls.read(20200)
+	_send(_pad_button(1, JOY_BUTTON_LEFT_SHOULDER, true)) # picked up again
+	assert_bool(Controls.read(20300)["beam"]).is_true()
+	_send(_pad_button(1, JOY_BUTTON_LEFT_SHOULDER, false))
+	Controls.read(20400)
+
+
+func test_holding_the_beam_all_night_is_playing() -> void:
+	# In Moo holding the button is the game: nothing held during a night is stuck.
+	_send(_key(KEY_SPACE, true))
+	await _frames()
+	for msec in range(0, 150000, 500):
+		assert_bool(Controls.read(msec, true)["beam"]).override_failure_message("let go at %d ms" % msec).is_true()
+	_send(_key(KEY_SPACE, false))
+	Controls.read(150000, true)
+
+
+func test_a_button_stuck_before_the_night_stays_ignored_through_it() -> void:
+	_send(_pad_button(2, JOY_BUTTON_B, true))
+	await _frames()
+	Controls.read(0)
+	assert_bool(Controls.read(Controls.STUCK_MSEC)["beam"]).is_false()
+	for msec in range(Controls.STUCK_MSEC, Controls.STUCK_MSEC + 90000, 1000):
+		assert_bool(Controls.read(msec, true)["beam"]).override_failure_message("heard at %d ms" % msec).is_false()
+	# The player's own key lights the beam and lets it go.
+	_send(_key(KEY_Z, true))
+	assert_bool(Controls.read(100000, true)["beam"]).is_true()
+	_send(_key(KEY_Z, false))
+	await _frames()
+	assert_bool(Controls.read(100100, true)["beam"]).is_false()
+	_send(_pad_button(2, JOY_BUTTON_B, false))
+	Controls.read(100200)
+
+
+func test_a_button_held_from_the_night_into_the_report_has_eight_seconds_from_there() -> void:
+	_send(_key(KEY_SPACE, true))
+	await _frames()
+	for msec in range(0, 60001, 1000):
+		Controls.read(msec, true)
+	assert_bool(Controls.read(60000 + Controls.STUCK_MSEC - 1)["beam"]).is_true()
+	assert_bool(Controls.read(60000 + Controls.STUCK_MSEC)["beam"]).is_false()
+	_send(_key(KEY_SPACE, false))
+	Controls.read(70000)
+
+
+func test_a_tap_shorter_than_a_frame_still_counts() -> void:
+	await _frames()
+	_send(_key(KEY_SPACE, true))
+	_send(_key(KEY_SPACE, false))
+	assert_bool(Controls.read(0)["beam"]).is_true()
+	await _frames()
+	assert_bool(Controls.read(100)["beam"]).is_false()
+
+
+func test_a_flick_of_an_arrow_shorter_than_a_frame_still_counts() -> void:
+	await _frames()
+	_send(_key(KEY_LEFT, true))
+	_send(_key(KEY_LEFT, false))
+	assert_float(Controls.read(0)["move"].x).is_less(-0.5)
+	await _frames()
+	assert_float(Controls.read(100)["move"].x).is_equal(0.0)
+
+
+func test_losing_focus_lets_go_of_the_keyboard() -> void:
+	# The key-up goes to the window that took the focus, so the beam would stay lit.
+	_send(_key(KEY_SPACE, true))
+	_send(_key(KEY_RIGHT, true))
+	await _frames()
+	Controls.release_keys()
+	var input := Controls.read(0, true)
+	assert_bool(input["beam"]).is_false()
+	assert_float(input["move"].x).is_equal(0.0)
+	_send(_key(KEY_SPACE, false))
+	_send(_key(KEY_RIGHT, false))
+	Controls.read(100)
+
+
+func test_losing_focus_keeps_what_a_gamepad_holds() -> void:
+	# Gamepads are heard without focus: their key-up still arrives.
+	_send(_pad_button(0, JOY_BUTTON_DPAD_RIGHT, true))
+	_send(_pad_button(0, JOY_BUTTON_A, true))
+	await _frames()
+	Controls.release_keys()
+	var input := Controls.read(0, true)
+	assert_float(input["move"].x).is_greater(0.5)
+	assert_bool(input["beam"]).is_true()
+	_send(_pad_button(0, JOY_BUTTON_DPAD_RIGHT, false))
+	_send(_pad_button(0, JOY_BUTTON_A, false))
+	Controls.read(100)
+
+
+func test_the_arena_alone_reads_its_controls_as_a_night() -> void:
+	_send(_key(KEY_SPACE, true))
+	await _frames()
+	Controls.read(0)
+	assert_bool(Controls.read(Controls.STUCK_MSEC)["beam"]).is_false()
+	_send(_key(KEY_SPACE, false))
+	Controls.read(Controls.STUCK_MSEC + 1)
+	_send(_key(KEY_SPACE, true))
+	assert_bool(Controls.read_night()["beam"]).is_true()
+	_send(_key(KEY_SPACE, false))
+	Controls.read_night()
