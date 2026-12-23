@@ -77,3 +77,16 @@ func test_left_and_right_wrap_around_the_three_letters() -> void:
 	p.tick(0.1, Vector2.ZERO, false)
 	p.tick(0.1, Vector2.RIGHT, false)
 	assert_int(p.slot).is_equal(0)
+
+
+func test_letters_do_not_race_after_a_hitch() -> void:
+	# The computer froze for three seconds with an arrow held: one step, not a
+	# step every frame until the missed repeats are used up.
+	var picker := NamePicker.new()
+	picker.tick(0.016, Vector2.UP, false)
+	assert_str(picker.name()).is_equal("BAA")
+	picker.tick(3.0, Vector2.UP, false)
+	assert_str(picker.name()).is_equal("CAA")
+	for i in 5:
+		picker.tick(0.016, Vector2.UP, false)
+	assert_str(picker.name()).is_equal("CAA")

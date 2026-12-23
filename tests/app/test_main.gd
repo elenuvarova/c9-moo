@@ -442,3 +442,78 @@ func test_the_picked_pilot_flies_the_night_and_goes_on_the_board() -> void:
 		flow.tick(DT, {"move": Vector2.ZERO, "beam": false})
 		flow.tick(DT, {"move": Vector2.ZERO, "beam": true})
 	assert_str(String(m.scores.table.top(1)[0]["pilot"])).is_equal("cyclops")
+
+
+func test_an_operator_menu_left_open_closes_by_itself() -> void:
+	# Someone held Esc and walked away: the booth must not stay paused all day.
+	var m := _main()
+	m.open_operator_menu()
+	for i in 59:
+		m._process(1.0)
+	assert_bool(m.is_operator_menu_open()).is_true()
+	m._process(2.1) # the first frame of the 59 only noted the input
+	assert_bool(m.is_operator_menu_open()).is_false()
+	assert_bool(get_tree().paused).is_false()
+
+
+func test_using_the_operator_menu_keeps_it_open() -> void:
+	var m := _main()
+	m.open_operator_menu()
+	for i in 150:
+		m.input_source = func() -> Dictionary: return {"move": Vector2.DOWN if i % 10 == 0 else Vector2.ZERO, "beam": false}
+		m._process(1.0)
+	assert_bool(m.is_operator_menu_open()).is_true()
+
+
+func test_a_flickering_stick_does_not_hold_the_operator_menu() -> void:
+	# A worn stick crossing the half-way point looks like someone choosing.
+	var m := _main()
+	m.open_operator_menu()
+	for i in 185:
+		m.input_source = func() -> Dictionary: return {"move": Vector2(0.49 if i % 2 else 0.51, 0.0), "beam": false}
+		m._process(1.0)
+	assert_bool(m.is_operator_menu_open()).is_false()
+
+
+func test_a_direction_held_as_the_menu_opens_changes_nothing() -> void:
+	# The operator leans on an arrow while holding Esc: the volume must stay.
+	for held: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var m := _main()
+		m.input_source = func() -> Dictionary: return {"move": held, "beam": false}
+		m._process(DT)
+		var volume := m.booth.volume
+		m.open_operator_menu()
+		for i in 5:
+			m._process(DT)
+		assert_float(m.booth.volume).is_equal(volume)
+		assert_int(m._menu.selected).is_equal(OperatorMenu.Item.VOLUME)
+		m.close_operator_menu()
+
+
+func test_a_button_held_as_the_menu_opens_selects_nothing() -> void:
+	var m := _main()
+	_beam = true
+	m._process(DT)
+	m.open_operator_menu()
+	m._menu.selected = OperatorMenu.Item.CLOSE
+	for i in 5:
+		m._process(DT)
+	assert_bool(m.is_operator_menu_open()).is_true()
+
+
+func test_esc_held_after_closing_the_menu_does_not_open_it_again() -> void:
+	var m := _main()
+	m.open_operator_menu()
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	Input.parse_input_event(esc)
+	Input.flush_buffered_events()
+	for i in 50:
+		m._process(0.1)
+	var open := m.is_operator_menu_open()
+	esc = esc.duplicate()
+	esc.pressed = false
+	Input.parse_input_event(esc)
+	Input.flush_buffered_events()
+	assert_bool(open).is_false()

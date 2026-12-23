@@ -37,6 +37,8 @@ func tick(dt: float, move: Vector2, pressed: bool) -> bool:
 		if _repeat_left <= 0.0:
 			_step_letter(move.y)
 			_repeat_left += REPEAT_EVERY
+			if _repeat_left <= 0.0: # after a hitch the letters do not race to catch up
+				_repeat_left = REPEAT_EVERY
 	_previous_move = move
 	if not pressed:
 		return false

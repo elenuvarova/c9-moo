@@ -22,6 +22,12 @@ func _init(booth_config: BoothConfig, screens := 1) -> void:
 	screen_count = screens
 
 
+## What is already held as the menu opens is not a choice in it.
+func ignore_held(move: Vector2, pressed: bool) -> void:
+	_previous_move = move
+	_was_pressed = pressed
+
+
 ## One frame of input. Returns what happened: &"" (nothing), &"changed"
 ## (a setting moved), &"reset" (scores should be cleared) or &"close".
 func tick(move: Vector2, pressed: bool) -> StringName:

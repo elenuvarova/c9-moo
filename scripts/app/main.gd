@@ -6,6 +6,12 @@ extends Node2D
 
 ## Seconds Esc must be held to open the operator menu.
 const OPERATOR_HOLD := 2.0
+## Seconds without a change of input before a forgotten operator menu closes:
+## it pauses the game, and nobody may be there to notice.
+const OPERATOR_IDLE := 60.0
+## A stick that flickers looks like someone choosing, so the menu also closes
+## after this long without a press of the button.
+const OPERATOR_IDLE_MAX := 180.0
 
 var session_log_path := "user://sessions.csv"
 var tuning: Tuning = preload("res://data/tuning.tres")
@@ -40,6 +46,9 @@ var _hold := HoldToggle.new()
 var _menu: OperatorMenu
 var _menu_view: OperatorMenuView
 var _esc_held := 0.0
+var _menu_idle := 0.0
+var _menu_unpressed := 0.0
+var _menu_input := []
 var _esc_was_down := false
 ## --grab=<dir>: the game saves every frame it draws as a PNG there, plus
 ## sounds.csv and ufo.csv, with its window minimised. macOS skips drawing a
@@ -288,7 +297,16 @@ func _operator_tick(delta: float, input: Dictionary) -> bool:
 			open_operator_menu()
 			_esc_held = -INF # do not reopen until Esc is released
 		return false
-	match _menu.tick(input.get("move", Vector2.ZERO), bool(input.get("beam", false))):
+	var move: Vector2 = input.get("move", Vector2.ZERO)
+	var pressed := bool(input.get("beam", false))
+	var now := [roundi(move.x), roundi(move.y), pressed, esc]
+	_menu_idle = _menu_idle + delta if now == _menu_input else 0.0
+	_menu_input = now
+	_menu_unpressed = 0.0 if pressed else _menu_unpressed + delta
+	if _menu_idle > OPERATOR_IDLE or _menu_unpressed > OPERATOR_IDLE_MAX:
+		close_operator_menu()
+		return true
+	match _menu.tick(move, pressed):
 		&"changed":
 			_sound.play(&"blip")
 			_apply_booth()
@@ -300,6 +318,7 @@ func _operator_tick(delta: float, input: Dictionary) -> bool:
 			close_operator_menu()
 	if esc_pressed:
 		close_operator_menu()
+		_esc_held = -INF # still held: do not open it again
 	if is_instance_valid(_menu_view):
 		_menu_view.queue_redraw()
 	return true
@@ -308,6 +327,11 @@ func _operator_tick(delta: float, input: Dictionary) -> bool:
 func open_operator_menu() -> void:
 	var screens := 1 if OS.has_feature("web") else DisplayServer.get_screen_count()
 	_menu = OperatorMenu.new(booth, screens)
+	# What is held as the menu opens (an arrow leaned on, the button) is not a choice in it.
+	_menu.ignore_held(_current_input.get("move", Vector2.ZERO), _button_down)
+	_menu_idle = 0.0
+	_menu_unpressed = 0.0
+	_menu_input = []
 	if OS.has_feature("web"):
 		_menu.hidden = [OperatorMenu.Item.SCREEN, OperatorMenu.Item.FULLSCREEN]
 	_menu_view = OperatorMenuView.new()
