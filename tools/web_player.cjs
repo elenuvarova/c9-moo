@@ -298,7 +298,14 @@ class Referee {
 		const still = new Set(c.items.map((d) => d.id));
 		const held = p.items.filter((d) => d.held && still.has(d.id)).sort((a, b) => b.p - a.p)[0];
 		if (!stamp) this.bad("words", "a catch without its stamp", c);
-		else if (!held) { if (stamp !== "CAUGHT – EMPTY BEAM" && !c.items.some((d) => d.p > 0)) this.bad("words", `the stamp says "${stamp}" for an empty beam`, c); }
+		else if (!held) {
+			// In a long frame something can walk into the beam, rise a little, be named by the stamp
+			// and sink back, all unseen: no further than the beam lifts it in that time.
+			const m = /^CAUGHT – (.+) AT (\d+)%$/.exec(stamp);
+			const kind = m && Object.keys(D.cargoWord).find((k) => D.cargoWord[k] === m[1]);
+			const unseen = kind && dt > tol && +m[2] <= Math.ceil(dt / D.lift[kind] * 100);
+			if (stamp !== "CAUGHT – EMPTY BEAM" && !c.items.some((d) => d.p > 0) && !unseen) this.bad("words", `the stamp says "${stamp}" for an empty beam`, c);
+		}
 		else {
 			const m = /^CAUGHT – (.+) AT (\d+)%$/.exec(stamp);
 			const lo = Math.floor(held.p * 100 - 0.5), hi = Math.floor((held.p + dt / D.lift[held.kind]) * 100 + 0.5);

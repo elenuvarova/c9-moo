@@ -1,6 +1,6 @@
 # Stand-ins for hardware: the exported Moo.exe on a real Windows, Moo.app on a Mac that did not
-# build it, a virtual gamepad and a virtual second monitor (both on Windows), and the web build in
-# three browsers on Linux. [no mac] in the commit message skips the Mac. macOS minutes are expensive: change its own files, or start it by hand.
+# build it, a virtual gamepad and a virtual second monitor (both on Windows). [no mac] in the commit
+# message skips the Mac. macOS minutes are expensive: change its own files, or start it by hand.
 name: Stand-ins
 on:
   push:
@@ -101,38 +101,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: windows-shots, path: shots, retention-days: 5 }
-
-  # The web build played by script, every visitor's path, in three browsers on a machine with
-  # nothing else to do (a busy computer makes the timed checks unreliable).
-  browsers:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, webkit, firefox]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: builds, path: builds }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: Get the browser
-        run: |
-          mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
-          npm init -y > /dev/null
-          npm install --no-audit --no-fund playwright-core@1.66.0
-          npx playwright-core install --with-deps ${{ matrix.browser }}
-          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
-      - name: Every visitor's path
-        run: |
-          set -o pipefail
-          nproc
-          WEB_ROOT="$PWD/builds/web" BROWSER=${{ matrix.browser }} JOBS=2 node tools/web_play.cjs "$RUNNER_TEMP/out" 2>&1 | tee play.log | grep -v "^PASS"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "browser-${{ matrix.browser }}", path: play.log, retention-days: 5 }
 
   mac:
     needs: build

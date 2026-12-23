@@ -529,12 +529,16 @@ Object.assign(SCENARIOS, {
 		for (const [k, want] of [["ArrowLeft", (x) => x.move_x < -0.5], ["ArrowRight", (x) => x.move_x > 0.5], ["KeyA", (x) => x.move_x < -0.5], ["KeyD", (x) => x.move_x > 0.5], ["Space", (x) => x.button], ["KeyZ", (x) => x.button], ["Enter", (x) => x.button], ["NumpadEnter", (x) => x.button]]) {
 			await s.down(k);
 			const ok = await s.until(want, 1.5, `${k} is heard`).then(() => true, () => false);
-			await s.up(k); await sleep(80);
-			const st = await s.state();
-			s.check(ok && !st.button && st.move_x === 0, `${k} works and lets go`);
+			await s.up(k);
+			// A slow machine draws a frame in a tenth of a second or more: wait for the frame that saw it.
+			const free = await s.until((x) => !x.button && x.move_x === 0, 1.5, `${k} is let go`).then(() => true, () => false);
+			s.check(ok && free, `${k} works and lets go`);
 		}
-		await s.down("ArrowLeft"); await s.down("ArrowRight"); await sleep(150);
-		s.check((await s.state()).move_x === 0, "left and right together cancel out", (await s.state()).move_x);
+		await s.down("ArrowLeft"); await s.down("ArrowRight");
+		// (The frame in which the second key goes down may still fly by the first.)
+		const both = await s.until((x) => x.move_x === 0, 1.5, "both keys are heard").then((x) => x, () => null);
+		await sleep(200);
+		s.check(both !== null && (await s.state()).move_x === 0, "left and right together cancel out", (await s.state()).move_x);
 		await s.up("ArrowLeft"); await s.up("ArrowRight");
 		await s.close();
 	},
@@ -576,7 +580,12 @@ Object.assign(SCENARIOS, {
 		st = await s.until((x) => x.move_x < -0.5 && x.button, 2, "the second pad flies and beams");
 		await pad([0, 0], [], 1);
 		// The rest of the visit without a keyboard: report, name with the stick, board.
-		await s.speed(FAST); await pad([0, 0], [0]); await s.until((x) => x.screen === "result", 60, "the night ends"); await pad([0, 0], []); await s.speed(1);
+		// Fast only while the night is far from over: the report stays 6 s, which a slow machine at
+		// eight times the speed can miss altogether, and then "A" would land on the name screen.
+		await s.speed(FAST); await pad([0, 0], [0]);
+		await s.until((x) => x.screen !== "play" || x.lives <= 1 || x.elapsed > x.cap - 4, 60, "the night nears its end");
+		await s.speed(1);
+		await s.until((x) => x.screen === "result", 75, "the night ends"); await pad([0, 0], []);
 		await sleep(1700); await pad([0, 0], [0]); await sleep(100); await pad([0, 0], []);
 		await s.until((x) => x.screen === "name", 3, "A leaves the report");
 		await sleep(650);
