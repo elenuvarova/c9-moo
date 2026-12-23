@@ -98,17 +98,30 @@ static func stamp(ci: CanvasItem, word: String, line: String, centre: Vector2, c
 	if age < 0.0:
 		return
 	var drop := 1.0 + 0.6 * maxf(0.0, 1.0 - age / STAMP_DROP)
-	var w := maxf(Style.DISPLAY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_BIG).x, \
-		Style.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, line_size).x) + 12.0
-	var h := 19.0 + (float(line_size) + 5.0 if line != "" else 0.0)
 	ci.draw_set_transform(centre.round(), 0.0, Vector2.ONE * drop)
-	var box := Rect2(-round(w * 0.5), -15, round(w), h)
+	var box := _stamp_rect(word, line, line_size)
 	ci.draw_rect(box, Color(Style.INK, 0.85))
 	ci.draw_rect(box.grow(-1.0), color, false, 1.0)
 	ci.draw_string(Style.DISPLAY, Vector2(box.position.x, 0), word, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, Style.DISPLAY_BIG, color)
 	if line != "":
 		ci.draw_string(Style.BODY, Vector2(box.position.x, line_size + 3), line, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, line_size, Style.TEXT)
 	ci.draw_set_transform(Vector2.ZERO)
+
+
+## The stamp's box around its centre, once it has landed.
+static func _stamp_rect(word: String, line: String, line_size: int) -> Rect2:
+	var w := maxf(Style.DISPLAY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_BIG).x, \
+		Style.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, line_size).x) + 12.0
+	var h := 19.0 + (float(line_size) + 5.0 if line != "" else 0.0)
+	return Rect2(-round(w * 0.5), -15, round(w), h)
+
+
+## Where a landed stamp sits on the field; `text` is "WORD – line" as the
+## arena keeps it.
+static func stamp_box(text: String, centre: Vector2, line_size := Style.SIZE_SMALL) -> Rect2:
+	var parts := text.split(" – ")
+	var box := _stamp_rect(parts[0], parts[1] if parts.size() > 1 else "", line_size)
+	return Rect2(centre.round() + box.position, box.size)
 
 
 ## The big round button, drawn rather than typed so every font shows it.

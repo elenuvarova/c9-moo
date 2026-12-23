@@ -29,6 +29,8 @@ var _hum_gain := 0.0
 var humming := false
 ## Names actually played, newest last; tests read it.
 var played: Array[StringName] = []
+## How many effects were asked for since the start (played keeps the last 32).
+var played_count := 0
 ## Video takes: every effect played, as [frame, name, pitch, volume_db], so
 ## tools/record_take.sh can mix the take's sound without an audio device.
 var event_log: Array = []
@@ -113,6 +115,7 @@ func _process(delta: float) -> void:
 ## Plays an effect by file name (without extension), optionally pitched.
 func play(sfx: StringName, pitch := 1.0, volume_db := 0.0) -> void:
 	played.append(sfx)
+	played_count += 1
 	if log_events:
 		event_log.append([clock.call(), String(sfx), pitch, volume_db])
 	if played.size() > 32:

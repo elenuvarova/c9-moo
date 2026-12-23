@@ -39,6 +39,13 @@ var _last_name := ""
 ## --no-music: the music stays off whatever the operator menu says.
 var _no_music := false
 var _beam_blocked := false
+## --qa: what the booth is doing, for checks from outside. In the browser it
+## goes to window.__moo every frame (tools/web_play.cjs); the desktop builds
+## add a line to user://qa.jsonl ten times a second (tools/hands/check.py).
+var qa := false
+var qa_path := "user://qa.jsonl"
+var _qa_file: FileAccess
+var _qa_wait := 0.0
 ## Whether the beam button is physically down this frame.
 var _button_down := false
 var _lives_lost: Array[StringName] = []
@@ -72,11 +79,12 @@ var _frame_dt := 1.0 / 60.0
 @onready var _view_slot: Node2D = $ViewSlot
 
 
-## Command-line flags that may reach an exported build: the booth's own. The
+## Command-line flags that may reach an exported build: the booth's own, and
+## --qa, which only reports and changes nothing a visitor meets. The
 ## developer ones (--demo, --take, --grab, --pilot, --cycle-pilots, --art-probe,
 ## --screens-preview)
 ## work only when the game runs from the project.
-const BUILD_FLAGS := ["--board-window", "--no-music"]
+const BUILD_FLAGS := ["--board-window", "--no-music", "--qa"]
 
 
 ## `args` with the developer flags dropped when `exported`.
@@ -108,6 +116,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	Controls.ensure()
+	qa = "--qa" in args
 	for arg in args:
 		if arg.begins_with("--grab="):
 			grab_dir = arg.trim_prefix("--grab=")
@@ -256,6 +265,8 @@ func _process(delta: float) -> void:
 	if grab_dir != "":
 		_grab.call_deferred()
 	var input: Dictionary = input_source.call()
+	if qa:
+		_report_qa(delta)
 	if _operator_tick(delta, input):
 		return
 	var was_screen := flow.screen
@@ -332,6 +343,88 @@ func _operator_tick(delta: float, input: Dictionary) -> bool:
 	if is_instance_valid(_menu_view):
 		_menu_view.queue_redraw()
 	return true
+
+
+func _report_qa(delta: float) -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.__moo=" + JSON.stringify(qa_state()) + ";", true)
+		return
+	_qa_wait -= delta
+	if _qa_wait > 0.0:
+		return
+	_qa_wait = 0.1
+	if _qa_file == null:
+		_qa_file = FileAccess.open(qa_path, FileAccess.WRITE)
+	if _qa_file != null:
+		var s := qa_state()
+		s.merge(_qa_windows())
+		_qa_file.store_line(JSON.stringify(s))
+		_qa_file.flush()
+
+
+## Monitors, windows and gamepads as the system reports them.
+func _qa_windows() -> Dictionary:
+	var rect := func(at: Vector2i, size: Vector2i) -> Array: return [at.x, at.y, size.x, size.y]
+	var screens := []
+	for i in DisplayServer.get_screen_count():
+		screens.append(rect.call(DisplayServer.screen_get_position(i), DisplayServer.screen_get_size(i)))
+	var pads := []
+	for pad in Input.get_connected_joypads():
+		pads.append(Input.get_joy_name(pad))
+	return {
+		screens = screens, window = rect.call(DisplayServer.window_get_position(), DisplayServer.window_get_size()),
+		window_screen = DisplayServer.window_get_current_screen(), window_mode = DisplayServer.window_get_mode(),
+		focused = DisplayServer.window_is_focused(), pads = pads, live = board.live_score,
+		board = rect.call(board.window.position, board.window.size) if is_instance_valid(board.window) else [],
+		board_screen = board.window_screen_source.call(),
+	}
+
+
+## What the booth is doing, for checks from outside (tests, --qa). Plain JSON:
+## a time that is not finite (grandma waiting to be asked) reads -1.
+func qa_state() -> Dictionary:
+	var move: Vector2 = _current_input.get("move", Vector2.ZERO)
+	var s := {
+		screen = String(BoothFlow.Screen.keys()[flow.screen]).to_lower(),
+		menu = _menu != null, item = _menu.selected if _menu != null else -1,
+		reset_armed = _menu != null and _menu.reset_armed,
+		button = _button_down, beam_blocked = _beam_blocked, move_x = move.x, move_y = move.y,
+		name = flow.picker.name(), slot = flow.picker.slot, name_left = flow.name_seconds_left(),
+		score = flow.last_score, cause = String(flow.last_cause), rank = flow.last_rank,
+		today = scores.table.top(99, scores.today_start()).size(), pilot = String(flow.pilot),
+		run_cap = tuning.run_time_cap, music = booth.music, volume = booth.volume, shake = booth.shake, toggle_hold = booth.toggle_hold,
+		# Which part of the screen is showing, and when it moves on by itself.
+		phase = String(BoothFlow.AttractPhase.keys()[flow.attract_phase(scores.today_start())]).to_lower() \
+			if flow.screen == BoothFlow.Screen.ATTRACT else "",
+		screen_time = flow.screen_time, takes_press = flow.result_takes_press(),
+		sfx = _sound.played.slice(-8), sfx_n = _sound.played_count, music_on = _sound.music_playing(), humming = _sound.humming,
+		fps = Engine.get_frames_per_second(), nodes = Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		objects = Performance.get_monitor(Performance.OBJECT_COUNT),
+		caught_total = _last_run.times_caught if _last_run != null else 0,
+		haul_total = _last_run.haul.size() if _last_run != null else 0,
+	}
+	if is_instance_valid(arena) and arena.run != null:
+		var run := arena.run
+		var left := func(w: Watcher) -> float: return w.time_left if is_finite(w.time_left) else -1.0
+		s.merge({
+			# The bot's night behind the title is a demo; the visitor's is not.
+			demo = flow.screen != BoothFlow.Screen.PLAY, over = run.is_over,
+			run_score = run.score, lives = run.lives, hour = run.hour(), elapsed = run.elapsed, cap = run.tuning.run_time_cap,
+			clock = Hud.clock_text(run.elapsed, run.tuning.run_time_cap),
+			x = run.ufo_pos.x, beam = run.beam.on, waits = run.beam.waits_for_release(),
+			stun = run.stun_left, grace = run.grace_left, caught = run.times_caught, haul = run.haul.size(),
+			bark = run.bark_fill, double = run.double_time(),
+			farmer = String(Watcher.State.keys()[run.farmer.state]).to_lower(), farmer_left = left.call(run.farmer),
+			grandma = String(Watcher.State.keys()[run.grandma.state]).to_lower(), grandma_left = left.call(run.grandma),
+			items = run.liftables.map(_qa_item), popups = arena.qa_popups(),
+		})
+	return s
+
+
+static func _qa_item(item: Liftable) -> Dictionary:
+	# The id is text: it is too long a number for JSON.
+	return {id = str(item.get_instance_id()), kind = String(Liftable.Kind.keys()[item.kind]).to_lower(),
+		x = item.x, p = item.progress, held = item.held, value = item.value, half = item.half_width}
 
 
 func open_operator_menu() -> void:

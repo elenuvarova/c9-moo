@@ -400,8 +400,8 @@ func test_resetting_scores_redraws_the_board_window_too() -> void:
 
 
 func test_an_exported_build_ignores_developer_flags() -> void:
-	var args := PackedStringArray(["--demo", "--take=3:10", "--grab=/tmp/x", "--art-probe", "--screens-preview", "--board-window", "--no-music"])
-	assert_array(Array(Main.usable_args(args, true))).is_equal(["--board-window", "--no-music"])
+	var args := PackedStringArray(["--demo", "--take=3:10", "--grab=/tmp/x", "--art-probe", "--screens-preview", "--board-window", "--no-music", "--qa"])
+	assert_array(Array(Main.usable_args(args, true))).is_equal(["--board-window", "--no-music", "--qa"])
 	assert_array(Array(Main.usable_args(args, false))).is_equal(Array(args))
 
 
@@ -566,3 +566,148 @@ func test_a_window_that_loses_focus_lets_go_of_the_keyboard() -> void:
 func test_the_game_goes_back_to_its_monitor_when_the_monitors_change() -> void:
 	var m := _main()
 	assert_bool(m.board.screens_changed.is_connected(m._apply_window)).is_true()
+
+
+func _json(m: Main) -> Dictionary:
+	var text := JSON.stringify(m.qa_state())
+	# JSON has no word for infinity; the page would not parse it.
+	assert_bool(text.contains("inf") or text.contains("nan")).override_failure_message(text).is_false()
+	var state: Variant = JSON.parse_string(text)
+	assert_bool(state is Dictionary).is_true()
+	return state
+
+
+func test_qa_state_is_plain_json_on_every_screen() -> void:
+	var m := _main()
+	var flow := _flow(m)
+	assert_str(_json(m)["screen"]).is_equal("attract")
+	_tap(m)
+	var state := _json(m)
+	assert_str(state["screen"]).is_equal("play")
+	assert_int(int(state["lives"])).is_equal(3)
+	m.open_operator_menu()
+	state = _json(m)
+	assert_bool(state["menu"]).is_true()
+	assert_int(int(state["item"])).is_equal(0)
+	assert_bool(state["reset_armed"]).is_false()
+	m.close_operator_menu()
+	assert_int(int(_json(m)["item"])).is_equal(-1)
+	flow.run_finished(7, &"dawn", 0)
+	state = _json(m)
+	assert_str(state["screen"]).is_equal("result")
+	assert_int(int(state["score"])).is_equal(7)
+	assert_str(state["cause"]).is_equal("dawn")
+	assert_bool(state["takes_press"]).is_false()
+	flow.tick(6.1, {"move": Vector2.ZERO, "beam": false})
+	state = _json(m)
+	assert_str(state["screen"]).is_equal("name")
+	assert_str(state["name"]).is_equal("AAA")
+	assert_int(int(state["slot"])).is_equal(0)
+	assert_int(int(state["name_left"])).is_equal(15)
+	flow.tick(15.1, {"move": Vector2.ZERO, "beam": false})
+	state = _json(m)
+	assert_str(state["screen"]).is_equal("board")
+	assert_int(int(state["rank"])).is_equal(1)
+	assert_int(int(state["today"])).is_equal(1)
+
+
+func test_qa_state_shows_the_night_as_a_player_sees_it() -> void:
+	var m := _main()
+	_tap(m)
+	var run := m.arena.run
+	run.spawning = false
+	run.liftables.clear()
+	var cow := Liftable.make(Liftable.Kind.COW, 120.0, run.tuning)
+	cow.progress = 0.25
+	cow.held = true
+	run.liftables.append(cow)
+	run.liftables.append(Liftable.make(Liftable.Kind.DOG, 190.0, run.tuning))
+	run.farmer.state = Watcher.State.SHADOW
+	run.farmer.time_left = 0.4
+	run.grace_left = 1.2
+	run.elapsed = 40.0
+	run.score = 5
+	m.arena._popup(Vector2(160, 60), "DOUBLE MOO", Style.GOLD)
+	m.arena._popup(Vector2(186, 149), "WOOF", Style.INK, 1.0, &"bubble")
+	m.arena._popup(Vector2(160, 70), "CAUGHT – COW AT 25%", Style.DANGER, 1.2, &"stamp")
+	var state := _json(m)
+	assert_int(int(state["run_score"])).is_equal(5)
+	assert_int(int(state["hour"])).is_equal(2)
+	assert_str(state["clock"]).is_equal("02:13")
+	assert_float(float(state["elapsed"])).is_equal_approx(40.0, 0.001)
+	assert_float(float(state["cap"])).is_equal(90.0)
+	assert_float(float(state["x"])).is_equal(160.0)
+	assert_bool(state["beam"]).is_false()
+	assert_float(float(state["grace"])).is_equal_approx(1.2, 0.01)
+	assert_str(state["farmer"]).is_equal("shadow")
+	assert_float(float(state["farmer_left"])).is_equal_approx(0.4, 0.01)
+	assert_str(state["grandma"]).is_equal("sleep")
+	assert_float(float(state["grandma_left"])).is_equal(-1.0) # she waits to be asked
+	assert_bool(state["double"]).is_true()
+	assert_bool(state["demo"]).is_false()
+	var items: Array = state["items"]
+	assert_int(items.size()).is_equal(2)
+	assert_str(items[0]["kind"]).is_equal("cow")
+	assert_float(float(items[0]["x"])).is_equal(120.0)
+	assert_float(float(items[0]["p"])).is_equal_approx(0.25, 0.001)
+	assert_bool(items[0]["held"]).is_true()
+	assert_int(int(items[0]["value"])).is_equal(2)
+	assert_str(items[1]["kind"]).is_equal("dog")
+	assert_str(items[0]["id"]).is_not_equal(items[1]["id"])
+	var words: Array = state["popups"]
+	assert_array(words.map(func(w: Dictionary) -> String: return w["text"])).is_equal(["DOUBLE MOO", "WOOF", "CAUGHT – COW AT 25%"])
+	assert_array(words.map(func(w: Dictionary) -> String: return w["kind"])).is_equal(["word", "bubble", "stamp"])
+	for w: Dictionary in words:
+		# Every word has a box on the field, below the top strip.
+		assert_float(float(w["w"])).is_greater(10.0)
+		assert_float(float(w["h"])).is_greater(5.0)
+		assert_float(float(w["x"])).is_greater_equal(0.0)
+		assert_float(float(w["x"]) + float(w["w"])).is_less_equal(320.0)
+		assert_float(float(w["y"])).is_greater_equal(12.0)
+
+
+func test_qa_state_shows_the_bots_night_behind_the_title_as_a_demo() -> void:
+	var m := _main()
+	var state := _json(m)
+	assert_str(state["phase"]).is_equal("title")
+	assert_bool(state["demo"]).is_true()
+	assert_str(state["pilot"]).is_equal("green")
+	assert_float(float(state["volume"])).is_equal_approx(0.8, 0.001)
+	assert_bool(state["shake"]).is_true()
+	assert_bool(state["toggle_hold"]).is_false()
+	_flow(m).screen_time = 8.0
+	assert_str(_json(m)["phase"]).is_equal("demo")
+	assert_float(float(_json(m)["screen_time"])).is_equal(8.0)
+	_tap(m)
+	assert_str(_json(m)["phase"]).is_equal("")
+
+
+func test_qa_state_counts_the_sounds_played() -> void:
+	var m := _main()
+	var before := int(_json(m)["sfx_n"])
+	_tap(m)
+	var state := _json(m)
+	assert_int(int(state["sfx_n"])).is_equal(before + 1)
+	assert_str((state["sfx"] as Array)[-1]).is_equal("confirm")
+	assert_bool(state["music_on"]).is_true()
+	m.open_operator_menu()
+	assert_bool(_json(m)["music_on"]).is_false()
+
+
+func test_qa_writes_what_the_booth_does_to_a_file_only_when_asked() -> void:
+	var path := "user://test_main_qa.jsonl"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var m := _main()
+	m.qa_path = path
+	for i in 30:
+		m._process(DT)
+	assert_bool(FileAccess.file_exists(path)).is_false()
+	m.qa = true
+	for i in 30:
+		m._process(DT)
+	var lines := FileAccess.get_file_as_string(path).strip_edges().split("\n")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	assert_int(lines.size()).is_between(4, 6) # ten times a second
+	var state: Dictionary = JSON.parse_string(lines[-1])
+	assert_str(state["screen"]).is_equal("attract")
+	assert_bool(state.has("screens") and state.has("window") and state.has("pads") and state.has("board")).is_true()

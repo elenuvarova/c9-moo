@@ -336,13 +336,41 @@ func _draw() -> void:
 ## A word that pops in and floats up, outlined so it reads over sky or beam.
 func _draw_word(p: Dictionary) -> void:
 	var k: float = Juice.pop(p["age"] / 0.25)
-	var at: Vector2 = (p["pos"] + Vector2(0, -6.0 * p["age"])).round()
-	# Keep the word on screen and below the top strip.
-	var half := Style.DISPLAY.get_string_size(p["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_SIZE).x / 2.0
-	at.x = clampf(at.x, half + 2.0, 318.0 - half)
-	at.y = maxf(at.y, 24.0)
+	var at := _word_at(p)
 	var size := Style.DISPLAY_SIZE if k > 0.5 else Style.SIZE_SMALL
 	_outlined(Style.DISPLAY, at + Vector2(-80, 0), p["text"], 160, size, p["color"])
+
+
+## Where a floating word's baseline is centred now: on screen and below the
+## top strip.
+func _word_at(p: Dictionary) -> Vector2:
+	var at: Vector2 = (p["pos"] + Vector2(0, -6.0 * p["age"])).round()
+	var half := _word_width(p["text"]) / 2.0
+	at.x = clampf(at.x, half + 2.0, 318.0 - half)
+	at.y = maxf(at.y, 24.0)
+	return at
+
+
+static func _word_width(text: String) -> float:
+	return Style.DISPLAY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_SIZE).x
+
+
+## Every pop-up on screen with the box it takes on the field, for checks from
+## outside (--qa): {text, kind, x, y, w, h}.
+func qa_popups() -> Array:
+	var out := []
+	for p in _popups:
+		var box: Rect2
+		match p["kind"]:
+			&"bubble":
+				box = bubble_box(p["pos"], Style.BODY.get_string_size(p["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x)
+			&"stamp":
+				box = ScreenKit.stamp_box(p["text"], p["pos"])
+			_:
+				var w := _word_width(p["text"])
+				box = Rect2(_word_at(p) - Vector2(w / 2.0, Style.DISPLAY_SIZE - 2.0), Vector2(w, Style.DISPLAY_SIZE))
+		out.append({text = p["text"], kind = String(p["kind"]), x = box.position.x, y = box.position.y, w = box.size.x, h = box.size.y})
+	return out
 
 
 func _outlined(font: Font, at: Vector2, text: String, width: float, size: int, color: Color) -> void:
