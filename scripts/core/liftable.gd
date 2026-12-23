@@ -15,6 +15,9 @@ var progress := 0.0
 var vel_x := 0.0
 ## In the beam this frame (set by Run).
 var held := false
+## Stands where it is until the beam first lights: the calf a night starts
+## with, so that a visitor's first hold takes it however long they look first.
+var waits := false
 
 
 static func make(kind_: Kind, x_: float, tuning: Tuning) -> Liftable:

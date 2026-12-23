@@ -521,6 +521,37 @@ func test_the_first_calf_waits_under_the_ufo() -> void:
 	assert_int(calves.size()).is_equal(1)
 
 
+## docs/design.md: "The first one stands right under the UFO, so the first hold succeeds".
+## A visitor reads the screen for a few seconds before they hold the button.
+func test_the_first_calf_stands_there_until_the_beam_first_lights() -> void:
+	for seed_value in 8:
+		var run := Run.new(Tuning.new(), seed_value)
+		var start := run.ufo_pos.x
+		_steps(run, 4.0, false)
+		var calves := run.liftables.filter(func(i: Liftable) -> bool: return i.kind == K.CALF and i.x == start)
+		assert_int(calves.size()).is_equal(1)
+
+
+func test_a_first_hold_some_seconds_into_the_night_takes_the_calf() -> void:
+	for seed_value in 8:
+		var run := Run.new(Tuning.new(), seed_value)
+		_steps(run, 3.0, false)
+		_steps(run, 2.5, true) # a cow that walked under the beam shares the pull
+		assert_int(run.score).is_greater_equal(1)
+
+
+func test_once_the_beam_has_lit_the_first_calf_wanders_like_the_rest() -> void:
+	var run := Run.new(Tuning.new(), 3)
+	run.tuning.run_time_cap = 10000.0
+	run.tuning.idle_limit = 10000.0
+	var start := run.ufo_pos.x
+	var calf: Liftable = run.liftables.filter(func(i: Liftable) -> bool: return i.kind == K.CALF and i.x == start)[0]
+	_steps(run, 1.0, false, Vector2.RIGHT) # away from it
+	_steps(run, 0.2, true) # the beam lights on nothing
+	_steps(run, 40.0, false)
+	assert_float(calf.x).is_not_equal(start)
+
+
 func test_a_bark_while_grandma_is_lit_still_gives_the_farmer_a_full_shadow() -> void:
 	var run := _run()
 	_with_dog(run)

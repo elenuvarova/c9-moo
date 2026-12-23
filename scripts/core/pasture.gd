@@ -21,7 +21,10 @@ func _init(tuning: Tuning, seed_value: int) -> void:
 ## The field at the start of the night: a calf right under the UFO, three
 ## more calves or cows on the pasture, the scarecrow and the washing.
 func opening(ufo_x: float) -> Array[Liftable]:
-	var items: Array[Liftable] = [_animal(K.CALF, ufo_x)]
+	var first := _animal(K.CALF, ufo_x)
+	first.vel_x = 0.0
+	first.waits = true
+	var items: Array[Liftable] = [first]
 	while items.size() < _tuning.herd_target:
 		var x := _rng.randf_range(_tuning.pasture_min_x, _tuning.pasture_max_x)
 		items.append(_animal(_herd_kind(), x))
@@ -68,7 +71,7 @@ func tick(dt: float, hour: int, items: Array[Liftable]) -> Array[Liftable]:
 ## chickens run towards it.
 func wander(dt: float, items: Array[Liftable], lure_x: float) -> void:
 	for item in items:
-		if item.held or item.progress > 0.0 or not item.walks():
+		if item.held or item.progress > 0.0 or item.waits or not item.walks():
 			continue
 		var speed: float = _tuning.kind_speed[item.kind]
 		if item.kind == K.DOG:
