@@ -45,6 +45,7 @@ if [ -n "$(git -C "$GAME" status --porcelain)" ]; then
 fi
 
 REV="$(git -C "$GAME" rev-parse --short HEAD)"
+"$GAME/tools/test.sh" >/dev/null || { echo "Tests fail at $REV: run tools/test.sh" >&2; exit 1; }
 rm -rf "$GAME/build/web"
 "$GAME/tools/export.sh" web
 # Godot can exit 0 after logging errors (a missing export template, say): check the files that matter.
@@ -54,6 +55,12 @@ for f in index.html index.js index.pck index.wasm; do
 		exit 1
 	fi
 done
+
+# The build must be exactly the commit it is published as: nothing edited while it exported.
+if [ -n "$(git -C "$GAME" status --porcelain)" ] || ! grep -q "^$REV " "$GAME/build.txt"; then
+	echo "The game repo changed during the export (build.txt: $(cat "$GAME/build.txt")); run again" >&2
+	exit 1
+fi
 
 # The site/ folder is replaced by the new build.
 mkdir -p "$SITE/site"
