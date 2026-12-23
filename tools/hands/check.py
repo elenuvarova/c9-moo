@@ -31,6 +31,33 @@ failures = 0
 shots = 0
 
 
+# The hands must not be slower than a person's: on a machine that draws the game without a
+# graphics card every core is busy, and a script that asks for 0.09 s can get a whole second.
+# They run above the game's priority, and every wait says how late it came back.
+late = 0.0
+
+
+def nap(seconds):
+    global late
+    t = time.perf_counter()
+    time.sleep(seconds)
+    late = max(late, time.perf_counter() - t - seconds)
+
+
+def lateness(label):
+    global late
+    print("      %s: the hands were at most %.2f s late" % (label, late), flush=True)
+    late = 0.0
+
+
+if WIN:
+    try:
+        import psutil
+        psutil.Process().nice(psutil.HIGH_PRIORITY_CLASS)
+    except Exception as e:  # the checks still run, only less exactly
+        print("      priority not raised:", e, flush=True)
+
+
 def check(ok, what, detail=""):
     global failures
     print(("PASS " if ok else "FAIL ") + what, detail if detail != "" else "", flush=True)
@@ -59,9 +86,9 @@ else:
 
 def tap(name, hold=0.09, rest=0.15):
     key(name, True)
-    time.sleep(hold)
+    nap(hold)
     key(name, False)
-    time.sleep(rest)
+    nap(rest)
 
 
 def shot(label):
@@ -94,7 +121,7 @@ def state():
                 return json.loads(lines[-2])
         except (OSError, ValueError):
             pass
-        time.sleep(0.1)
+        nap(0.1)
     raise RuntimeError("no qa state")
 
 
@@ -106,7 +133,7 @@ def until(pred, seconds, what):
             check(False, "timed out waiting: " + what, json.dumps({k: v for k, v in s.items() if k not in ("items", "popups", "sfx")}))
             shot("timeout")
             raise RuntimeError(what)
-        time.sleep(0.1)
+        nap(0.1)
         s = state()
     return s
 
@@ -117,10 +144,10 @@ def launch():
         os.remove(QA)
     log = open(os.path.join(OUT, "game.log"), "ab")
     proc = subprocess.Popen([GAME, "--", "--qa"], stdout=log, stderr=log)
-    time.sleep(4)
+    nap(4)
     if not WIN:  # a program started from a terminal does not come to the front by itself
         subprocess.run(["osascript", "-e", 'tell application "System Events" to set frontmost of (first process whose unix id is %d) to true' % proc.pid], timeout=30)
-        time.sleep(2)
+        nap(2)
     return until(lambda s: s["screen"] == "attract", 30, "the title")
 
 
@@ -132,7 +159,7 @@ def leave():
         key("alt", False)
     else:
         key("q", True, Quartz.kCGEventFlagMaskCommand)
-        time.sleep(0.1)
+        nap(0.1)
         key("q", False, Quartz.kCGEventFlagMaskCommand)
     try:
         code = proc.wait(10)
@@ -158,7 +185,7 @@ def open_menu(item):
     key("esc", True)
     until(lambda s: s["menu"], 6, "the operator menu")
     key("esc", False)
-    time.sleep(0.3)
+    nap(0.3)
     for _ in range(12):
         if state()["item"] == item:
             return
@@ -177,7 +204,7 @@ def night_length(seconds):
     check(state()["run_cap"] == seconds, "operator menu sets a %d s night" % seconds, state()["run_cap"])
     tap("esc")
     until(lambda s: not s["menu"], 3, "the menu to close")
-    time.sleep(0.7)
+    nap(0.7)
 
 
 class Keys:
@@ -222,11 +249,11 @@ def fly_night(hands, seconds, pred=None):
             beam = want_beam
         if not beam and abs(off) > 6 and s["stun"] <= 0:
             hands.fly(-1 if off < 0 else 1)
-            time.sleep(min(abs(off) / 90.0, 0.8))  # Tuning.ufo_speed
+            nap(min(abs(off) / 90.0, 0.8))  # Tuning.ufo_speed
             hands.fly(0)
-            time.sleep(0.25)
+            nap(0.25)
         else:
-            time.sleep(0.05)
+            nap(0.05)
     hands.fly(0)
     if beam:
         hands.beam(False)
@@ -239,22 +266,22 @@ def brief(s):
 
 def press(hands):
     hands.beam(True)
-    time.sleep(0.12)
+    nap(0.12)
     hands.beam(False)
 
 
 def full_circle(hands, label):
-    time.sleep(0.7)
+    nap(0.7)
     press(hands)
     s = until(lambda s: s["screen"] == "play", 5, "a night to start")
     started = time.time() - s["elapsed"]
     check(s["lives"] == 3 and s["run_score"] == 0, "%s: the button starts a fresh night" % label, [s["lives"], s["run_score"]])
-    time.sleep(0.5)
+    nap(0.5)
     x = state()["x"]
     hands.fly(1)
-    time.sleep(0.6)
+    nap(0.6)
     hands.fly(0)
-    time.sleep(0.2)
+    nap(0.2)
     s = state()
     check(s.get("x", x) > x + 20, "%s: the saucer flies" % label, [x, s.get("x")])
     s = fly_night(hands, 20, lambda s: s["run_score"] >= 1)
@@ -268,11 +295,11 @@ def full_circle(hands, label):
     if s["cause"] == "dawn":
         check(58 <= took <= 68, "%s: a 60 s night takes a minute by the clock on the wall" % label, round(took, 1))
     check(s["score"] >= 1, "%s: the report has the score" % label, s["score"])
-    time.sleep(1.7)
+    nap(1.7)
     shot(label + "-report")
     press(hands)
     s = until(lambda s: s["screen"] == "name", 5, "the name screen")
-    time.sleep(0.7)
+    nap(0.7)
     # One push up, watched: what the game saw of it goes in the log if the letter is not B.
     seen, took = [], []
 
@@ -288,20 +315,21 @@ def full_circle(hands, label):
         now = brief(state())
         if not seen or seen[-1][1] != now:
             seen.append((round(time.time() - t0, 2), now))
-        time.sleep(0.02)
+        nap(0.02)
     hand.join()
     if not check(state()["name"] == "BAA", "%s: up picks the next letter" % label, state()["name"]):
         print("      the push took", took, "s; name, slot, move, button, fps, seconds on the screen:")
         for at, what in seen:
             print("     ", at, what, flush=True)
+    lateness(label + ", up to the name screen")
     shot(label + "-name")
     for slot in range(3):
         press(hands)
         until(lambda s: s["screen"] == "board" or s["slot"] > slot, 4, "letter %d to set" % (slot + 1))
-        time.sleep(0.2)
+        nap(0.2)
     s = until(lambda s: s["screen"] == "board", 5, "the board")
     check(s["today"] == 1 and s["rank"] == 1, "%s: the name is first on today's board" % label, [s["today"], s["rank"]])
-    time.sleep(0.5)
+    nap(0.5)
     shot(label + "-board")
     until(lambda s: s["screen"] == "attract", 12, "the title again")
 
@@ -333,7 +361,7 @@ def network():
     seen = []
     for _ in range(20):
         seen += [str(c.raddr) for c in psutil.Process(proc.pid).net_connections() if c.raddr]
-        time.sleep(0.1)
+        nap(0.1)
     check(not seen, "opens no network connection", seen)
 
 
@@ -342,7 +370,7 @@ def plug(on):
     r = subprocess.run(["pnputil", "/enable-device" if on else "/disable-device", MONITOR], capture_output=True, text=True, timeout=60)
     print("     ", " ".join(r.stdout.split())[:200])
     if on:  # a new monitor may start as a mirror
-        time.sleep(2)
+        nap(2)
         subprocess.run(["DisplaySwitch.exe", "/extend"], timeout=30)
 
 
@@ -357,16 +385,16 @@ def monitor():
     plug(True)
     s = until(two, 25, "the leaderboard to open on the second monitor")
     check(True, "the leaderboard fills the second monitor", [s["window"], s["board"]])
-    time.sleep(1)
+    nap(1)
     shot("two-title")
     s = state()
     check(covers(s["window"], s["screens"][s["window_screen"]]), "the game still fills its own", s["window"])
     check(s["focused"], "the game keeps the keyboard")
-    time.sleep(0.7)
+    nap(0.7)
     press(hands)
     until(lambda s: s["screen"] == "play", 5, "a night to start")
     fly_night(hands, 15, lambda s: s["run_score"] >= 1)
-    time.sleep(0.3)
+    nap(0.3)
     s = state()
     check(s["live"] == s.get("run_score") and s["live"] > 0, "the board shows the live score", [s["live"], s.get("run_score")])
     shot("two-night")
@@ -383,16 +411,16 @@ def monitor():
     check(s["screen"] == "play" and s.get("elapsed", 0) > before + 2, "the night goes on after unplugging", [before, s.get("elapsed"), s["screen"], s["cause"]])
     x = s.get("x", 160)
     hands.fly(-1 if x > 160 else 1)
-    time.sleep(0.6)
+    nap(0.6)
     hands.fly(0)
-    time.sleep(0.2)
+    nap(0.2)
     check(abs(state().get("x", x) - x) > 15, "keys still fly the saucer", [x, state().get("x")])
     check(covers(s["window"], s["screens"][0]), "the game still fills the screen", [s["window"], s["screens"]])
     shot("unplugged")
     plug(True)
     s = until(two, 25, "the board to come back")
     check(True, "the board comes back", s["board"])
-    time.sleep(2)
+    nap(2)
     s = state()
     check(s["focused"], "the game still has the keyboard")
     # Swap the two monitors from the operator menu.
@@ -402,7 +430,7 @@ def monitor():
     s = until(lambda s: s["window_screen"] == 1 - home, 10, "the game to move to the other monitor")
     shot("menu-moved")
     s = until(two, 20, "the board to swap places with the game")
-    time.sleep(2)
+    nap(2)
     s = state()
     check(two(s) and covers(s["window"], s["screens"][s["window_screen"]]), "Display swaps the game and the board", [s["window"], s["board"]])
     check(s["focused"], "the keyboard follows the game")
@@ -413,7 +441,7 @@ def monitor():
     if s["window_screen"] == 1:
         plug(False)
         s = until(lambda s: len(s["screens"]) == 1 and s["window_screen"] == 0, 20, "the game to flee to the monitor that is left")
-        time.sleep(3)
+        nap(3)
         s = state()
         check(covers(s["window"], s["screens"][0]), "the game fills the monitor that is left", [s["window"], s["screens"]])
         shot("game-monitor-gone")
@@ -436,7 +464,7 @@ class Pad:
 
     def plug(self):
         self.pad = self.v.VDS4Gamepad()
-        time.sleep(3)  # Windows needs a moment to plug it in
+        nap(3)  # Windows needs a moment to plug it in
 
     def unplug(self):
         self.pad = None
@@ -453,10 +481,10 @@ class Pad:
     def up(self):
         self.pad.left_joystick_float(x_value_float=0.0, y_value_float=-1.0)
         self.pad.update()
-        time.sleep(0.12)
+        nap(0.12)
         self.pad.left_joystick_float(x_value_float=0.0, y_value_float=0.0)
         self.pad.update()
-        time.sleep(0.15)
+        nap(0.15)
 
 
 def gamepad():
@@ -467,14 +495,14 @@ def gamepad():
     check(True, "the gamepad is seen", s["pads"])
     full_circle(pad, "gamepad")
     # The pad is pulled out in the middle of a night with its button down.
-    time.sleep(0.7)
+    nap(0.7)
     press(pad)
     until(lambda s: s["screen"] == "play", 5, "a night to start")
-    time.sleep(0.5)
+    nap(0.5)
     pad.beam(True)
     until(lambda s: s["button"], 3, "the pad's button to be down")
     pad.unplug()
-    time.sleep(1.5)
+    nap(1.5)
     s = state()
     check(len(s["pads"]) == 0 and not s["button"] and not s.get("beam"), "unplugged, the button is let go", [s["pads"], s["button"], s.get("beam")])
     check(s["screen"] == "play", "and the night goes on", s["screen"])
@@ -483,7 +511,7 @@ def gamepad():
     key("right", False)
     pad.plug()
     until(lambda s: len(s["pads"]) == 1, 15, "the gamepad to come back")
-    time.sleep(0.5)
+    nap(0.5)
     pad.fly(-1)
     s = until(lambda s: s["move_x"] < -0.5, 3, "plugged back in, the stick to work")
     pad.fly(0)
@@ -504,6 +532,7 @@ for name in sys.argv[4:] or ["visit"]:
         if proc and proc.poll() is None:
             proc.kill()
             proc.wait(10)
+    lateness(name)
 with open(os.path.join(OUT, "game.log"), encoding="utf-8", errors="replace") as f:
     errors = [line.strip() for line in f if "SCRIPT ERROR" in line or "Parse Error" in line]
 check(not errors, "no script errors in the game's log", errors[:5])
