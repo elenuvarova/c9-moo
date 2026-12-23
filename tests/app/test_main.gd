@@ -561,3 +561,8 @@ func test_a_window_that_loses_focus_lets_go_of_the_keyboard() -> void:
 	_space(false)
 	m.read_controls(1)
 	assert_bool(held).is_false()
+
+
+func test_the_game_goes_back_to_its_monitor_when_the_monitors_change() -> void:
+	var m := _main()
+	assert_bool(m.board.screens_changed.is_connected(m._apply_window)).is_true()

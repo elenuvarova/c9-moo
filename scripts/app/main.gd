@@ -166,6 +166,7 @@ func _ready() -> void:
 	# editor, tests and the soak never pop one up.
 	board.window_allowed = (OS.has_feature("template") or board.force_window) \
 		and not OS.has_feature("web") and DisplayServer.get_name() != "headless"
+	board.screens_changed.connect(_apply_window)
 	add_child(board)
 	_apply_booth()
 	if "--no-music" in args:

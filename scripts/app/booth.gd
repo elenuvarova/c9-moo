@@ -6,6 +6,10 @@ extends Node
 ## the web, or when a monitor is unplugged mid-day, the window closes and the
 ## board goes back inside the attract screen. Checks the screens once a second.
 
+## A monitor came or went and the count has settled: the game's own window may
+## have to go back to its monitor.
+signal screens_changed
+
 enum BoardMode { WINDOW, INLINE }
 
 ## Seconds between checks of the number of screens.
@@ -29,6 +33,9 @@ var screen_count_source: Callable = DisplayServer.get_screen_count
 var game_screen_source: Callable = DisplayServer.window_get_current_screen
 ## The screen the board window is really on, -1 if it has none. Tests stub it.
 var window_screen_source: Callable = _window_screen
+## Where a screen is and how big; a TV may change resolution as it wakes.
+var screen_rect_source: Callable = func(screen: int) -> Rect2i:
+	return Rect2i(DisplayServer.screen_get_position(screen), DisplayServer.screen_get_size(screen))
 ## Score of the run being played, or -1. Main sets it every frame.
 var live_score := -1
 ## Place of the name just entered, highlighted on the board.
@@ -41,6 +48,8 @@ var _board_screen := -1
 var _poll := START_DELAY
 var _misses := 0
 var _last_count := -1
+var _settling := false
+var _board_rect := Rect2i()
 ## A new target seen once; the board moves when the next check agrees.
 var _pending_target := -1
 ## Whether the blinking prompt was showing at the last redraw.
@@ -95,7 +104,11 @@ func refresh() -> void:
 		return # displays are being rearranged; look again next time
 	if count != _last_count:
 		_misses = 0 # a plugged or unplugged monitor is worth another try
+		_settling = _last_count >= 0
 		_last_count = count
+	elif _settling:
+		_settling = false
+		screens_changed.emit()
 	var want := BoardMode.INLINE
 	if window_allowed and _misses < MAX_TRIES:
 		want = BoardMode.WINDOW if force_window else board_mode(count, OS.has_feature("web"))
@@ -119,6 +132,9 @@ func refresh() -> void:
 				_open(target, count)
 			else:
 				want = BoardMode.INLINE
+		elif screen_rect_source.call(target) != _board_rect:
+			_close()
+			_open(target, count)
 		else:
 			_misses = 0
 	mode = want
@@ -158,6 +174,7 @@ func _open(screen: int, count: int) -> void:
 	window.add_child(_board)
 	add_child(window)
 	_board_screen = screen
+	_board_rect = screen_rect_source.call(screen)
 	var id := window.get_window_id()
 	if real and id != DisplayServer.INVALID_WINDOW_ID:
 		# Its own vsync would make the game wait for two buffer swaps a frame.
