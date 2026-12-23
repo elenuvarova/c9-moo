@@ -41,6 +41,11 @@ const PAD_AXES := {
 static var _down_since := {}
 ## The beam keys and buttons judged stuck, until they are let go.
 static var _stuck := {}
+## The same for a pad's stick and d-pad: the way each pad pushes ([direction,
+## since msec]) and the pads judged stuck. A spare pad lying on its stick would
+## fly the saucer by itself and cancel the player's push the other way.
+static var _push_since := {}
+static var _push_stuck := {}
 
 
 ## Safe to call more than once: rebuilds each action from scratch.
@@ -98,7 +103,10 @@ static func _beam_is_fresh(now: int, night: bool) -> bool:
 static func read(now := Time.get_ticks_msec(), night := false) -> Dictionary:
 	var fresh := _beam_is_fresh(now, night)
 	var move := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	if move == Vector2.ZERO:
+	var others := _move_without_stuck_pads(now, night)
+	if others != Vector2.INF:
+		move = others
+	if move == Vector2.ZERO and others == Vector2.INF:
 		move = Vector2(
 			float(Input.is_action_just_pressed(&"move_right")) - float(Input.is_action_just_pressed(&"move_left")),
 			float(Input.is_action_just_pressed(&"move_down")) - float(Input.is_action_just_pressed(&"move_up")))
@@ -106,6 +114,54 @@ static func read(now := Time.get_ticks_msec(), night := false) -> Dictionary:
 		"move": move,
 		"beam": (Input.is_action_pressed(&"beam") and fresh) or Input.is_action_just_pressed(&"beam"),
 	}
+
+
+## One pad's stick and d-pad, each way from -1 to 1.
+static func _pad_move(pad: int) -> Vector2:
+	var v := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
+	if absf(v.x) < 0.3: # the actions' dead zone
+		v.x = 0.0
+	if absf(v.y) < 0.3:
+		v.y = 0.0
+	v.x += float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_LEFT))
+	v.y += float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_UP))
+	return v.clamp(-Vector2.ONE, Vector2.ONE)
+
+
+## A pad that has pushed one way without change for STUCK_MSEC on a screen that
+## waits is not a player: its stick and d-pad are ignored until it lets go.
+## During a night a long push is flying, so nothing is judged there; what was
+## stuck before stays ignored. Returns the move of everything else, or
+## Vector2.INF while no pad is stuck (the usual case: the actions decide).
+static func _move_without_stuck_pads(now: int, night: bool) -> Vector2:
+	var rest := Vector2.ZERO
+	var any_stuck := false
+	for pad in MAX_PADS:
+		var v := _pad_move(pad)
+		var way := Vector2i(roundi(v.x), roundi(v.y))
+		if way == Vector2i.ZERO:
+			_push_since.erase(pad)
+			_push_stuck.erase(pad)
+			rest += v
+			continue
+		if not _push_stuck.has(pad):
+			var seen: Array = _push_since.get(pad, [])
+			if seen.is_empty() or seen[0] != way or night:
+				_push_since[pad] = [way, now]
+			if now - int(_push_since[pad][1]) >= STUCK_MSEC:
+				_push_stuck[pad] = true
+		if _push_stuck.has(pad):
+			any_stuck = true
+		else:
+			rest += v
+	if not any_stuck:
+		return Vector2.INF
+	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+		for key: Key in KEYS[action]:
+			if Input.is_physical_key_pressed(key) and Input.is_action_pressed(action):
+				rest += {&"move_left": Vector2.LEFT, &"move_right": Vector2.RIGHT, &"move_up": Vector2.UP, &"move_down": Vector2.DOWN}[action]
+				break
+	return rest.clamp(-Vector2.ONE, Vector2.ONE).limit_length(1.0)
 
 
 ## The same during a night: for an arena played on its own.

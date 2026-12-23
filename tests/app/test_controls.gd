@@ -6,6 +6,8 @@ func before_test() -> void:
 	Controls.ensure()
 	Controls._down_since.clear()
 	Controls._stuck.clear()
+	Controls._push_since.clear()
+	Controls._push_stuck.clear()
 
 
 func test_all_actions_exist() -> void:
@@ -213,3 +215,80 @@ func test_the_arena_alone_reads_its_controls_as_a_night() -> void:
 	assert_bool(Controls.read_night()["beam"]).is_true()
 	_send(_key(KEY_SPACE, false))
 	Controls.read_night()
+
+
+func _stick(device: int, x: float, y := 0.0) -> void:
+	for pair: Array in [[JOY_AXIS_LEFT_X, x], [JOY_AXIS_LEFT_Y, y]]:
+		var e := InputEventJoypadMotion.new()
+		e.device = device
+		e.axis = pair[0]
+		e.axis_value = pair[1]
+		_send(e)
+
+
+func test_a_spare_pad_lying_on_its_stick_neither_flies_the_saucer_nor_cancels_the_player() -> void:
+	_stick(3, 1.0)
+	await _frames()
+	var first: Vector2 = Controls.read(0)["move"]
+	var later: Vector2 = Controls.read(Controls.STUCK_MSEC)["move"]
+	# The player's own keys fly both ways, for as long as they are held.
+	_send(_key(KEY_LEFT, true))
+	await _frames()
+	var left: Vector2 = Controls.read(Controls.STUCK_MSEC + 100)["move"]
+	_send(_key(KEY_LEFT, false))
+	await _frames()
+	# It stays ignored through a night, and is heard again once let go and pushed anew.
+	var in_night: Vector2 = Controls.read(Controls.STUCK_MSEC + 60000, true)["move"]
+	_stick(3, 0.0)
+	await _frames()
+	Controls.read(Controls.STUCK_MSEC + 61000)
+	_stick(3, 1.0)
+	var anew: Vector2 = Controls.read(Controls.STUCK_MSEC + 61100)["move"]
+	_stick(3, 0.0)
+	await _frames()
+	Controls.read(Controls.STUCK_MSEC + 62000)
+	assert_float(first.x).is_greater(0.5)
+	assert_float(later.x).is_equal(0.0)
+	assert_float(left.x).is_less(-0.5)
+	assert_float(in_night.x).is_equal(0.0)
+	assert_float(anew.x).is_greater(0.5)
+
+
+func test_a_stick_held_all_through_a_night_is_a_player() -> void:
+	_stick(0, -1.0)
+	await _frames()
+	var heard := true
+	for msec in range(0, 60000, 1000):
+		heard = heard and Controls.read(msec, true)["move"].x < -0.5
+	_stick(0, 0.0)
+	await _frames()
+	Controls.read(61000)
+	assert_bool(heard).is_true()
+
+
+func test_a_second_pad_plays_while_the_first_lies_on_its_stick() -> void:
+	_stick(0, 1.0)
+	await _frames()
+	Controls.read(0)
+	Controls.read(Controls.STUCK_MSEC)
+	_stick(1, -1.0)
+	await _frames()
+	var move: Vector2 = Controls.read(Controls.STUCK_MSEC + 100)["move"]
+	_stick(0, 0.0)
+	_stick(1, 0.0)
+	await _frames()
+	Controls.read(Controls.STUCK_MSEC + 1000)
+	assert_float(move.x).is_less(-0.5)
+
+
+func test_a_stick_that_changes_direction_is_not_stuck() -> void:
+	# Choosing letters for a long time: up, down, up.
+	var heard := true
+	for i in 30:
+		_stick(0, 0.0, -1.0 if i % 2 == 0 else 1.0)
+		heard = heard and Controls.read(i * 1000)["move"].y != 0.0
+	_stick(0, 0.0)
+	await _frames()
+	Controls.read(31000)
+	assert_bool(heard).is_true()
+
