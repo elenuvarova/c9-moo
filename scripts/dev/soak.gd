@@ -65,6 +65,16 @@ static func warm_up(all: Array[Dictionary], total_runs: int) -> Array[Dictionary
 	return all.filter(func(s: Dictionary) -> bool: return int(s["run"]) <= limit)
 
 
+## The last sample, with the lowest count of the last three: a count trembles
+## by an object or two from one sample to the next, a leak lifts all of them.
+static func settled(all: Array[Dictionary]) -> Dictionary:
+	var out := all[-1].duplicate()
+	for s in all.slice(-3):
+		for key in ["nodes", "objects", "orphans"]:
+			out[key] = mini(int(out[key]), int(s[key]))
+	return out
+
+
 ## Counts in the last sample above the warm-up peak, e.g. "nodes 57 -> 60".
 static func leaks(warm: Array, last: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -88,9 +98,10 @@ static func _prefix(hours_: float) -> String:
 
 
 ## Runs between samples: every 100 at high speed, every 5 at normal speed
-## (two hours are only ~45 runs).
-static func sample_interval(hours_: float) -> int:
-	return 5 if hours_ > 0.0 else 100
+## (two hours are only ~45 runs). A short fast soak samples ten times, so
+## there are several samples after the warm-up to tell a tremble from a leak.
+static func sample_interval(hours_: float, runs := 1000) -> int:
+	return 5 if hours_ > 0.0 else clampi(runs / 10, 1, 100)
 
 
 ## Each font keeps the last few dozen strings it drew, shaped (about 64).
@@ -106,6 +117,16 @@ static func warm_font_caches() -> void:
 	RenderingServer.free_rid(ci)
 
 
+## Every sound loads the first time it plays, and a rare one (the bark, the
+## slipper) may wait hundreds of nights; loaded up front, it cannot look like
+## growth.
+func _warm_sounds() -> void:
+	var sound: Sound = main.get("_sound")
+	for file in ResourceLoader.list_directory(Sound.SFX_DIR):
+		if file.ends_with(".wav"):
+			sound.call("_stream", StringName(file.get_basename()))
+
+
 static func format_sample(s: Dictionary) -> String:
 	var line := "run=%d nodes=%d objects=%d orphans=%d resources=%d memory_mb=%.1f seconds=%.1f" % [
 		s["run"], s["nodes"], s["objects"], s["orphans"], s["resources"], float(s["memory"]) / 1048576.0, s["seconds"]]
@@ -119,7 +140,7 @@ func _ready() -> void:
 		var args := parse_args(OS.get_cmdline_user_args())
 		runs_target = args["runs"]
 		hours = args["hours"]
-		sample_every = sample_interval(hours)
+		sample_every = sample_interval(hours, runs_target)
 		var prefix := _prefix(hours)
 		log_path = log_for(hours)
 		scores_path = "user://%s_scores.json" % prefix
@@ -135,6 +156,7 @@ func _ready() -> void:
 	main.session_log_path = sessions_path
 	main.booth_path = booth_path
 	add_child(main)
+	_warm_sounds()
 	main.use_bot()
 	main.flow.screen_changed.connect(_on_screen_changed)
 	if hours > 0.0:
@@ -251,7 +273,8 @@ func _sample() -> void:
 func _finish() -> void:
 	_done = true
 	var warm := warm_up(samples, runs_done)
-	leaks_found = leaks(warm, samples[-1]) if samples.size() > warm.size() else PackedStringArray()
+	# Only samples after the warm-up can show a leak.
+	leaks_found = leaks(warm, settled(samples.slice(warm.size()))) if samples.size() > warm.size() else PackedStringArray()
 	if leaks_found.is_empty():
 		_write("RESULT clean after %d runs" % runs_done)
 	else:

@@ -57,11 +57,55 @@ func test_one_late_sound_then_flat_is_clean() -> void:
 	assert_array(Soak.leaks(Soak.warm_up(all, 1000), all[-1])).is_empty()
 
 
+## The counts of the 1000-run soak of 23 Dec, stretched to 3000: they tremble
+## by an object or two and do not grow.
+func test_a_count_that_trembles_is_not_a_leak_and_a_slow_one_is() -> void:
+	var tremble := [1836, 1840, 1845, 1847, 1845, 1845, 1846, 1845, 1845, 1845, 1845, 1846, 1845, 1847, 1845, 1845,
+		1846, 1845, 1845, 1847, 1845, 1846, 1845, 1845, 1846, 1845, 1847, 1845, 1845, 1847, 1848]
+	var still: Array[Dictionary] = []
+	var leaking: Array[Dictionary] = []
+	for i in tremble.size():
+		still.append(_sample(maxi(i * 100, 1), 21, tremble[i]))
+		leaking.append(_sample(maxi(i * 100, 1), 21, tremble[i] + i)) # one object lost in 100 runs
+	# The old rule called the last sample alone a leak: one object above the peak.
+	assert_array(Soak.leaks(Soak.warm_up(still, 3000), still[-1])).is_not_empty()
+	assert_array(Soak.leaks(Soak.warm_up(still, 3000), Soak.settled(still.slice(16)))).is_empty()
+	assert_array(Soak.leaks(Soak.warm_up(leaking, 3000), Soak.settled(leaking.slice(16)))).is_not_empty()
+
+
 func test_hours_mode_samples_often_enough_to_compare_halves() -> void:
 	# At normal speed two hours are only ~45 runs; sampling every 100 would
 	# leave the first run alone against the last one.
 	assert_int(Soak.sample_interval(0.0)).is_equal(100)
 	assert_int(Soak.sample_interval(2.0)).is_equal(5)
+
+
+func test_a_short_soak_samples_often_enough_to_tell_a_tremble_from_a_leak() -> void:
+	# 200 runs sampled every 100 left one sample after the warm-up: one object
+	# of tremble read as a leak (23 Dec: "objects 1852 -> 1853").
+	assert_int(Soak.sample_interval(0.0, 200)).is_equal(20)
+	assert_int(Soak.sample_interval(0.0, 1000)).is_equal(100)
+	assert_int(Soak.sample_interval(0.0, 3000)).is_equal(100)
+	assert_int(Soak.sample_interval(0.0, 5)).is_equal(1)
+	assert_int(Soak.sample_interval(2.0, 200)).is_equal(5)
+
+
+func test_every_sound_is_loaded_before_the_first_sample() -> void:
+	# A sound loads the first time it plays, and a rare one (the bark, the
+	# slipper) may wait hundreds of nights: that must not look like growth.
+	var soak: Soak = auto_free(Soak.new())
+	soak.runs_target = 1
+	soak.log_path = LOG
+	soak.scores_path = SCORES
+	soak.sessions_path = SESSIONS
+	soak.booth_path = BOOTH
+	soak.quit_when_done = false
+	add_child(soak)
+	var sound: Sound = soak.main.get("_sound")
+	var loaded: Dictionary = sound.get("_streams")
+	for sfx in ["bark", "slipper", "rooster", "reset", "hum", "moo"]:
+		assert_bool(loaded.get(StringName(sfx)) != null).override_failure_message(sfx).is_true()
+	await assert_signal(soak).wait_until(120000).is_emitted("finished")
 
 
 func test_hours_mode_keeps_its_own_log() -> void:
