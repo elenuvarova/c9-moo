@@ -126,6 +126,9 @@ extends Resource
 @export_group("Booth")
 ## Seconds before a quiet name-entry screen accepts the letters currently shown.
 @export var screen_idle_limit: float = 15.0
+## Longest a name screen can stay open whatever the input does (a faulty stick
+## that flickers looks like a player for ever).
+@export var name_time_max: float = 60.0
 ## Maximum time the result report is shown.
 @export var result_time: float = 6.0
 ## The result report cannot be skipped during this first second.

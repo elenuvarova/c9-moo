@@ -128,6 +128,51 @@ func test_name_screen_counts_down_to_the_automatic_save() -> void:
 	flow.tick(DT, _flow_input(false, Vector2.UP))
 	assert_int(flow.name_seconds_left()).is_equal(15)
 
+
+func _name_screen() -> BoothFlow:
+	var flow := _flow()
+	_start(flow)
+	flow.run_finished(50, &"no_lives", 100)
+	flow.tick(6.1, _flow_input())
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+	return flow
+
+
+func test_a_trembling_stick_does_not_hold_the_name_screen() -> void:
+	# A worn stick never rests: it reports slightly different values every frame.
+	for rest: Vector2 in [Vector2(0.0, 0.9), Vector2(0.9, 0.0), Vector2(0.35, 0.0), Vector2(0.0, -0.35)]:
+		var flow := _name_screen()
+		for i in int(16.0 / DT):
+			flow.tick(DT, _flow_input(false, rest + Vector2(0.04 * sin(i), 0.04 * cos(i * 1.7))))
+		assert_int(flow.screen).override_failure_message("held by a stick trembling at %s" % rest).is_not_equal(BoothFlow.Screen.NAME)
+
+
+func test_no_name_screen_stays_open_longer_than_a_minute() -> void:
+	# A faulty stick that flickers between up and rest looks like a player for ever.
+	var flow := _name_screen()
+	var confirmed := []
+	flow.name_confirmed.connect(func(name: String, score: int) -> void: confirmed.append(score))
+	var frames := 0
+	while flow.screen == BoothFlow.Screen.NAME and frames < int(120.0 / DT):
+		flow.tick(DT, _flow_input(false, Vector2.UP if frames % 20 < 10 else Vector2.ZERO))
+		frames += 1
+	assert_float(frames * DT).is_between(59.0, 60.5)
+	assert_array(confirmed).is_equal([50])
+
+
+func test_choosing_letters_keeps_the_name_screen_open() -> void:
+	var flow := _name_screen()
+	for i in int(40.0 / DT): # one arrow press a second for 40 s
+		flow.tick(DT, _flow_input(false, Vector2.UP if i % 60 < 10 else Vector2.ZERO))
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+
+
+func test_the_countdown_shows_the_minute_running_out() -> void:
+	var flow := _name_screen()
+	for i in int(57.0 / DT):
+		flow.tick(DT, _flow_input(false, Vector2.UP if i % 20 < 10 else Vector2.ZERO))
+	assert_int(flow.name_seconds_left()).is_equal(3)
+
 func _flow_with_score() -> BoothFlow:
 	var table := ScoreTable.new()
 	table.submit("ELE", 31, 100)
