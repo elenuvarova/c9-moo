@@ -730,3 +730,21 @@ func test_qa_writes_what_the_booth_does_to_a_file_only_when_asked() -> void:
 	var state: Dictionary = JSON.parse_string(lines[-1])
 	assert_str(state["screen"]).is_equal("attract")
 	assert_bool(state.has("screens") and state.has("window") and state.has("pads") and state.has("board")).is_true()
+
+
+func test_the_qa_file_starts_over_before_it_fills_the_disk() -> void:
+	# The flag left on at a booth: ten lines a second, all day.
+	var path := "user://test_main_qa_cap.jsonl"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var m := _main()
+	m.qa_path = path
+	m.qa = true
+	m.qa_max_bytes = 6000
+	var biggest := 0
+	for i in 600:
+		m._process(DT)
+		biggest = maxi(biggest, FileAccess.get_file_as_bytes(path).size())
+	var lines := FileAccess.get_file_as_string(path).strip_edges().split("\n")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	assert_int(biggest).is_between(3000, 9000)
+	assert_str(JSON.parse_string(lines[-1])["screen"]).is_equal("attract")

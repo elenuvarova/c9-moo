@@ -44,6 +44,8 @@ var _beam_blocked := false
 ## add a line to user://qa.jsonl ten times a second (tools/hands/check.py).
 var qa := false
 var qa_path := "user://qa.jsonl"
+## The file starts over when it reaches this size: the flag may be left on at a booth.
+var qa_max_bytes := 4_000_000
 var _qa_file: FileAccess
 var _qa_wait := 0.0
 ## Whether the beam button is physically down this frame.
@@ -354,7 +356,7 @@ func _report_qa(delta: float) -> void:
 	if _qa_wait > 0.0:
 		return
 	_qa_wait = 0.1
-	if _qa_file == null:
+	if _qa_file == null or _qa_file.get_position() >= qa_max_bytes:
 		_qa_file = FileAccess.open(qa_path, FileAccess.WRITE)
 	if _qa_file != null:
 		var s := qa_state()
