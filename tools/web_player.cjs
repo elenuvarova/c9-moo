@@ -218,7 +218,10 @@ class Referee {
 			? { sleep: ["lamp", "shadow"], lamp: ["shadow", "sleep"], shadow: ["look"], look: ["sleep", "angry"], angry: ["sleep"] }
 			: { sleep: ["shadow"], shadow: ["look"], look: ["sleep", "angry"], angry: ["sleep"] };
 		this.count(`${who}: ${from} to ${to}`);
-		if (!(legal[from] || []).includes(to)) this.bad("stages", `${who} went from ${from} to ${to}`, c);
+		// A catch needs a tenth of a second of a look. A starved browser steps the game up to eight
+		// times before it draws, and a frame that long can hold the whole look, unseen.
+		const unseenLook = from === "shadow" && to === "angry" && dt >= D.catchGrace - tol;
+		if (!(legal[from] || []).includes(to) && !unseenLook) this.bad("stages", `${who} went from ${from} to ${to}`, c);
 		if (from === "sleep" && who === "farmer") {
 			if (to === "shadow" && !barked) this.bad("stages", "the farmer's shadow came with no lamp and no bark", c);
 			if (this.firstLamp === undefined) {
@@ -326,7 +329,8 @@ class Referee {
 				if (["scarecrow", "laundry"].includes(d.kind)) this.bad("cast", `a new ${d.kind} appeared`, c);
 				if (Math.abs(d.x - D.entryX) > D.walk[d.kind] * dt + 0.01) this.bad("cast", `a ${d.kind} appeared at x ${d.x.toFixed(1)}, not walking in from the right`, c);
 			}
-			if (d.p !== 0 || d.held) this.bad("cast", `a ${d.kind} arrived in mid-air`, c);
+			// First seen after a long frame, it may have had the beam on it for all but one step.
+			if (d.p > (dt - TICK) / D.lift[d.kind] + EPS || (d.held && dt <= tol)) this.bad("cast", `a ${d.kind} arrived in mid-air`, c);
 		}
 		this.count("about four cows, at most two chickens");
 		if (c.items.filter((d) => d.kind === "calf" || d.kind === "cow").length > D.herd) this.bad("cast", "more than four calves and cows on the field", c);

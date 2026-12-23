@@ -154,18 +154,22 @@ Object.assign(SCENARIOS, {
 		]) {
 			const s = await open({ files });
 			await s.speed(4);
-			const ends = {}; let last = "title", at = 0; const t0 = Date.now();
+			// A part ends between the last sample that saw it and the next one. On a busy machine the
+			// two can be a second apart, so the end is known only as closely as the samples came:
+			// `slack` is the most the game (four times as fast) can have moved in between.
+			const ends = {}, slack = {}; let last = "title", at = 0, seen = Date.now(); const t0 = Date.now();
 			while (Date.now() - t0 < 14000) {
-				const st = await s.state();
+				const st = await s.state(), now = Date.now();
 				if (st.phase !== last) {
 					if (ends[last] !== undefined) break; // one whole cycle seen
-					ends[last] = +at.toFixed(1); last = st.phase;
+					ends[last] = +at.toFixed(1); slack[last] = +((now - seen) / 1000 * 4).toFixed(1); last = st.phase;
 					await s.speed(1); await sleep(250); await s.shot(`${label.replace(/\W+/g, "-")}-${last}`); await s.speed(4);
 				}
-				at = st.screen_time; await sleep(15);
+				at = st.screen_time; seen = Date.now(); await sleep(15);
 			}
 			s.check(JSON.stringify(Object.keys(ends)) === JSON.stringify(Object.keys(want)), `${label}: the title shows ${Object.keys(want).join(", ")}`, ends);
-			s.check(Object.keys(want).every((k) => Math.abs((ends[k] || 0) - want[k]) < 0.6), `${label}: each part for as long as the design says`, ends);
+			s.check(Object.keys(want).every((k) => ends[k] !== undefined && ends[k] < want[k] + 0.6 && ends[k] + Math.max(slack[k], 0.6) > want[k]),
+				`${label}: each part for as long as the design says`, { ends, slack });
 			const st = await s.state();
 			s.check(st.demo === true && st.screen === "attract", `${label}: a bot's night plays behind the title`);
 			await s.close();
@@ -291,11 +295,17 @@ Object.assign(SCENARIOS, {
 		// A stick that never rests (or a child who never lets go) still ends within a minute.
 		st = await toName(s);
 		await s.speed(8);
-		const t0 = Date.now(); let left = [];
-		while ((await s.state()).screen === "name" && Date.now() - t0 < 12000) { await s.press("ArrowUp", 40); await s.press("ArrowDown", 40); left.push((await s.state()).name_left); }
+		// By the game's own clock as last seen on the screen; `slack` is the most it can have moved
+		// on (eight times as fast) between that look and the one that found the screen gone.
+		let shown = 0, at = Date.now(), slack = 0;
+		for (const end = Date.now() + 60000; Date.now() < end;) {
+			st = await s.state();
+			if (st.screen !== "name") { slack = (Date.now() - at) / 1000 * 8; break; }
+			shown = st.screen_time; at = Date.now();
+			await s.press("ArrowUp", 40); await s.press("ArrowDown", 40);
+		}
 		await s.speed(1);
-		const game = (Date.now() - t0) / 1000 * 8;
-		s.check((await s.state()).screen !== "name" && game > 50 && game < 72, "a name screen that is always touched closes after a minute", game.toFixed(0) + " s");
+		s.check(st.screen !== "name" && shown <= 60.05 && shown + Math.max(slack, 2) > 60, "a name screen that is always touched closes after a minute", { last_seen_at: +shown.toFixed(1), slack: +slack.toFixed(1) });
 		await s.close();
 	},
 
@@ -470,16 +480,19 @@ Object.assign(SCENARIOS, {
 		let st = await s.until((x) => x.run_score >= 1, 5, "a calf goes aboard");
 		await s.speed(FAST);
 		// How long each screen stayed, by the game's own clock as last seen on it.
-		const seen = ["play"]; const stay = {}; let last = "play", shown = 0;
-		for (const end = Date.now() + 60000; Date.now() < end;) {
+		// `slack`: the most the game can have moved on between the last look at a screen and the
+		// look that found the next one (a busy machine leaves gaps).
+		const seen = ["play"]; const stay = {}, slack = {}; let last = "play", shown = 0, at = Date.now();
+		for (const end = Date.now() + 90000; Date.now() < end;) {
 			st = await s.state();
-			if (st.screen !== last) { stay[last] = shown; seen.push(st.screen); last = st.screen; if (st.screen === "attract") break; }
-			shown = st.screen_time;
+			if (st.screen !== last) { stay[last] = shown; slack[last] = (Date.now() - at) / 1000 * FAST; seen.push(st.screen); last = st.screen; if (st.screen === "attract") break; }
+			shown = st.screen_time; at = Date.now();
 			await sleep(20);
 		}
 		await s.speed(1);
 		s.check(JSON.stringify(seen) === '["play","result","name","board","attract"]', "a button held all the way goes through every screen in order", seen);
-		s.check(stay.result > 5 && stay.result <= 6.05 && stay.name > 13 && stay.name <= 15.05 && stay.board > 5 && stay.board <= 6.05, "and skips none: each stays its full time, and no longer", stay);
+		const full = (k, want, least) => stay[k] <= want + 0.05 && stay[k] + Math.max(slack[k], least) > want;
+		s.check(full("result", 6, 1) && full("name", 15, 2) && full("board", 6, 1), "and skips none: each stays its full time, and no longer", { stay, slack });
 		await sleep(1500);
 		s.check((await s.state()).screen === "attract", "held on the title, it starts no night");
 		const rows = await entries(s, 1);
@@ -495,12 +508,13 @@ Object.assign(SCENARIOS, {
 		await sleep(700);
 		await s.down("Space");
 		await s.until((x) => x.screen === "play", 2, "the press starts a night");
-		await sleep(2500);
-		let st = await s.state();
+		// The word comes half a second into the hold and is shown for a second of every two.
+		let st = await s.until((x) => x.screen !== "play" || (x.popups || []).some((w) => w.text === "LET GO"), 15, 'the screen says "LET GO"');
 		s.check(!st.beam && st.beam_blocked && st.popups.some((w) => w.text === "LET GO"), 'held on, it lights no beam and the screen says "LET GO"', { beam: st.beam, blocked: st.beam_blocked, words: st.popups.map((w) => w.text) });
 		await s.shot("let-go");
-		await s.speed(8); await sleep(3500); await s.speed(1);
-		st = await s.state();
+		await s.speed(8);
+		st = await s.until((x) => x.screen !== "play" || x.elapsed > 22, 40, "22 s of the night pass");
+		await s.speed(1);
 		s.check(st.screen === "play" && st.elapsed > 22, "and the night is not thrown away as abandoned", { screen: st.screen, elapsed: st.elapsed });
 		await s.up("Space"); await sleep(500); await s.down("Space");
 		st = await s.until((x) => x.beam, 2, "let go and pressed again, the beam lights");
