@@ -21,7 +21,28 @@
 	const AC = window.AudioContext || window.webkitAudioContext;
 	if (!AC) return;
 	const made = [];
-	function Kept(...args) { const ctx = new AC(...args); made.push(ctx); return ctx; }
+	// The loudest moments (a catch over the hum and the music, volume up full) add up to a little
+	// more than the speakers take, and would crackle. The desktop builds have a limiter
+	// (scripts/app/sound.gd), but the browser build runs no audio effects, so the sum passes a
+	// curve here: straight up to 0.7, then rounding off below 1.
+	const TOP = 4, curve = new Float32Array(8193);
+	for (let i = 0; i < curve.length; i++) {
+		const x = (i / 4096 - 1) * TOP, a = Math.abs(x);
+		curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.29 * Math.tanh((a - 0.7) / 0.29));
+	}
+	function Kept(...args) {
+		const ctx = new AC(...args);
+		made.push(ctx);
+		try {
+			const speakers = ctx.destination, into = ctx.createGain(), shape = ctx.createWaveShaper();
+			into.gain.value = 1 / TOP; // the curve reads -1..1
+			shape.curve = curve;
+			into.connect(shape).connect(speakers);
+			Object.defineProperty(into, "maxChannelCount", { value: speakers.maxChannelCount });
+			Object.defineProperty(ctx, "destination", { value: into });
+		} catch (e) { /* the sound then goes straight to the speakers, as before */ }
+		return ctx;
+	}
 	Kept.prototype = AC.prototype;
 	window.AudioContext = Kept;
 	if (window.webkitAudioContext) window.webkitAudioContext = Kept;
@@ -363,7 +384,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 			cow.style.transform = "translate(" + sway + "px," + y + "px) scale(" + k.toFixed(3) + ")";
 			setStrip(cow, SPRITES.cow, next > 0 ? Math.floor(now / 100) : 0);
 		}
-		pct.textContent = Math.round(next * 100) + "%";
+		if (!st.failed) pct.textContent = Math.round(next * 100) + "%";
 		if (!st.finale && !st.failed) {
 			if (next >= 0.66) setPhase("lifting the cow", true);
 			else if (next >= 0.33) setPhase("warming up the beam", true);
@@ -439,17 +460,25 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	addEventListener("keyup", (e) => { if (e.code === swallowed) swallowed = null; }, true);
 	addEventListener("pointerdown", dismiss);
 
-	function fail(err) {
+	// One line under the status for what the visitor can do: after a failure, or while nothing arrives.
+	const advice = document.createElement("p");
+	advice.className = "sub";
+	function advise(text) {
+		if (advice.textContent !== text) advice.textContent = text;
+		if (text && !advice.parentNode) boot.insertBefore(advice, start);
+		if (!text && advice.parentNode) advice.remove();
+	}
+	// The download or the browser let the game down: say so, and what to do. The first reason stays.
+	function fail(err, what) {
+		if (st.failed || st.resolved) return;
 		console.error(err);
 		st.failed = true;
 		boot.classList.add("failed");
-		const msg = err instanceof Error ? err.message : String(err || "unknown error");
+		boot.setAttribute("aria-busy", "false");
+		const msg = String(err && err.message ? err.message : err || "unknown error").replace(/[.\s]+$/, "");
 		setPhase("the beam flickered out: " + msg);
 		pct.textContent = "";
-		const hint = document.createElement("p");
-		hint.className = "sub";
-		hint.textContent = "try Chrome, Edge, Firefox or Safari on a computer";
-		boot.insertBefore(hint, start);
+		advise(what || "reload the page to try again");
 	}
 
 	// ---------- the game's canvas ----------
@@ -612,7 +641,13 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	const releaseAll = () => { swallowed = null; releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
 	addEventListener("blur", releaseAll);
 	addEventListener("pagehide", releaseAll);
-	document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+	// The game stands still in a hidden tab, so its sound does too: the music would play on over a
+	// frozen night. (The script in the head wakes every context when the page shows again.)
+	document.addEventListener("visibilitychange", () => {
+		if (!document.hidden) return;
+		releaseAll();
+		for (const ctx of window.mooAudio || []) if (ctx.state === "running") ctx.suspend().catch(() => {});
+	});
 
 	layout();
 	const onResize = () => { if (st.gone) { removeEventListener("resize", onResize); return; } layout(); };
@@ -632,17 +667,33 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		}
 		return;
 	}
+	// The engine's own script file is loaded before this one: without it there is no engine to ask.
+	if (typeof Engine === "undefined") { fail(new Error("index.js did not arrive")); return; }
 	const engine = new Engine(GODOT_CONFIG);
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
 	if (missing.length !== 0) {
-		fail(new Error("this browser lacks " + missing.join(", ")));
+		fail(new Error("this browser lacks " + missing.join(", ")), "try Chrome, Edge, Firefox or Safari on a computer");
 		return;
 	}
+	// The engine loses some download errors: startGame() never settles when index.wasm does not
+	// arrive or a file breaks off half-way. They still surface as unhandled rejections.
+	addEventListener("unhandledrejection", (e) => fail(e.reason));
+	// A connection that stays open and sends nothing raises no error at all.
+	const STALL_MS = 20000;
+	let moved = performance.now(), got = 0;
+	const stalled = setInterval(() => {
+		if (st.resolved || st.failed) { clearInterval(stalled); return; }
+		advise(performance.now() - moved > STALL_MS ? "slow connection: wait, or reload the page" : "");
+	}, 1000);
 	engine.startGame({
 		onProgress: function (current, total) {
+			if (current !== got) { got = current; moved = performance.now(); }
 			if (current > 0 && total > 0) st.real = Math.min(1, current / total);
 		},
 	}).then(() => {
+		// A failure stays a failure: an engine that starts on half a download has no game to show.
+		if (st.failed) return;
+		advise("");
 		st.real = 1;
 		st.resolved = true;
 	}, fail);
