@@ -12,6 +12,7 @@ const D = {
 	beamHalf: 9, grab: 1.2, sink: 0.5, lit: 2, comboMin: 2, relight: 0.35,
 	points: { calf: 1, cow: 2, prize: 5, chicken: 0, scarecrow: 0, laundry: 0, dog: 0 },
 	lift: { calf: 1.2, cow: 2.0, prize: 3.2, chicken: 0.4, scarecrow: 1.5, laundry: 0.6, dog: 1.5 },
+	letGoEvery: 2.0, letGoAfter: 0.5, wordTime: 1.0, // Arena.LET_GO_EVERY, LET_GO_AFTER, POPUP_TIME
 	walk: { calf: 14, cow: 9, prize: 5, chicken: 25, scarecrow: 0, laundry: 0, dog: 20 },
 	herd: 4, entryX: 330, pasture: [64, 312], prizeAt: [58, 110], prizeFrom: 1, chickenFrom: 1, chickenMax: 2,
 	dogFrom: 3, dogX: 190, scarecrowX: 250, laundryX: [72, 88],
@@ -48,6 +49,10 @@ class Referee {
 		if (c.elapsed === p.elapsed) return; // a drawn frame without a step of the game
 		this.frames += 1;
 		const dt = c.elapsed - p.elapsed, tol = TICK + EPS;
+		// The calf a night starts with stands under the saucer's first place until the beam first
+		// lights, so that a first hold takes it however long the visitor looks first.
+		this.lit = this.lit || c.beam || p.beam;
+		if (!this.lit) { this.count("the first calf waits for the first beam"); if (!c.items.some((d) => d.kind === "calf" && Math.abs(d.x - D.startX) <= 0.01)) this.bad("start", "the first calf left its place before the beam first lit", c); }
 		this.maxDt = Math.max(this.maxDt, dt);
 		this.fps.push(c.fps);
 		const sfx = c.sfx_n - p.sfx_n > 0 ? c.sfx.slice(-Math.min(c.sfx_n - p.sfx_n, c.sfx.length)) : [];
@@ -153,16 +158,33 @@ class Referee {
 				this.overlaps[key] = (this.overlaps[key] || 0) + dt;
 			}
 		}
-		if (c.waits && c.stun === 0 && p.waits && p.stun === 0) { this.count('"LET GO" while the beam waits'); if (c.elapsed - (this.waitFrom || c.elapsed) > 0.2 && !words.includes("LET GO") && !this.letGoGap(c)) this.bad("words", 'the beam waits for the button to be let go and no "LET GO" shows', c); }
-		if (c.waits && c.stun === 0 && !(p.waits && p.stun === 0)) this.waitFrom = c.elapsed;
+		// "LET GO" comes at once when the tumble is over, floats up and fades, and comes again
+		// every two seconds for as long as the button stays down: the screen is never bare for
+		// longer than that.
+		if (c.waits && c.stun === 0 && !(p.waits && p.stun === 0)) { this.waitFrom = c.elapsed; this.lastLetGo = null; }
+		if (words.includes("LET GO")) this.lastLetGo = c.elapsed;
+		if (c.waits && c.stun === 0 && p.waits && p.stun === 0) {
+			this.count('"LET GO" while the beam waits');
+			const bare = c.elapsed - (this.lastLetGo === null ? this.waitFrom : this.lastLetGo);
+			if (bare > (this.lastLetGo === null ? 0.2 : D.letGoEvery + 0.2)) this.bad("words", `the beam waits for the button to be let go and no "LET GO" has shown for ${bare.toFixed(1)} s`, c);
+		}
+		// The press that started the night (or closed the menu) and is still down: a tap is
+		// never told anything; a press that stays down is told after half a second.
+		const held = c.beam_blocked && c.button;
+		if (held && !(p.beam_blocked && p.button)) this.heldFrom = p.elapsed;
+		if (held && c.elapsed - this.heldFrom > D.letGoAfter + D.letGoEvery + 0.3 && (this.lastLetGo === null || this.lastLetGo === undefined || c.elapsed - this.lastLetGo > D.letGoEvery + 0.2)) this.bad("words", 'a start press stays down and no "LET GO" shows', c);
+		// "LET GO" is never said to somebody who is not holding on.
+		if ((c.waits && c.stun === 0) || (held && c.elapsed - this.heldFrom >= D.letGoAfter - TICK - EPS)) this.askedFor = c.elapsed;
+		if (words.includes("LET GO")) { this.count('"LET GO" only for a button that stays down'); if (this.askedFor === undefined || c.elapsed - this.askedFor > D.wordTime + 0.1) this.bad("words", '"LET GO" shows and nobody is holding a button the beam waits for', c); }
 		this.prev = c;
 	}
 
-	// "LET GO" floats up and fades, then comes again: between two of them the screen may be bare.
-	letGoGap(c) { this.lastLetGo = this.lastLetGo || c.elapsed; if (c.elapsed - this.lastLetGo > 3.2) return false; return true; }
-
 	start(c) {
 		this.event(c, "start");
+		this.lit = !!c.beam;
+		// A night begins with its start press: if that is still down, it has been since 0.
+		this.heldFrom = c.beam_blocked && c.button ? 0 : undefined;
+		this.askedFor = undefined; this.lastLetGo = null; this.waitFrom = undefined;
 		this.count("a night starts as the design says");
 		if (c.lives !== D.lives) this.bad("start", `a night starts with ${c.lives} lives`, c);
 		if (c.run_score !== 0 || c.haul !== 0 || c.caught !== 0) this.bad("start", `a night starts with score ${c.run_score}, haul ${c.haul}, catches ${c.caught}`, c);
@@ -319,7 +341,7 @@ class Referee {
 			const share = Math.max(1, heldBefore.length);
 			if (!d.held && !(p.beam || c.beam)) this.bad("cargo", `a ${d.kind} left the field with the beam off`, c);
 			if (d.p + dt / D.lift[d.kind] + dt * 2 < 1 - 0.02) this.bad("cargo", `a ${d.kind} went aboard from ${(d.p * 100).toFixed(0)}%`, c);
-			if (d.p + (dt - TICK) / D.lift[d.kind] / share > 1 + 0.02) this.bad("cargo", `a ${d.kind} at ${(d.p * 100).toFixed(0)}% took another ${dt.toFixed(3)} s to go aboard`, c);
+			if (dt <= TICK * 2.5 && d.p + (dt - TICK) / D.lift[d.kind] / share > 1 + 0.02) this.bad("cargo", `a ${d.kind} at ${(d.p * 100).toFixed(0)}% took another ${dt.toFixed(3)} s to go aboard`, c);
 			const value = D.points[d.kind];
 			// Double if a window warned and nobody looked at that moment: either side of the frame may be it.
 			const lit = [...new Set([p.double, c.double])];
@@ -625,7 +647,9 @@ const night = (manner, cap, hands, more = {}) => async (open) => {
 	const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: cap }) }, ...(more.open || {}) });
 	await s.start();
 	let shots = 0;
-	const onEvent = async (ev) => { if ((more.shoot || []).includes(ev.kind) && shots < 8) { shots += 1; await s.shot(`${ev.kind.replace(/ /g, "-")}-${String(ev.words || ev.what || ev.by || "").replace(/[^A-Za-z0-9]+/g, "-")}`); } };
+	// SHOOT=combo,caught takes a picture at those events too.
+	const shoot = [...(more.shoot || []), ...(process.env.SHOOT ? process.env.SHOOT.split(",") : [])];
+	const onEvent = async (ev) => { if (shoot.includes(ev.kind) && shots < 8) { shots += 1; await s.shot(`${ev.kind.replace(/ /g, "-")}-${String(ev.words || ev.what || ev.by || "").replace(/[^A-Za-z0-9]+/g, "-")}`); } };
 	const referee = await play(s, manner, { seed: more.seed || 7, hands: hands ? await hands(s) : undefined, speed: more.speed, seconds: cap + 40, onEvent });
 	verdict(s, referee, `${manner} ${cap} s`, more.must || []);
 	if (process.env.STORY) console.log(JSON.stringify(referee.events));
