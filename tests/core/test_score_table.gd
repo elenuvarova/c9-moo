@@ -128,3 +128,27 @@ func test_pilots_survive_the_file_and_old_or_odd_records_fly_green() -> void:
 	var old := ScoreTable.from_json('{"version":1,"entries":[{"name":"OLD","score":9,"time":1},{"name":"ODD","score":8,"time":2,"pilot":"martian"},{"name":"NUM","score":7,"time":3,"pilot":4}]}')
 	for row in old.top(3):
 		assert_str(String(row["pilot"])).is_equal("green")
+
+
+func test_scores_from_a_clock_that_ran_ahead_are_not_todays() -> void:
+	# The booth computer's clock was three days ahead for an hour, then corrected.
+	var today := 1_000_000
+	var table := ScoreTable.new()
+	table.submit("FUT", 900, today + 3 * 86400)
+	assert_bool(table.any_since(today)).is_false()
+	assert_int(table.submit("NOW", 100, today + 600, today)).is_equal(1)
+	assert_array(table.top(5, today).map(func(r: Dictionary) -> String: return r["name"])).is_equal(["NOW"])
+	assert_bool(table.qualifies(1, 1, today)).is_false()
+	assert_bool(table.qualifies(101, 1, today)).is_true()
+	# A day with the clocks going back has 25 hours.
+	table.submit("LAT", 50, today + 24 * 3600 + 1800, today)
+	assert_int(table.top(5, today).size()).is_equal(2)
+	# With no day asked for, every score counts.
+	assert_str(table.top(1)[0]["name"]).is_equal("FUT")
+
+
+func test_a_saved_table_is_told_from_damage() -> void:
+	assert_bool(ScoreTable.is_table('{"version":1,"entries":[]}')).is_true()
+	assert_bool(ScoreTable.is_table(ScoreTable.new().to_json())).is_true()
+	for damage in ["", "{broken", "[]", '{"version":1}', '{"entries":3}', "locked"]:
+		assert_bool(ScoreTable.is_table(damage)).override_failure_message(damage).is_false()
