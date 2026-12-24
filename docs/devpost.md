@@ -151,14 +151,14 @@ godot, gdscript, jetbrains-rider, jetbrains-air, claude, pixellab, figma, gdunit
 
 ## Gallery
 
-Upload in this order. Images 1–5 are real frames from seeded bot nights of the build at commit `d1c8bde`; image 6 is the leaderboard drawn by the game's screens preview with sample names and scores. Frames are 1920×1080, padded to 1920×1280 (3:2) with the night's colour. **Retake 4, 5 and 6 before the submission:** the first catch, the report and the board have looked different since 24 Dec.
+Upload in this order. Images 1–3 and the GIF are real frames from seeded bot nights of the build at commit `d1c8bde`. Images 4–6 were made again on 24 Dec, after the screens changed: 4 is a real frame of the web build (`tools/web_play.cjs <dir> gallery`), 5 is the game's report of the bot's night with seed 7, 6 is the leaderboard drawn by the game with sample names and scores. Frames are 1920×1080, padded to 1920×1280 (3:2) with the night's colour.
 
 | File | Caption |
 |---|---|
 | `img/devpost/1-two-moons.png` | The farmer looks out and sees two moons. The cow hangs in the air, still chewing. |
 | `img/devpost/2-nerves.png` | Hold through the lamp: a cow under a lit window scores double. |
 | `img/devpost/3-grandma.png` | 02:00: grandma has a candle, and her own window. |
-| `img/devpost/4-caught.png` | Caught with the beam on: the slipper flies, and the stamp says with what. |
+| `img/devpost/4-caught.png` | Caught with the beam on: the slipper comes out, and the stamp says why. |
 | `img/devpost/5-report.png` | The report from base, with one dry remark. |
 | `img/devpost/6-board.png` | The second screen: today's top saucers and the live score, stored locally, no Wi-Fi needed (sample names). |
 | `img/devpost/moo.gif` | Fourteen seconds of play (640×360). |
