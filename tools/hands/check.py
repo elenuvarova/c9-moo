@@ -29,6 +29,7 @@ COWS = ("calf", "cow", "prize")
 os.makedirs(OUT, exist_ok=True)
 failures = 0
 shots = 0
+trails = 0
 
 
 # The hands must not be slower than a person's: on a machine that draws the game without a
@@ -62,7 +63,34 @@ def check(ok, what, detail=""):
     global failures
     print(("PASS " if ok else "FAIL ") + what, detail if detail != "" else "", flush=True)
     failures += not ok
+    if not ok:
+        trail()
     return ok
+
+
+TRAIL = ("screen", "cause", "elapsed", "x", "move_x", "button", "beam", "run_score", "lives", "menu", "item", "focused",
+         "screens", "window", "window_screen", "board", "pads", "fps", "quit_asked")
+
+
+def trail():
+    """Beside the screenshots: the game's own account of the minutes before a check failed, ten
+    lines a second, so a failure can be told from a slow machine without running it again."""
+    global trails
+    trails += 1
+    try:
+        with open(QA, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 3000000))
+            lines = f.read().decode("utf-8", "replace").split("\n")[1:]
+        with open(os.path.join(OUT, "fail-%02d.trail.txt" % trails), "w", encoding="utf-8") as out:
+            for line in lines:
+                try:
+                    st = json.loads(line)
+                except ValueError:
+                    continue
+                out.write(json.dumps({k: st[k] for k in TRAIL if k in st}) + "\n")
+    except OSError as e:
+        print("      no trail:", e, flush=True)
 
 
 # --- keyboard ---------------------------------------------------------------------------------
@@ -424,9 +452,16 @@ def monitor():
     # The visitor plays on meanwhile: twenty quiet seconds would end the night by the rules.
     pulling = threading.Thread(target=plug, args=(False,))
     pulling.start()
-    fly_night(hands, 25, lambda s: len(s["screens"]) == 1 and not s["board"])
+    gone = lambda s: len(s["screens"]) == 1 and not s["board"]
+    # For as long as Windows takes to let go of the monitor (seconds, or most of a minute on a
+    # slow machine): hands that stopped while it was still busy left the night to end by itself.
+    end = time.time() + 100
+    while time.time() < end and (pulling.is_alive() or not gone(state())):
+        fly_night(hands, 3)
+        if state()["screen"] != "play":
+            break
     pulling.join()
-    until(lambda s: len(s["screens"]) == 1 and not s["board"], 20, "the board window to close after unplugging")
+    until(gone, 20, "the board window to close after unplugging")
     fly_night(hands, 4)
     s = state()
     # (A night that ended has no saucer and no clock: ask with get.)
@@ -482,6 +517,7 @@ class Pad:
     def __init__(self):
         import vgamepad
         self.v = vgamepad
+        self.x, self.y, self.down = 0.0, 0.0, False
         self.plug()
 
     def plug(self):
@@ -491,21 +527,38 @@ class Pad:
     def unplug(self):
         self.pad = None
 
+    def send(self):
+        """Puts the stick and the button where they should be. The virtual driver can say the pad
+        is not plugged in a moment after Windows has shown it: plug it in again, once, and say so."""
+        for again in (False, True):
+            try:
+                self.pad.left_joystick_float(x_value_float=self.x, y_value_float=self.y)
+                button = self.v.DS4_BUTTONS.DS4_BUTTON_CROSS
+                (self.pad.press_button if self.down else self.pad.release_button)(button=button)
+                self.pad.update()
+                return
+            except Exception as e:
+                if again:
+                    raise
+                print("      the pad's driver:", e, "- plugging it in again", flush=True)
+                self.pad = None
+                nap(1)
+                self.plug()
+
     def beam(self, down):
-        button = self.v.DS4_BUTTONS.DS4_BUTTON_CROSS
-        (self.pad.press_button if down else self.pad.release_button)(button=button)
-        self.pad.update()
+        self.down = down
+        self.send()
 
     def fly(self, way):
-        self.pad.left_joystick_float(x_value_float=float(way), y_value_float=0.0)
-        self.pad.update()
+        self.x, self.y = float(way), 0.0
+        self.send()
 
     def up(self):
-        self.pad.left_joystick_float(x_value_float=0.0, y_value_float=-1.0)
-        self.pad.update()
+        self.x, self.y = 0.0, -1.0
+        self.send()
         nap(0.12)
-        self.pad.left_joystick_float(x_value_float=0.0, y_value_float=0.0)
-        self.pad.update()
+        self.x, self.y = 0.0, 0.0
+        self.send()
         nap(0.15)
 
 
