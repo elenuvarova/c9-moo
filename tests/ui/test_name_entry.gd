@@ -45,3 +45,8 @@ func test_the_prompt_names_the_key_or_leaves_room_for_the_round_button() -> void
 	assert_float(round_one.gap).is_equal(12.0)
 	assert_str(key.word).is_equal("SPACE")
 	assert_float(key.gap).is_greater(Style.DISPLAY.get_string_size("SPACE", HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_SIZE).x)
+
+
+func test_the_countdown_promises_a_save_only_when_there_will_be_one() -> void:
+	assert_str(NameEntry.countdown_text(3, true)).is_equal("auto-save in 3")
+	assert_str(NameEntry.countdown_text(3, false)).is_equal("closing in 3")

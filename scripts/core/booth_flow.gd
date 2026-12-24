@@ -103,11 +103,10 @@ func tick(dt: float, input: Dictionary) -> void:
 			if picker.tick(delta, move, press):
 				_finish_name()
 			elif name_seconds_left() <= 0:
-				if last_cause == &"idle" and not _name_touched:
-					# One press by somebody passing an abandoned report: nobody's "AAA".
-					_show(Screen.BOARD)
-				else:
+				if name_will_save():
 					_finish_name()
+				else:
+					_show(Screen.BOARD)
 		Screen.BOARD:
 			if press or screen_time + _EPS >= _tuning.board_time:
 				to_attract()
@@ -146,6 +145,12 @@ func result_takes_press() -> bool:
 ## rested.
 func board_takes_press() -> bool:
 	return screen == Screen.BOARD and _armed
+
+
+## False on a name screen that closes without saving: one press by somebody
+## passing an abandoned report is nobody's "AAA". Any letter makes it a name.
+func name_will_save() -> bool:
+	return last_cause != &"idle" or _name_touched
 
 
 ## Whole seconds before the name screen saves the letters shown by itself (a

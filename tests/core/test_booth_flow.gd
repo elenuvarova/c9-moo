@@ -534,3 +534,17 @@ func test_somebody_who_starts_a_name_on_an_abandoned_report_keeps_it() -> void:
 		if flow.screen == BoothFlow.Screen.NAME:
 			flow.tick(1.0, _flow_input())
 	assert_array(saved).is_equal(["BAA"])
+
+
+func test_an_abandoned_report_says_it_will_not_be_saved_until_someone_types() -> void:
+	for cause: StringName in [&"idle", &"dawn"]:
+		var flow := _flow()
+		flow.start_play()
+		flow.run_finished(11, cause, 100)
+		flow.tick(1.0, {"move": Vector2.ZERO, "beam": false})
+		flow.tick(DT, {"move": Vector2.ZERO, "beam": true})
+		flow.tick(DT, {"move": Vector2.ZERO, "beam": false})
+		assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+		assert_bool(flow.name_will_save()).override_failure_message(cause).is_equal(cause != &"idle")
+		flow.tick(DT, {"move": Vector2.UP, "beam": false})
+		assert_bool(flow.name_will_save()).is_true()

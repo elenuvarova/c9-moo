@@ -33,6 +33,10 @@ func title() -> String:
 	return heading(flow.place if flow != null else 1)
 
 
+static func countdown_text(left: int, saves: bool) -> String:
+	return ("auto-save in %d" if saves else "closing in %d") % left
+
+
 func _draw() -> void:
 	ScreenKit.backdrop(self)
 	ScreenKit.panel(self, BOX, title())
@@ -52,7 +56,7 @@ func _draw() -> void:
 	ScreenKit.text(self, HINT, Vector2(0, 119), Style.SIZE, Style.MUTED, ScreenKit.W)
 	var left := flow.name_seconds_left() if flow != null else 0
 	if left > 0 and left <= COUNTDOWN_FROM:
-		ScreenKit.text(self, "auto-save in %d" % left, Vector2(0, 131), Style.SIZE, Style.LAMP, ScreenKit.W)
+		ScreenKit.text(self, countdown_text(left, flow.name_will_save()), Vector2(0, 131), Style.SIZE, Style.LAMP, ScreenKit.W)
 	var last := picker == null or picker.last_slot()
 	ScreenKit.prompt(self, "PRESS", after_word(last), 142, last)
 
