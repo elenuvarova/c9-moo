@@ -1,6 +1,6 @@
 # Re-check 10 Dec 2026: raw outputs
 
-Verbatim command output behind the numbers in `docs/recheck.md` (trimmed to the relevant lines). The scripts that produced them were scratch files and are not in the repo.
+Verbatim command output of the first full re-check (trimmed to the relevant lines). The scripts that produced them were scratch files and are not in the repo.
 
 ## Fresh clone of b589bf8
 

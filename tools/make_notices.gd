@@ -37,7 +37,7 @@ func _init() -> void:
 func build() -> String:
 	var v := Engine.get_version_info()
 	var parts: PackedStringArray = []
-	parts.append("Moo: licences and notices\n\nThis file travels with every build of Moo. Art and audio sources are listed in assets/ASSETS.md in the game's repository.\n")
+	parts.append("Moo: licences and notices\n\nThis file travels with every build of Moo. The art and audio, except the fonts, are (c) 2026 Elena Uvarova, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); their sources are listed in assets/ASSETS.md in the game's repository, https://github.com/elenuvarova/c9-moo.\n")
 
 	parts.append(section("Moo, MIT License", FileAccess.get_file_as_string("res://LICENSE")))
 

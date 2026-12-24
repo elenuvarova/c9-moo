@@ -2,12 +2,12 @@
 
 Everything the Devpost form asks for, ready to paste. Hackathon: Cloud9 × JetBrains "Sky's The Limit" 2026, **Category 3: Event Mini Game**. Deadline: 12 Jan 2027, 11:00 PST (20:00 CET); the plan submits Moo on 10 Jan. Requirements re-read on 12 Dec 2026 at <https://cloud9.devpost.com/>, <https://cloud9.devpost.com/details/submission-specifics>, <https://cloud9.devpost.com/rules> and the organisers' forum answers.
 
-Every number below comes from the repository and is listed with its source in [case/claims.md](case/claims.md). Re-check them on the day you submit (see the checklist at the end).
+Every number below comes from the repository and is listed with its source in [case/claims.md](case/claims.md). Re-check them on the day you submit.
 
 | Devpost asks for | Where it is |
 |---|---|
 | Working project (judge-accessible build) | <https://moo.ontwrpn.com> in any browser, keyboard or touch; macOS and Windows builds in a GitHub Release |
-| Code repository (public, open-source licence shown in the About panel) | <https://github.com/elenuvarova/c9-moo>, MIT, `.idea` and `.junie` committed |
+| Code repository (public, open-source licence shown in the About panel) | <https://github.com/elenuvarova/c9-moo>, MIT (art and audio CC BY 4.0), `.idea` and `.junie` committed |
 | Demo video (public on YouTube, under 3 minutes, showing the project working) | not rendered yet: the latest cut is `~/Movies/Moo video/renders/moo-v0.3.mp4`, and it shows the screens as they were before 24 Dec; upload text below |
 | Text description: features, and which JetBrains tools did what | "About the project" and "JetBrains tools" below |
 | Methodology write-up | "Methodology" below |
@@ -195,18 +195,3 @@ Entry for the Cloud9 × JetBrains "Sky's The Limit" hackathon 2026, Category 3: 
 ```
 
 - **Tags:** `godot, indie game, pixel art, booth game, arcade, jetbrains, rider, jetbrains air, ai agents, hackathon`
-
-## Submission-day checklist
-
-Each step is Elena's; none has been done.
-
-1. Re-run `tools/test.sh` and `tools/soak.sh 1000`; update the numbers here, in the README, `AI_SHOWCASE.md` and `case/claims.md` if they changed.
-2. Merge `proto/greybox` into `main` (fast-forward; `main` is still the empty project, and it is what visitors see first).
-3. Make the repository public. Check that the About panel shows "MIT license", set the website to https://moo.ontwrpn.com and add topics. Publish Quack at the same time, or `docs/ported-from-quack.md` names a private repository.
-4. Build with `tools/export.sh`, tag `v1.0`, attach `build/macos/Moo.zip` and `build/windows/Moo-windows.zip` (`Moo.exe` with `NOTICES.txt`) to a GitHub Release.
-5. Remove `noindex` from moo.ontwrpn.com (the `X-Robots-Tag` header and `robots.txt` in the `moo-web` repo, and the `robots` line in `web/shell.src.html`, then rebuild `web/shell.html`) and republish with `tools/publish_web.sh`.
-6. Upload the video to YouTube as Public with the text above (chapters follow the plan in `docs/video-plan.md`, which cut v0.3 keeps to; check them against the final cut).
-7. On Devpost: create the project, choose Category 3, answer the JetBrains Air question, add the bonus link. Paste each section above, upload the gallery, add the YouTube link, and submit by 10 Jan.
-8. Open every link from a private browser window: the game, the repository, the release, the video, `AI_SHOWCASE.md`.
-
-**Keep in mind:** Quack and Busy Cat are separate entries by the same author, and the rules ask that each be "unique and substantially different". Moo shares Quack's booth shell (listed in `docs/ported-from-quack.md`); the games themselves differ (side view, hold and let go, a watcher at a window, difficulty by the hour). The text above says so openly.

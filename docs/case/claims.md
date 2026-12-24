@@ -24,7 +24,7 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 | Second-monitor leaderboard with the live score | `scripts/app/booth.gd`, `scripts/ui/leaderboard.gd` (`now playing: MOOS N`) | tests in `tests/app/test_booth.gd`, `tests/ui/test_leaderboard.gd`; not yet seen on a real second monitor |
 | JetBrains Rider was the IDE; Claude ran inside it through JetBrains Air | `.idea/` committed; the agent's session reports product RD (Rider) build 263 | `air-ide whoami` in the agent's session; `AI_SHOWCASE.md` |
 | Junie was not used for Moo | | no commit co-authored by Junie: `git log --format=%b \| grep -i "co-authored.*junie"` is empty |
-| Who decided | `AI_SHOWCASE.md`, 72 rows: 54 Agent, 13 Elena, 1 Agent with texts for Elena, 1 Elena (story) with Agent (shots), 2 where Elena asked for all of it and the agent chose how, 1 not recorded | `awk` over the log's last column |
+| Who decided | `AI_SHOWCASE.md`, 74 rows: 54 Agent, 14 Elena, 1 Agent with texts for Elena, 1 Elena (story) with Agent (shots), 3 where Elena asked for all of it and the agent chose how, 1 not recorded | `awk` over the log's last column |
 | Booth shell ported from Quack | file by file | `docs/ported-from-quack.md` |
 | The catch stamp names what was in the beam (since 24 Dec from the second catch of a night; the first says HE or SHE SAW THE BEAM) | `CAUGHT - PRIZE COW AT 84%` in take 06-catch (seed 19, reckless from 72 s, on the builds before the evening of 24 Dec) | `tools/find_takes.gd -- 80 1 reckless@72`, `tests/game/test_arena.gd` |
 | Tempo of the night theme | 96.4 BPM, loop of exactly 96 beats | onset autocorrelation of `assets/audio/music/night.wav`; loop length 59.77 s |

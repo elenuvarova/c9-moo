@@ -1,6 +1,6 @@
 # Moo: rules for coding agents
 
-Read `docs/plan.md` first: it lists the tasks and which are done. Game rules are in `docs/design.md`. The booth code came from `c9-quack`; see `docs/ported-from-quack.md`.
+Game rules are in `docs/design.md`; what was done so far, and who decided, is in `AI_SHOWCASE.md`. Read both first. The booth code came from `c9-quack`; see `docs/ported-from-quack.md`.
 
 ## Project
 

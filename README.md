@@ -4,7 +4,7 @@ A small UFO over a farm at night. Beam up the cows before the farmer looks out o
 
 ![A calf rising in the UFO's beam while the farmhouse window glows](docs/screenshot.png)
 
-A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Category 3: event mini-game). Full design: [docs/design.md](docs/design.md). Plan and progress: [docs/plan.md](docs/plan.md).
+A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Category 3: event mini-game). Full design: [docs/design.md](docs/design.md). What was done, day by day: [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 **Play in a browser:** https://moo.ontwrpn.com (keyboard, or touch on a phone or tablet).
 
@@ -29,7 +29,7 @@ Keys are bound by position: on an AZERTY keyboard the keys in the places of A, D
 
 ## How it was made
 
-Elena Uvarova came up with the game, set its rules and settled the open questions. Claude (Anthropic), running inside JetBrains Rider through JetBrains Air and in a terminal session, wrote the code, tests and tools, generated sprite and sound candidates in PixelLab and picked most of them itself. Every step is logged in [AI_SHOWCASE.md](AI_SHOWCASE.md): what was kept, what was thrown away, and who decided.
+Elena Uvarova came up with the game, approved its rules and settled the open questions. Claude (Anthropic), running inside JetBrains Rider through JetBrains Air and in a terminal session, wrote the code, tests and tools, generated sprite and sound candidates in PixelLab and picked most of them itself. Every step is logged in [AI_SHOWCASE.md](AI_SHOWCASE.md): what was kept, what was thrown away, and who decided.
 
 ## Stack
 
@@ -107,4 +107,4 @@ How the game plays for someone who does not know the rule, what it fails to tell
 
 ## Licence
 
-Code: MIT, see [LICENSE](LICENSE). Art and audio: see [assets/ASSETS.md](assets/ASSETS.md). Godot's licence and the font licences: [NOTICES.txt](NOTICES.txt), which ships beside every build (`tools/make_notices.gd`).
+Code: MIT, see [LICENSE](LICENSE). Art and audio in `assets/`, except the fonts: [CC BY 4.0](assets/LICENSE.txt), by Elena Uvarova; the source of every file is in [assets/ASSETS.md](assets/ASSETS.md). Godot's licence and the font licences: [NOTICES.txt](NOTICES.txt), which ships beside every build (`tools/make_notices.gd`).

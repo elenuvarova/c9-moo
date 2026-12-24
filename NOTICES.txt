@@ -1,6 +1,6 @@
 Moo: licences and notices
 
-This file travels with every build of Moo. Art and audio sources are listed in assets/ASSETS.md in the game's repository.
+This file travels with every build of Moo. The art and audio, except the fonts, are (c) 2026 Elena Uvarova, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); their sources are listed in assets/ASSETS.md in the game's repository, https://github.com/elenuvarova/c9-moo.
 
 ================================================================================
 Moo, MIT License
