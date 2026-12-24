@@ -151,8 +151,7 @@ def launch():
     return until(lambda s: s["screen"] == "attract", 30, "the title")
 
 
-def leave():
-    """Quits as an operator would: Alt+F4 or Cmd+Q. Moo closes at once."""
+def quit_keys():
     if WIN:
         key("alt", True)
         tap("f4")
@@ -161,12 +160,31 @@ def leave():
         key("q", True, Quartz.kCGEventFlagMaskCommand)
         nap(0.1)
         key("q", False, Quartz.kCGEventFlagMaskCommand)
+
+
+def leave():
+    """Quits as an operator would: Alt+F4 or Cmd+Q, twice. Once only asks."""
+    quit_keys()
     try:
-        code = proc.wait(10)
+        code = proc.wait(2)
+        check(False, "the quit keys pressed once only ask", code)
+        return
     except subprocess.TimeoutExpired:
+        check(state()["quit_asked"], "the quit keys pressed once only ask")
+        shot("quit")
+    # The question waits five seconds. If the screenshot took longer on a slow machine, the next
+    # press only asks again, and the one after it answers.
+    code, presses = "still running", 0
+    while presses < 3 and code == "still running":
+        quit_keys()
+        presses += 1
+        try:
+            code = proc.wait(4)
+        except subprocess.TimeoutExpired:
+            pass
+    if code == "still running":
         proc.kill()
-        code = "still running"
-    check(code == 0, "the quit keys close it cleanly", code)
+    check(code == 0, "pressed again, they close it cleanly", "%s after %d more" % (code, presses))
 
 
 def fresh_start():

@@ -7,7 +7,7 @@ One page for whoever runs the booth.
 - **macOS, first start:** the build is signed ad hoc, not notarised, so a copy that came by download or AirDrop is blocked ("cannot verify the developer"). Right-click `Moo.app` → Open → Open, or System Settings → Privacy & Security → Open Anyway. Once is enough.
 - **Windows:** the file to hand out is `Moo-windows.zip` (`Moo.exe` and `NOTICES.txt`); unzip it first. The build is not signed, so Windows may warn about it the first time. A script has played it on a Windows machine with real key presses, a virtual gamepad and a virtual second monitor ([qa-2026-12-23.md](qa-2026-12-23.md)); no person has yet. Try it on the booth PC, with its keyboard or gamepad, the day before.
 - Turn off sleep, the screen saver and automatic updates, and switch on Do Not Disturb (macOS Focus, Windows Focus assist), so nothing covers the game during the day.
-- Keys that leave the game: Cmd+Q (macOS) or Alt+F4 (Windows) quit it. A short Esc does nothing; Esc held 2 s opens the operator menu.
+- Keys that leave the game: Cmd+Q (macOS) or Alt+F4 (Windows). Pressed once they only ask: `QUIT?`. Press them again within 5 seconds, as a new press, and the game closes; a key held down does not count as a second press, and after 5 seconds the question goes away. So a visitor's stray keys do not close the booth. A short Esc does nothing; Esc held 2 s opens the operator menu.
 
 ## Day checklist
 
@@ -24,7 +24,7 @@ One page for whoever runs the booth.
 
 **Evening**
 
-1. Quit the game (Cmd+Q or Alt+F4).
+1. Quit the game (Cmd+Q or Alt+F4, twice: the first press asks).
 2. Copy `scores.json` and `sessions.csv` if you want to keep them (see [Where files live](#where-files-live)). Today's board starts empty again the next day by itself.
 
 ## Start

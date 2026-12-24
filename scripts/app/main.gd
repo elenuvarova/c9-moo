@@ -76,6 +76,13 @@ var _grab_frame := 0
 var _grab_track: Array[String] = []
 ## This frame's delta, so the --demo bot keeps time on 120 Hz screens too.
 var _frame_dt := 1.0 / 60.0
+## Cmd+Q and Alt+F4 ask first; the same keys again within this many
+## milliseconds close the game. A visitor's stray keys cannot close a booth.
+const QUIT_WINDOW := 5000
+## Close requests closer together than this are one held key repeating.
+const QUIT_FRESH := 600
+var _close_at := -1
+var _quit_note: Node2D
 
 @onready var _arena_slot: Node2D = $ArenaSlot
 @onready var _view_slot: Node2D = $ViewSlot
@@ -118,6 +125,15 @@ func _ready() -> void:
 		set_process(false)
 		return
 	Controls.ensure()
+	# Over everything, the operator menu included.
+	_quit_note = Node2D.new()
+	_quit_note.z_index = 30
+	_quit_note.visible = false
+	_quit_note.draw.connect(_draw_quit_note)
+	add_child(_quit_note)
+	# Only a booth's build asks: the editor, the tests and the soak close at once.
+	if OS.has_feature("template") and not OS.has_feature("web"):
+		get_tree().auto_accept_quit = false
 	qa = "--qa" in args
 	for arg in args:
 		if arg.begins_with("--grab="):
@@ -253,6 +269,25 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
 		if grab_dir != "" and _sound != null:
 			_save_grab_logs()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _quit_note != null and not get_tree().auto_accept_quit:
+		if close_asked():
+			get_tree().quit()
+
+
+## A request to close the game (Cmd+Q, Alt+F4, the window's own button):
+## shows the question, and says whether this one answers an earlier one.
+func close_asked(now := Time.get_ticks_msec()) -> bool:
+	var since := now - _close_at
+	var again := _close_at >= 0 and since >= QUIT_FRESH and since <= QUIT_WINDOW
+	_close_at = now
+	_quit_note.visible = true
+	return again
+
+
+func _draw_quit_note() -> void:
+	var box := Rect2(70, 62, 180, 50)
+	ScreenKit.panel(_quit_note, box, "QUIT?", 1.0)
+	ScreenKit.text(_quit_note, "do it again to close the game", Vector2(box.position.x, box.position.y + 37), Style.SIZE, Style.TEXT, box.size.x)
 
 
 ## The careful bot plays the player's part (--demo, soak).
@@ -265,6 +300,8 @@ func use_bot() -> void:
 
 func _process(delta: float) -> void:
 	_frame_dt = delta
+	if _quit_note.visible and Time.get_ticks_msec() - _close_at > QUIT_WINDOW:
+		_quit_note.visible = false
 	if grab_dir != "":
 		_grab.call_deferred()
 	var input: Dictionary = input_source.call()
@@ -405,6 +442,7 @@ func qa_state() -> Dictionary:
 		objects = Performance.get_monitor(Performance.OBJECT_COUNT),
 		caught_total = _last_run.times_caught if _last_run != null else 0,
 		haul_total = _last_run.haul.size() if _last_run != null else 0,
+		quit_asked = _quit_note != null and _quit_note.visible,
 	}
 	if is_instance_valid(arena) and arena.run != null:
 		var run := arena.run

@@ -783,3 +783,53 @@ func test_the_qa_file_starts_over_before_it_fills_the_disk() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	assert_int(biggest).is_between(3000, 9000)
 	assert_str(JSON.parse_string(lines[-1])["screen"]).is_equal("attract")
+
+
+func test_one_close_request_asks_and_a_second_one_quits() -> void:
+	var m := _main()
+	assert_bool(m.qa_state()["quit_asked"]).is_false()
+	assert_bool(m.close_asked(1000)).is_false()
+	assert_bool(m.qa_state()["quit_asked"]).is_true()
+	assert_bool(m.close_asked(2500)).is_true()
+
+
+func test_a_close_request_long_after_the_first_asks_again() -> void:
+	var m := _main()
+	assert_bool(m.close_asked(1000)).is_false()
+	assert_bool(m.close_asked(1000 + Main.QUIT_WINDOW + 1)).is_false()
+	assert_bool(m.qa_state()["quit_asked"]).is_true()
+
+
+func test_quit_keys_held_down_do_not_quit() -> void:
+	var m := _main()
+	var quits := 0
+	# One press held, which the keyboard repeats; then a second, fresh press, held as well.
+	for at: int in [1000, 1500, 1530, 1560, 1590, 2200, 2230, 2260]:
+		quits += int(m.close_asked(at))
+	assert_int(quits).is_equal(1)
+
+
+func test_the_quit_question_goes_away_by_itself() -> void:
+	var m := _main()
+	m.close_asked(Time.get_ticks_msec())
+	m._process(DT)
+	assert_bool(m.qa_state()["quit_asked"]).is_true()
+	m.close_asked(Time.get_ticks_msec() - Main.QUIT_WINDOW - 1)
+	m._process(DT)
+	assert_bool(m.qa_state()["quit_asked"]).is_false()
+
+
+func test_the_quit_question_shows_over_the_operator_menu() -> void:
+	var m := _main()
+	m.open_operator_menu()
+	m.close_asked(Time.get_ticks_msec())
+	var note: Node2D = m.get("_quit_note")
+	assert_bool(note.visible).is_true()
+	assert_int(note.z_index).is_greater((m.get("_menu_view") as Node2D).z_index)
+	m.close_operator_menu()
+
+
+func test_only_an_exported_desktop_build_asks_before_closing() -> void:
+	# The editor, the tests and the soak close at once, as before.
+	_main()
+	assert_bool(get_tree().auto_accept_quit).is_true()
