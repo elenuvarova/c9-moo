@@ -45,7 +45,7 @@ static func remark(haul: Array[Dictionary], score: int, times_caught: int, top :
 	if c[K.PRIZE] > 0:
 		return "The one with the ribbon outranks you now."
 	if c[K.LAUNDRY] > 0:
-		return "The crew thanks you for the trousers."
+		return "The crew thanks you for the long johns."
 	if c[K.SCARECROW] > 0:
 		return "It does not moo. We checked."
 	if c[K.CHICKEN] >= chickens:

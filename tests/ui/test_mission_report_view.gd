@@ -49,7 +49,7 @@ func test_every_kind_has_a_sprite_key() -> void:
 func test_the_three_cows_are_named_and_the_rest_are_not() -> void:
 	assert_str(MissionReportView.label(Liftable.Kind.CALF)).is_equal("calf")
 	assert_str(MissionReportView.label(Liftable.Kind.COW)).is_equal("cow")
-	assert_str(MissionReportView.label(Liftable.Kind.PRIZE)).is_equal("prize")
+	assert_str(MissionReportView.label(Liftable.Kind.PRIZE)).is_equal("prize cow")
 	for kind in [Liftable.Kind.CHICKEN, Liftable.Kind.SCARECROW, Liftable.Kind.LAUNDRY, Liftable.Kind.DOG]:
 		assert_str(MissionReportView.label(kind)).is_empty()
 
@@ -87,12 +87,19 @@ func test_cows_show_what_they_paid_and_junk_does_not() -> void:
 
 
 func test_the_bonuses_have_a_line_only_when_there_are_any() -> void:
-	assert_str(MissionReportView.bonus_text(6, 2)).is_equal("nerves +6, double moo +2")
+	assert_str(MissionReportView.bonus_text(6, 2)).is_equal("nerves +6, moo bonus +2")
 	assert_str(MissionReportView.bonus_text(6, 0)).is_equal("nerves +6")
-	assert_str(MissionReportView.bonus_text(0, 3)).is_equal("double moo +3")
+	assert_str(MissionReportView.bonus_text(0, 3)).is_equal("moo bonus +3")
 	assert_str(MissionReportView.bonus_text(0, 0)).is_empty()
 
 
 func test_a_count_and_what_it_paid_fit_under_their_picture() -> void:
 	for pair in [["×12", "+24"], ["×20", "+20"], ["×4", "+20"]]:
 		assert_float(MissionReportView.count_width(pair[0], pair[1])).is_less_equal(MissionReportView.STEP - 2.0)
+
+
+func test_the_report_uses_the_words_of_the_night() -> void:
+	# One thing, one word: what the catch stamp called it under the field, the report calls it too.
+	assert_str(MissionReportView.label(K.PRIZE)).is_equal(Arena.cargo_word(K.PRIZE).to_lower())
+	# The bonus was two cows' or three cows' ("DOUBLE MOO", "3× MOO"): its line is true of both.
+	assert_str(MissionReportView.bonus_text(0, 3)).contains("moo").not_contains("double")

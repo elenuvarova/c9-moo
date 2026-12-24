@@ -755,7 +755,7 @@ func test_qa_state_tells_what_the_report_says() -> void:
 	run.times_caught = 3
 	m.arena.run_finished.emit(4, &"no_lives")
 	var state := _json(m)
-	assert_str(state["remark"]).is_equal("The crew thanks you for the trousers.")
+	assert_str(state["remark"]).is_equal("The crew thanks you for the long johns.")
 	assert_array(state["stamp"]).is_equal(["BUSTED", "caught 3 times"])
 	assert_dict(state["report"]).is_equal({"cow": 2.0, "laundry": 1.0})
 	_flow(m).tick(6.1, _idle(6.1))
@@ -889,7 +889,7 @@ func test_the_report_gets_the_parts_of_the_score() -> void:
 	var view := m.get("_view") as MissionReportView
 	assert_int(view.nerves).is_equal(6)
 	assert_int(view.doubles).is_equal(2)
-	assert_str(m.qa_state()["bonus"]).is_equal("nerves +6, double moo +2")
+	assert_str(m.qa_state()["bonus"]).is_equal("nerves +6, moo bonus +2")
 
 
 func test_a_board_after_a_night_outside_the_ten_gets_the_score() -> void:

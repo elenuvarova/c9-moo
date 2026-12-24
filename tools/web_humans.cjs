@@ -190,7 +190,7 @@ const REMARKS = {
 	none_moos: ["None of this moos.", once("scarecrow", "laundry", "chicken")],
 	out_of_cows: ["Earth is out of cows. Well done.", () => COWS, 60, true],
 	ribbon: ["The one with the ribbon outranks you now.", once("prize")],
-	trousers: ["The crew thanks you for the trousers.", once("calf", "laundry")],
+	trousers: ["The crew thanks you for the long johns.", once("calf", "laundry")],
 	does_not_moo: ["It does not moo. We checked.", once("calf", "scarecrow")],
 	wrong_animal: ["Wrong animal. Please re-read the briefing.", (bag) => (has(bag, "calf") ? ["chicken"] : ["calf"]), 90],
 	acceptable: ["Acceptable. The cows seem unbothered.", once("calf")],

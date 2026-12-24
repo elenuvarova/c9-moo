@@ -36,7 +36,7 @@ func test_remark_rules_in_order() -> void:
 		[[K.SCARECROW, K.LAUNDRY], 0, 0, "None of this moos."],
 		[[K.COW], 45, 0, "Earth is out of cows. Well done."],
 		[[K.PRIZE], 5, 0, "The one with the ribbon outranks you now."],
-		[[K.COW, K.LAUNDRY], 2, 0, "The crew thanks you for the trousers."],
+		[[K.COW, K.LAUNDRY], 2, 0, "The crew thanks you for the long johns."],
 		[[K.COW, K.SCARECROW], 2, 0, "It does not moo. We checked."],
 		[[K.COW], 2, 2, "The slipper has been filed as evidence."],
 		[[K.COW, K.CALF], 3, 1, "Acceptable. The cows seem unbothered."],
@@ -91,3 +91,9 @@ func test_the_top_remark_follows_its_threshold() -> void:
 	var cows := _haul([K.COW, K.COW])
 	assert_str(MissionReport.remark(cows, 44, 0, 45)).is_equal("Acceptable. The cows seem unbothered.")
 	assert_str(MissionReport.remark(cows, 45, 0, 45)).is_equal("Earth is out of cows. Well done.")
+
+
+func test_the_remark_calls_the_long_johns_what_the_stamp_does() -> void:
+	var remark := MissionReport.remark(_haul([K.COW, K.LAUNDRY]), 2, 0)
+	assert_str(remark).contains(Arena.cargo_word(K.LAUNDRY).to_lower())
+	assert_float(Style.BODY.get_string_size(remark, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x).is_less(276.0)

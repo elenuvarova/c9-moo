@@ -53,7 +53,7 @@ static func label(kind: Liftable.Kind) -> String:
 		Liftable.Kind.COW:
 			return "cow"
 		Liftable.Kind.PRIZE:
-			return "prize"
+			return "prize cow"
 	return ""
 
 
@@ -68,7 +68,7 @@ static func bonus_text(nerves_: int, doubles_: int) -> String:
 	if nerves_ > 0:
 		parts.append("nerves +%d" % nerves_)
 	if doubles_ > 0:
-		parts.append("double moo +%d" % doubles_)
+		parts.append("moo bonus +%d" % doubles_)
 	return ", ".join(parts)
 
 
