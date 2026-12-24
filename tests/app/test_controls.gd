@@ -323,3 +323,43 @@ func test_a_worn_stick_trembling_where_a_push_begins_picks_one_pilot() -> void:
 	_stick(0, 0.0)
 	await _frames()
 	assert_int(changes).is_equal(1)
+
+
+func _click(pressed: bool) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	return e
+
+
+func test_a_click_is_the_button() -> void:
+	# On the website the mouse closes the loading page, so it must go on working.
+	_send(_click(true))
+	await _frames()
+	assert_bool(Controls.read(0, true)["beam"]).is_true()
+	_send(_click(false))
+	await _frames()
+	assert_bool(Controls.read(100, true)["beam"]).is_false()
+
+
+func test_a_mouse_button_resting_on_a_waiting_screen_stops_counting() -> void:
+	_send(_click(true))
+	await _frames()
+	Controls.read(0)
+	assert_bool(Controls.read(Controls.STUCK_MSEC)["beam"]).is_false()
+	_send(_click(false))
+	Controls.read(Controls.STUCK_MSEC + 1)
+
+
+func test_losing_focus_lets_go_of_the_mouse() -> void:
+	_send(_click(true))
+	await _frames()
+	Controls.release_keys()
+	assert_bool(Controls.read(0, true)["beam"]).is_false()
+	_send(_click(false))
+	Controls.read(100)
+
+
+func test_a_finger_is_not_a_mouse() -> void:
+	# The page's own pad turns fingers into keys; a second press from the same finger would double it.
+	assert_bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")).is_false()

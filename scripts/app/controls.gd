@@ -65,6 +65,12 @@ static func ensure() -> void:
 			b.button_index = button
 			b.device = ALL_DEVICES
 			InputMap.action_add_event(action, b)
+		if action == &"beam":
+			# On the website a click closes the loading page; it goes on being the button.
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.device = ALL_DEVICES
+			InputMap.action_add_event(action, click)
 		if PAD_AXES.has(action):
 			var m := InputEventJoypadMotion.new()
 			m.axis = PAD_AXES[action][0]
@@ -80,6 +86,8 @@ static func _beam_is_fresh(now: int, night: bool) -> bool:
 	for key: Key in KEYS[&"beam"]:
 		if Input.is_physical_key_pressed(key):
 			down["key %d" % key] = true
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		down["mouse"] = true
 	for pad in MAX_PADS:
 		for button: JoyButton in PAD_BUTTONS[&"beam"]:
 			if Input.is_joy_button_pressed(pad, button):
@@ -169,7 +177,7 @@ static func read_night() -> Dictionary:
 	return read(Time.get_ticks_msec(), true)
 
 
-## Lets go of the keyboard: when the window loses focus, the key-up goes to
+## Lets go of the keyboard and the mouse: when the window loses focus, the key-up goes to
 ## another window and the action would stay down. Gamepads are heard without
 ## focus, so what a pad holds stays held.
 static func release_keys() -> void:
@@ -177,7 +185,7 @@ static func release_keys() -> void:
 		if InputMap.has_action(action) and not _pad_holds(action):
 			Input.action_release(action)
 	for source: String in _down_since.keys():
-		if source.begins_with("key "):
+		if source.begins_with("key ") or source == "mouse":
 			_down_since.erase(source)
 			_stuck.erase(source)
 
