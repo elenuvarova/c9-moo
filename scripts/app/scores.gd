@@ -27,7 +27,7 @@ func load_table() -> void:
 		# The file it never replaced was held by another program all the last
 		# session, and may hold scores that session never saw.
 		if ScoreTable.is_table(text):
-			table.merge(ScoreTable.from_json(text))
+			table.merge(ScoreTable.from_json(text), today_start())
 		_unread = text == LOCKED
 		return
 	if ScoreTable.is_table(text):

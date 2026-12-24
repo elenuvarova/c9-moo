@@ -290,3 +290,25 @@ func test_the_pilot_survives_the_copies() -> void:
 	restored.path = PATH
 	restored.load_table()
 	assert_str(restored.table.top(1)[0]["pilot"]).is_equal("jelly")
+
+
+## A full table of better scores from an earlier day.
+func _write_full_old_table() -> void:
+	var old := ScoreTable.new()
+	var yesterday := Scores.new().today_start() - 1000
+	for i in ScoreTable.MAX_ENTRIES:
+		old.submit("OLD", 500 + i, yesterday - i)
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string(old.to_json())
+	file.close()
+
+
+func test_todays_names_survive_a_restart_over_a_full_table() -> void:
+	_write_full_old_table()
+	var held := _held()
+	for i in 10:
+		held.submit("NEW", 1 + i)
+	var later := Scores.new()
+	later.path = PATH
+	later.load_table()
+	assert_int(later.table.top(20, later.today_start()).size()).is_equal(10)
