@@ -52,3 +52,26 @@ func test_the_three_cows_are_named_and_the_rest_are_not() -> void:
 	assert_str(MissionReportView.label(Liftable.Kind.PRIZE)).is_equal("prize")
 	for kind in [Liftable.Kind.CHICKEN, Liftable.Kind.SCARECROW, Liftable.Kind.LAUNDRY, Liftable.Kind.DOG]:
 		assert_str(MissionReportView.label(kind)).is_empty()
+
+
+## The rows a picture covers on the report, from the sprite's own pixels.
+func _rows(kind: Liftable.Kind, screen_scale: float) -> Vector2:
+	var texture: Texture2D = ScreenKit.sprites()[ScreenKit.kind_key(kind)]
+	var frame := Vector2(texture.get_size().x / Style.frame_count(texture), texture.get_size().y)
+	var used := texture.get_image().get_region(Rect2i(Vector2i.ZERO, Vector2i(frame))).get_used_rect()
+	var texel := Style.texel_for(MissionReportView.growth(kind, screen_scale), screen_scale)
+	var top := Style.snap(Vector2(160, MissionReportView.ROW_Y) - frame * texel * 0.5, screen_scale).y
+	return Vector2(top + used.position.y * texel, top + used.end.y * texel)
+
+
+# From 640 px wide up; below that a pixel of the art cannot get any smaller.
+func test_every_picture_fits_between_the_stamp_and_its_count() -> void:
+	var stamp := ScreenKit.stamp_box("BUSTED – caught 3 times", MissionReportView.STAMP_CENTRE, Style.SIZE)
+	# The count's baseline, less the height of a digit.
+	var count_top := MissionReportView.ROW_Y + 26.0 - 7.2
+	for screen_scale: float in [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 12.0]:
+		for kind: Liftable.Kind in K.values():
+			var rows := _rows(kind, screen_scale)
+			var what := "%s at scale %d covers %.1f to %.1f" % [K.keys()[kind], screen_scale, rows.x, rows.y]
+			assert_float(rows.x).override_failure_message(what).is_greater_equal(stamp.end.y)
+			assert_float(rows.y).override_failure_message(what).is_less_equal(count_top)
