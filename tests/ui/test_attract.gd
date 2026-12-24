@@ -45,7 +45,7 @@ func test_the_demo_strip_leaves_the_saucer_its_words_and_the_farm_in_view() -> v
 	# Both lines of words lie inside the strip: the caption's capitals are 7 units, the prompt's button 8.
 	var lines := Attract.strip_lines()
 	assert_float(lines.x - 7.5).is_greater_equal(strip.position.y)
-	assert_float(lines.y - 8.0).is_greater_equal(lines.x)
+	assert_float(lines.y - 9.0).is_greater_equal(lines.x)
 	# Two units clear of the screen's edge: a stand's TV may trim it.
 	assert_float(lines.y).is_less_equal(strip.end.y - 2.0)
 

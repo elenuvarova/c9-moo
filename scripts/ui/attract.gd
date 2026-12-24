@@ -43,7 +43,7 @@ static func rules(toggle: bool) -> PackedStringArray:
 
 ## Baselines of the strip's caption and its prompt.
 static func strip_lines() -> Vector2:
-	return Vector2(STRIP.position.y + 9, STRIP.position.y + 17)
+	return Vector2(STRIP.position.y + 8, STRIP.position.y + 17)
 
 
 func caption() -> String:
