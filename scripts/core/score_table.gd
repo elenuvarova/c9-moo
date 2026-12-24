@@ -65,6 +65,15 @@ func qualifies(score: int, n: int = 10, since_unix: int = 0) -> bool:
 	return score > int(current[-1]["score"])
 
 
+## The place `score` would take if it were saved now (after its ties).
+func place_for(score: int, since_unix := 0) -> int:
+	var place := 1
+	for entry in _entries:
+		if _is_since(entry, since_unix) and int(entry["score"]) >= score:
+			place += 1
+	return place
+
+
 func clear() -> void:
 	_entries.clear()
 

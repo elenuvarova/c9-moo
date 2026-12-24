@@ -1,6 +1,6 @@
 class_name Attract
 extends Node2D
-## Title over the greedy bot's night: what the game is and how to start,
+## Title over the bot's night: what the game is and how to start,
 ## readable in five seconds from a booth queue. Then the bot's night on its
 ## own with a caption of what it is doing (so the queue sees it let go when a
 ## window lights), then today's leaderboard. BoothFlow decides when.
@@ -9,6 +9,8 @@ var flow: BoothFlow
 var scores: Scores
 ## Returns the bot's Run (or null) for the demo caption.
 var run_source: Callable = func() -> Run: return null
+## The operator's "press to hold" mode: the words say press, not hold.
+var toggle_hold := false
 
 ## The demo strip sits at the top, over the sky: the cows, the house and the
 ## kennel are all below it, and the saucer flies just under it.
@@ -21,21 +23,28 @@ var _was_title := false
 
 ## Caption for the demo strip: what the bot is doing right now. A look comes
 ## first, then a lit window, then the beam.
-static func demo_caption(beam_on: bool, window_lit: bool, looking: bool) -> String:
+static func demo_caption(beam_on: bool, window_lit: bool, looking: bool, toggle := false) -> String:
 	if looking:
 		return "SHH. YOU ARE THE MOON"
 	if window_lit:
-		return "WINDOW LIT: LET GO"
+		return "LIT WINDOW: PRESS AGAIN" if toggle else "LIT WINDOW: LET GO"
 	if beam_on:
-		return "HOLD TO BEAM UP"
+		return "PRESS TO BEAM UP" if toggle else "HOLD TO BEAM UP"
 	return "FLY OVER A COW"
+
+
+## The two rules on the title.
+static func rules(toggle: bool) -> PackedStringArray:
+	if toggle:
+		return PackedStringArray(["PRESS: beam a cow up", "LIT WINDOW: press again, be the moon"])
+	return PackedStringArray(["HOLD: beam a cow up", "LIT WINDOW: let go, be the moon"])
 
 
 func caption() -> String:
 	var run := run_source.call() as Run
 	if run == null:
-		return demo_caption(false, false, false)
-	return demo_caption(run.beam.on, run.window_lit(), run.anyone_looking())
+		return demo_caption(false, false, false, toggle_hold)
+	return demo_caption(run.beam.on, run.window_lit(), run.anyone_looking(), toggle_hold)
 
 
 func _ready() -> void:
@@ -90,7 +99,8 @@ func _draw_title() -> void:
 	for side in [-1.0, 1.0]:
 		var tip := Vector2(160 + side * 31, 34)
 		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-side * 6, -5), tip + Vector2(-side * 6, 5)]), Style.LAMP)
-	ScreenKit.text(self, "HOLD: beam a cow up", Vector2(0, 108), Style.SIZE, Style.TEXT, ScreenKit.W)
-	ScreenKit.text(self, "LIT WINDOW: let go, be the moon", Vector2(0, 122), Style.SIZE, Style.LAMP, ScreenKit.W)
+	var lines := rules(toggle_hold)
+	ScreenKit.text(self, lines[0], Vector2(0, 108), Style.SIZE, Style.TEXT, ScreenKit.W)
+	ScreenKit.text(self, lines[1], Vector2(0, 122), Style.SIZE, Style.LAMP, ScreenKit.W)
 	ScreenKit.text(self, "LEFT / RIGHT: pick your pilot", Vector2(0, 136), Style.SIZE, Style.MUTED, ScreenKit.W)
 	ScreenKit.prompt(self, "PRESS", "TO PLAY", 152)

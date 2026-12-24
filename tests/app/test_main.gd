@@ -141,11 +141,20 @@ func test_attract_view_gets_the_scores_for_its_inline_board() -> void:
 	assert_object(view.scores).is_same(m.scores)
 
 
-func test_attract_demo_is_played_by_the_hero_bot_and_shown_to_the_view() -> void:
+func test_the_demo_does_what_its_caption_says() -> void:
+	# "LIT WINDOW: LET GO" over a beam that stays on would teach the wrong thing.
 	var m := _main()
-	assert_bool(m.get("_attract_bot") is HeroBot).is_true()
 	var view := m.get("_view") as Attract
 	assert_object(view.run_source.call()).is_same(m.arena.run)
+	var bot: UfoBot = m.get("_attract_bot")
+	for seed_value in 6:
+		var run := Run.new(Tuning.new(), seed_value)
+		var lit_for := 0
+		while not run.is_over:
+			var input := bot.decide(run, DT)
+			run.step(DT, input["move"], input["beam"])
+			lit_for = lit_for + 1 if run.beam.on and run.window_lit() else 0
+			assert_int(lit_for).is_less(3)
 
 
 func test_report_view_gets_the_nights_haul() -> void:
@@ -760,7 +769,7 @@ func test_qa_state_tells_the_caption_over_the_bots_night() -> void:
 	m.arena.run.beam.cut()
 	assert_str(_json(m)["caption"]).is_equal("FLY OVER A COW")
 	m.arena.run.farmer.state = Watcher.State.LAMP
-	assert_str(_json(m)["caption"]).is_equal("WINDOW LIT: LET GO")
+	assert_str(_json(m)["caption"]).is_equal("LIT WINDOW: LET GO")
 
 
 func test_qa_state_counts_the_sounds_played() -> void:
@@ -860,3 +869,59 @@ func test_only_an_exported_desktop_build_asks_before_closing() -> void:
 	# The editor, the tests and the soak close at once, as before.
 	_main()
 	assert_bool(get_tree().auto_accept_quit).is_true()
+
+
+func test_the_report_gets_the_parts_of_the_score() -> void:
+	var m := _main()
+	_tap(m)
+	m.arena.run.nerves_points = 6
+	m.arena.run.combo_points = 2
+	m.arena.run_finished.emit(25, &"dawn")
+	var view := m.get("_view") as MissionReportView
+	assert_int(view.nerves).is_equal(6)
+	assert_int(view.doubles).is_equal(2)
+	assert_str(m.qa_state()["bonus"]).is_equal("nerves +6, double moo +2")
+
+
+func test_a_board_after_a_night_outside_the_ten_gets_the_score() -> void:
+	var m := _main()
+	var today := m.scores.today_start()
+	for i in 10:
+		m.scores.table.submit("ABC", 100 + i, today + i)
+	_tap(m)
+	m.arena.run_finished.emit(25, &"no_lives")
+	_flow(m).tick(6.1, _idle(6.1))
+	var view := m.get("_view") as Leaderboard
+	assert_int(view.yours).is_equal(25)
+	assert_object(view.flow).is_same(_flow(m))
+	assert_int(view.footer).is_equal(Leaderboard.Footer.CONTINUE)
+
+
+func test_a_board_with_the_new_name_on_it_does_not_repeat_the_score() -> void:
+	var m := _main()
+	_tap(m)
+	m.arena.run_finished.emit(25, &"no_lives")
+	var flow := _flow(m)
+	flow.tick(6.1, _idle(6.1))
+	flow.tick(15.1, _idle(15.1)) # nobody types: saved by itself
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.BOARD)
+	assert_int((m.get("_view") as Leaderboard).yours).is_equal(-1)
+
+
+func test_press_to_hold_reaches_the_words_on_every_screen() -> void:
+	var m := _main()
+	m.booth.toggle_hold = true
+	m._apply_booth()
+	assert_bool((m.get("_view") as Attract).toggle_hold).is_true()
+	_tap(m)
+	assert_bool(m.arena.toggle_hold).is_true()
+	m.booth.toggle_hold = false
+	m._apply_booth()
+	assert_bool(m.arena.toggle_hold).is_false()
+
+
+func test_the_prompt_names_the_key_only_for_a_keyboard_on_the_website() -> void:
+	assert_str(Main.button_word(true, false, 0)).is_equal("SPACE")
+	assert_str(Main.button_word(true, true, 0)).is_empty() # a phone has the round button
+	assert_str(Main.button_word(true, false, 1)).is_empty() # so has a gamepad
+	assert_str(Main.button_word(false, false, 0)).is_empty() # and the booth

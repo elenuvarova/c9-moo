@@ -443,3 +443,50 @@ func test_a_stick_already_held_when_the_title_comes_back_picks_nothing() -> void
 	flow.run_finished(0, &"idle", 100)
 	flow.tick(DT, _flow_input(false, Vector2.RIGHT))
 	assert_str(String(flow.pilot)).is_equal("green")
+
+
+## Somebody walked away from a night that had points: they, or whoever steps up
+## next, see what it brought; nobody at the controls means no name is saved.
+func test_an_abandoned_night_with_points_shows_its_report_and_then_the_title() -> void:
+	var flow := _flow()
+	_start(flow)
+	flow.run_finished(11, &"idle", 100)
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.RESULT)
+	flow.tick(6.1, _flow_input())
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.ATTRACT)
+
+
+func test_a_press_on_an_abandoned_nights_report_still_gives_the_name() -> void:
+	var flow := _flow()
+	_start(flow)
+	flow.run_finished(11, &"idle", 100)
+	flow.tick(1.1, _flow_input())
+	flow.tick(DT, _flow_input(true))
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+
+
+func test_the_name_screen_knows_the_place_it_is_for() -> void:
+	var table := ScoreTable.new()
+	for score in [90, 50, 50, 10]:
+		table.submit("ABC", score, 200)
+	table.submit("OLD", 500, 20) # yesterday's
+	var flow := BoothFlow.new(Tuning.new(), table)
+	for want in [[95, 1], [50, 4], [5, 5]]:
+		_start(flow)
+		flow.run_finished(want[0], &"dawn", 100)
+		flow.tick(6.1, _flow_input())
+		assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+		assert_int(flow.place).is_equal(want[1])
+		flow.to_attract()
+
+
+func test_the_board_says_when_it_takes_the_button() -> void:
+	var flow := _flow()
+	_start(flow)
+	assert_bool(flow.board_takes_press()).is_false()
+	flow.run_finished(0, &"no_lives", 100)
+	flow.tick(6.1, _flow_input())
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.BOARD)
+	assert_bool(flow.board_takes_press()).is_false()
+	flow.tick(0.6, _flow_input())
+	assert_bool(flow.board_takes_press()).is_true()

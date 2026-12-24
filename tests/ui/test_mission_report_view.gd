@@ -75,3 +75,24 @@ func test_every_picture_fits_between_the_stamp_and_its_count() -> void:
 			var what := "%s at scale %d covers %.1f to %.1f" % [K.keys()[kind], screen_scale, rows.x, rows.y]
 			assert_float(rows.x).override_failure_message(what).is_greater_equal(stamp.end.y)
 			assert_float(rows.y).override_failure_message(what).is_less_equal(count_top)
+
+
+func test_cows_show_what_they_paid_and_junk_does_not() -> void:
+	var t := Tuning.new()
+	assert_str(MissionReportView.paid(K.CALF, 3, t.kind_points)).is_equal("+3")
+	assert_str(MissionReportView.paid(K.COW, 7, t.kind_points)).is_equal("+14")
+	assert_str(MissionReportView.paid(K.PRIZE, 2, t.kind_points)).is_equal("+10")
+	for kind in [K.CHICKEN, K.SCARECROW, K.LAUNDRY, K.DOG]:
+		assert_str(MissionReportView.paid(kind, 4, t.kind_points)).is_empty()
+
+
+func test_the_bonuses_have_a_line_only_when_there_are_any() -> void:
+	assert_str(MissionReportView.bonus_text(6, 2)).is_equal("nerves +6, double moo +2")
+	assert_str(MissionReportView.bonus_text(6, 0)).is_equal("nerves +6")
+	assert_str(MissionReportView.bonus_text(0, 3)).is_equal("double moo +3")
+	assert_str(MissionReportView.bonus_text(0, 0)).is_empty()
+
+
+func test_a_count_and_what_it_paid_fit_under_their_picture() -> void:
+	for pair in [["×12", "+24"], ["×20", "+20"], ["×4", "+20"]]:
+		assert_float(MissionReportView.count_width(pair[0], pair[1])).is_less_equal(MissionReportView.STEP - 2.0)

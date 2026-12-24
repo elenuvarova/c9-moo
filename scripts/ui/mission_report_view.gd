@@ -22,6 +22,11 @@ var haul: Array[Dictionary] = []
 var score := 0
 var cause := &""
 var times_caught := 0
+## What lit windows and holds of several cows added to the score.
+var nerves := 0
+var doubles := 0
+## Points per Liftable.Kind on the night just played.
+var kind_points: Array[int] = [1, 2, 5, 0, 0, 0, 0]
 ## Score for base's top remark (MissionReport.top_score).
 var top_score := 45
 ## Chickens for base's chicken remark (MissionReport.chicken_count).
@@ -50,6 +55,31 @@ static func label(kind: Liftable.Kind) -> String:
 		Liftable.Kind.PRIZE:
 			return "prize"
 	return ""
+
+
+## What `count` of a kind paid, before any bonus: "+14", or "" for junk.
+static func paid(kind: Liftable.Kind, count: int, points: Array[int]) -> String:
+	return "+%d" % (count * points[kind]) if points[kind] > 0 else ""
+
+
+## The rest of the score, so that the sheet adds up; "" when there is none.
+static func bonus_text(nerves_: int, doubles_: int) -> String:
+	var parts := PackedStringArray()
+	if nerves_ > 0:
+		parts.append("nerves +%d" % nerves_)
+	if doubles_ > 0:
+		parts.append("double moo +%d" % doubles_)
+	return ", ".join(parts)
+
+
+const PAID_GAP := 2.0
+
+## The width of "×7 +14" under a picture.
+static func count_width(count: String, pay: String) -> float:
+	var w := Style.BODY.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x
+	if pay != "":
+		w += PAID_GAP + Style.BODY.get_string_size(pay, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x
+	return w
 
 
 ## How much bigger than on the field a haul picture is drawn: 1.5 times, or
@@ -90,16 +120,22 @@ func _draw() -> void:
 		var at := cells[i]
 		var kind: Liftable.Kind = lines[i]["kind"]
 		ScreenKit.sprite(self, ScreenKit.kind_key(kind), at, growth(kind, screen_scale), 0)
-		ScreenKit.text(self, "×%d" % lines[i]["count"], Vector2(at.x - STEP * 0.5, at.y + 26.0), Style.SIZE, Style.TEXT, STEP)
+		var count := "×%d" % lines[i]["count"]
+		var pay := paid(kind, lines[i]["count"], kind_points)
+		var left := at.x - count_width(count, pay) * 0.5
+		ScreenKit.text(self, count, Vector2(left, at.y + 26.0), Style.SIZE, Style.TEXT)
+		if pay != "":
+			ScreenKit.text(self, pay, Vector2(left + count_width(count, "") + PAID_GAP, at.y + 26.0), Style.SIZE, Style.GOLD)
 		var name := label(kind)
 		if name != "":
 			ScreenKit.text(self, name, Vector2(at.x - STEP * 0.5, at.y + 35.0), Style.SIZE, Style.MUTED, STEP)
 	if lines.is_empty():
 		ScreenKit.text(self, "nothing came aboard", Vector2(0, ROW_Y + 4.0), Style.SIZE, Style.MUTED, ScreenKit.W)
-	ScreenKit.title(self, "MOOS %d" % score, 126, Style.DISPLAY_SIZE, Style.GOLD)
-	ScreenKit.text(self, remark(), Vector2(0, 144), Style.SIZE, Style.MUTED, ScreenKit.W)
+	ScreenKit.text(self, bonus_text(nerves, doubles), Vector2(0, 119), Style.SIZE, Style.GOLD, ScreenKit.W)
+	ScreenKit.title(self, "MOOS %d" % score, 133, Style.DISPLAY_SIZE, Style.GOLD)
+	ScreenKit.text(self, remark(), Vector2(0, 147), Style.SIZE, Style.MUTED, ScreenKit.W)
 	if words.size() == 2:
 		var age := flow.screen_time - STAMP_AT if flow != null else 1.0
-		ScreenKit.stamp(self, words[0], words[1], STAMP_CENTRE, Style.DANGER if cause == &"no_lives" else Style.GOLD, age, Style.SIZE)
+		ScreenKit.stamp(self, words[0], words[1], STAMP_CENTRE, Style.DANGER if cause == &"no_lives" else Style.GOLD, age)
 	if flow == null or flow.result_takes_press():
-		ScreenKit.prompt(self, "PRESS", "TO CONTINUE", 162)
+		ScreenKit.prompt(self, "PRESS", "TO CONTINUE", 164)

@@ -152,9 +152,11 @@ h1 {
 }
 .start.on { visibility: visible; animation: blink 1.2s steps(1) infinite; }
 .start .dot { width: calc(var(--s) * 4px); height: calc(var(--s) * 4px); border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 var(--px) var(--ink); }
+.start .key { color: var(--lamp); }
+#boot.touch .start .key, #boot:not(.touch) .start .dot { display: none; }
 .keys {
 	position: relative; display: flex; flex-wrap: wrap; justify-content: center;
-	gap: calc(var(--s) * 2px) calc(var(--s) * 6px); font-size: calc(var(--s) * 4px); color: var(--muted);
+	gap: calc(var(--s) * 2px) calc(var(--s) * 6px); font-size: calc(var(--s) * 5px); color: var(--muted);
 	max-width: 92vw;
 }
 .keys kbd {
@@ -162,7 +164,7 @@ h1 {
 	border: var(--px) solid #3a4170; border-radius: calc(var(--s) * 2px);
 	padding: 0 calc(var(--s) * 2px); margin-right: calc(var(--s) * 2px);
 }
-.touch-note { display: none; position: relative; font-size: calc(var(--s) * 4px); color: var(--muted); text-align: center; max-width: 90vw; }
+.touch-note { display: none; position: relative; font-size: calc(var(--s) * 5px); color: var(--muted); text-align: center; max-width: 90vw; }
 #boot.touch .keys { display: none; }
 #boot.touch .touch-note { display: block; }
 /* A phone held sideways is too short for the column: the scene goes left of the text, so the
@@ -273,7 +275,7 @@ $GODOT_HEAD_INCLUDE
 		<span class="phase busy" id="phase" role="status" aria-live="polite">calling the mothership</span>
 		<span class="pct" id="pct">0%</span>
 	</div>
-	<p class="start" id="start"><span>PRESS</span><span class="dot"></span><span>TO START</span></p>
+	<p class="start" id="start"><span>PRESS</span><span class="dot"></span><span class="key">SPACE</span><span>TO CONTINUE</span></p>
 	<div class="keys" aria-label="Controls">
 		<span><kbd>←</kbd><kbd>→</kbd>fly</span>
 		<span><kbd>space</kbd>hold: beam a cow up</span>
@@ -612,10 +614,12 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	function showPad() {
 		if (pad.classList.contains("on")) return;
 		pad.classList.add("on");
+		window.mooPad = true;
 		placePad();
 	}
 	// Phones and tablets get the pad as soon as the game shows; any touch on a laptop with a touch screen shows it too.
 	const wantsPad = boot.classList.contains("touch") || params.has("pad");
+	window.mooPad = wantsPad; // the game then speaks of the round button, not of the space bar
 	// Keep listening until the pad is up: a touch during loading must not use the listener up.
 	const onTouch = () => { if (!st.gone) return; showPad(); removeEventListener("touchstart", onTouch); };
 	addEventListener("touchstart", onTouch, { passive: true });

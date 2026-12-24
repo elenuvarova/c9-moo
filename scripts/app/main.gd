@@ -21,9 +21,9 @@ var booth_path := BoothConfig.PATH
 var input_source: Callable = read_controls
 ## Plays the player's part in --demo and the soak test.
 var _player_bot: UfoBot
-## Plays the night behind the attract screen; HeroBot holds through the lamp,
-## so the demo shows the game's main move: letting go when a window lights.
-var _attract_bot: UfoBot = HeroBot.new()
+## Plays the night behind the attract screen: the careful bot lets go the moment
+## a window lights, as the caption over it says.
+var _attract_bot := UfoBot.new()
 
 var scores: Scores
 var flow: BoothFlow
@@ -436,20 +436,20 @@ func qa_state() -> Dictionary:
 		# Which part of the screen is showing, and when it moves on by itself.
 		phase = String(BoothFlow.AttractPhase.keys()[flow.attract_phase(scores.today_start())]).to_lower() \
 			if flow.screen == BoothFlow.Screen.ATTRACT else "",
-		screen_time = flow.screen_time, takes_press = flow.result_takes_press(),
+		screen_time = flow.screen_time, takes_press = flow.result_takes_press() or flow.board_takes_press(),
 		sfx = _sound.played.slice(-8), sfx_n = _sound.played_count, music_on = _sound.music_playing(), humming = _sound.humming,
 		fps = Engine.get_frames_per_second(), nodes = Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		objects = Performance.get_monitor(Performance.OBJECT_COUNT),
 		caught_total = _last_run.times_caught if _last_run != null else 0,
 		haul_total = _last_run.haul.size() if _last_run != null else 0,
 		quit_asked = _quit_note != null and _quit_note.visible,
-		remark = "", stamp = [], report = {}, caption = "",
+		remark = "", stamp = [], report = {}, bonus = "", caption = "", place = flow.place if flow.screen == BoothFlow.Screen.NAME else 0,
 	}
 	# The words a visitor reads on the report and over the bot's night.
 	if is_instance_valid(_view) and _view is MissionReportView:
 		var page := _view as MissionReportView
 		s.merge({remark = page.remark(), stamp = Array(MissionReport.stamp(page.cause, page.times_caught)),
-			report = _qa_haul(MissionReport.lines(page.haul))}, true)
+			report = _qa_haul(MissionReport.lines(page.haul)), bonus = MissionReportView.bonus_text(page.nerves, page.doubles)}, true)
 	elif is_instance_valid(_view) and _view is Attract and s["phase"] == "demo":
 		s["caption"] = (_view as Attract).caption()
 	if is_instance_valid(arena) and arena.run != null:
@@ -531,6 +531,9 @@ func _apply_booth() -> void:
 	_hold.enabled = booth.toggle_hold
 	if is_instance_valid(arena):
 		arena.shake_enabled = booth.shake
+		arena.toggle_hold = booth.toggle_hold
+	if is_instance_valid(_view) and _view is Attract:
+		(_view as Attract).toggle_hold = booth.toggle_hold
 	_apply_window()
 
 
@@ -563,11 +566,25 @@ func _on_run_finished(score: int, cause: StringName) -> void:
 	flow.run_finished(score, cause, scores.today_start())
 
 
+## What the prompts call the button ("" for the round one): a visitor of the
+## website at a computer has no round button to look for. `pad`: the page shows
+## its touch pad.
+static func button_word(web: bool, pad: bool, gamepads: int) -> String:
+	return "SPACE" if web and not pad and gamepads == 0 else ""
+
+
+func _name_the_button() -> void:
+	var web := OS.has_feature("web")
+	var pad := web and bool(JavaScriptBridge.eval("!!window.mooPad", true))
+	ScreenKit.button_word = button_word(web, pad, Input.get_connected_joypads().size())
+
+
 func _on_screen_changed(next: BoothFlow.Screen) -> void:
 	_show_screen(next)
 
 
 func _show_screen(next: BoothFlow.Screen) -> void:
+	_name_the_button()
 	_clear_view()
 	# Music only during the night: an attract screen that plays music all day wears a booth down.
 	_sound.music(next == BoothFlow.Screen.PLAY)
@@ -578,6 +595,7 @@ func _show_screen(next: BoothFlow.Screen) -> void:
 			var attract := Attract.new()
 			attract.flow = flow
 			attract.scores = scores
+			attract.toggle_hold = booth.toggle_hold
 			attract.run_source = func() -> Run: return arena.run if is_instance_valid(arena) else null
 			_set_view(attract)
 		BoothFlow.Screen.PLAY:
@@ -595,11 +613,14 @@ func _show_screen(next: BoothFlow.Screen) -> void:
 			if _last_run != null:
 				report.haul = _last_run.haul.duplicate(true)
 				report.times_caught = _last_run.times_caught
+				report.nerves = _last_run.nerves_points
+				report.doubles = _last_run.combo_points
 			report.score = flow.last_score
 			# The night just played, not the length the menu says now.
 			var played: Tuning = _last_run.tuning if _last_run != null else tuning
 			report.top_score = MissionReport.top_score(played)
 			report.chicken_count = MissionReport.chicken_count(played)
+			report.kind_points = played.kind_points
 			report.cause = flow.last_cause
 			report.flow = flow
 			_set_view(report)
@@ -616,6 +637,9 @@ func _show_screen(next: BoothFlow.Screen) -> void:
 			page.table = scores.table
 			page.today_start = scores.today_start()
 			page.last_rank = flow.last_rank
+			page.yours = flow.last_score if flow.last_rank == 0 else -1
+			page.footer = Leaderboard.Footer.CONTINUE
+			page.flow = flow
 			_set_view(page)
 
 
@@ -630,6 +654,7 @@ func _replace_arena(with_sound := false) -> void:
 		var attract := arena
 		arena.input_source = func() -> Dictionary: return bot.decide(attract.run)
 	arena.shake_enabled = booth.shake
+	arena.toggle_hold = booth.toggle_hold
 	arena.pilot = flow.pilot
 	_arena_slot.add_child(arena)
 	arena.start(tuning.duplicate(true) as Tuning, take_seed if with_sound and take_seed >= 0 else randi())

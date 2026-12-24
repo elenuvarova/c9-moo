@@ -136,6 +136,11 @@ static func prompt_visible(at := now()) -> bool:
 	return fmod(at, 1.2) <= 0.85
 
 
+## What the prompt calls the button: "" draws the big round button of the booth,
+## a phone or a gamepad; on a computer's browser it is the key (Main sets it).
+static var button_word := ""
+
+
 ## "PRESS (o) TO PLAY", centred, blinking slower than 3 times a second.
 static func prompt(ci: CanvasItem, before: String, after: String, y: float, blink := true) -> void:
 	if blink and not prompt_visible():
@@ -145,9 +150,14 @@ static func prompt(ci: CanvasItem, before: String, after: String, y: float, blin
 	var w1 := font.get_string_size(before, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var w2 := font.get_string_size(after, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var gap := 12.0
+	if button_word != "":
+		gap = font.get_string_size(button_word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 8.0
 	var x := (W - (w1 + gap + w2)) * 0.5
 	ci.draw_string(font, Vector2(x, y), before, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Style.TEXT)
-	button_icon(ci, Vector2(x + w1 + gap * 0.5, y - 4.5), 3.5)
+	if button_word != "":
+		ci.draw_string(font, Vector2(x + w1 + 4.0, y), button_word, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Style.LAMP)
+	else:
+		button_icon(ci, Vector2(x + w1 + gap * 0.5, y - 4.5), 3.5)
 	ci.draw_string(font, Vector2(x + w1 + gap, y), after, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Style.TEXT)
 
 

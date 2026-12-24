@@ -14,9 +14,9 @@ static func leader_dots(from: float, to: float) -> Array[float]:
 	return out
 
 
-## What goes under the table: nothing, the start prompt (attract), or the
-## score of the run in progress (second-monitor window).
-enum Footer { NONE, PROMPT, LIVE }
+## What goes under the table: nothing, the start prompt (attract), the score
+## of the run in progress (second-monitor window), or the way on (after a night).
+enum Footer { NONE, PROMPT, LIVE, CONTINUE }
 
 var table: ScoreTable
 var today_start := 0
@@ -24,10 +24,14 @@ var last_rank := 0
 var footer := Footer.NONE
 ## Score of the run being played, or -1 when nobody is playing.
 var live_score := -1
+## The score of the night just played when it is not in the table, or -1.
+var yours := -1
+## Shows the way on only once the button counts; null shows it at once.
+var flow: BoothFlow
 
 
 func _draw() -> void:
-	paint(self, table, today_start, last_rank, footer, live_score)
+	paint(self, table, today_start, last_rank, footer, live_score, 1.0, yours, flow == null or flow.board_takes_press())
 
 
 ## The board shows today's top ten.
@@ -38,7 +42,7 @@ static func shown_rows(table: ScoreTable, today_start: int) -> Array[Dictionary]
 	return table.top(ROWS, today_start)
 
 
-static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank := 0, footer := Footer.NONE, live_score := -1, backdrop := 1.0) -> void:
+static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank := 0, footer := Footer.NONE, live_score := -1, backdrop := 1.0, yours_ := -1, ready_ := true) -> void:
 	ScreenKit.backdrop(ci, backdrop)
 	var box := Rect2(40, 6, 240, 168)
 	ScreenKit.panel(ci, box, "TODAY’S TOP SAUCERS")
@@ -46,7 +50,7 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 		return
 	var rows := shown_rows(table, today_start)
 	if rows.is_empty():
-		ScreenKit.text(ci, "no scores yet. be the first", Vector2(0, 80), Style.SIZE, Style.MUTED, ScreenKit.W)
+		ScreenKit.text(ci, empty_text(yours_), Vector2(0, 80), Style.SIZE, Style.MUTED, ScreenKit.W)
 	for i in rows.size():
 		var y := 46.0 + i * 10.0
 		var row: Dictionary = rows[i]
@@ -69,14 +73,31 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 	# With a footer the all-time line moves up to make room for it.
 	var best_y := 165.0 if footer == Footer.NONE else 153.0
 	var best := table.top(1)
-	if not best.is_empty():
+	if not rows.is_empty() and yours_ >= 0:
+		# Your own score matters more to you than the best of all time.
+		ci.draw_rect(Rect2(box.position.x + 4, best_y - 8.5, box.size.x - 8, 11), Color(Style.GOOD, 0.16))
+		ScreenKit.text(ci, yours_text(yours_), Vector2(0, best_y), Style.SIZE, Style.TEXT, ScreenKit.W)
+	elif not best.is_empty():
 		ci.draw_line(Vector2(56, best_y - 11), Vector2(264, best_y - 11), Style.BAR_EDGE, 1.0)
 		ScreenKit.text(ci, "all-time best: %s  %d" % [best[0]["name"], best[0]["score"]], Vector2(0, best_y), Style.SIZE, Style.MUTED, ScreenKit.W)
 	match footer_kind(footer, live_score):
 		&"prompt":
 			ScreenKit.prompt(ci, "PRESS", "TO PLAY", 167)
+		&"continue":
+			if ready_:
+				ScreenKit.prompt(ci, "PRESS", "TO CONTINUE", 167)
 		&"score":
 			ScreenKit.text(ci, live_text(live_score), Vector2(0, 167), Style.SIZE, Style.GOLD, ScreenKit.W)
+
+
+## The line for a score that is not in the ten.
+static func yours_text(score: int) -> String:
+	return "you: MOOS %d" % score if score >= 0 else ""
+
+
+## Over an empty table; `yours_` is the score of whoever has just played.
+static func empty_text(yours_: int) -> String:
+	return "no scores yet. be the first" if yours_ < 0 else "no cows home yet"
 
 
 ## The second-monitor window's line while someone plays.
@@ -84,7 +105,7 @@ static func live_text(live_score: int) -> String:
 	return "now playing: MOOS %d" % live_score
 
 
-## What goes under the table: &"prompt", &"score" or &"" (nothing). The
+## What goes under the table: &"prompt", &"score", &"continue" or &"" (nothing). The
 ## second-monitor window invites the queue while nobody is playing.
 static func footer_kind(footer: Footer, live_score: int) -> StringName:
 	match footer:
@@ -92,4 +113,6 @@ static func footer_kind(footer: Footer, live_score: int) -> StringName:
 			return &"prompt"
 		Footer.LIVE:
 			return &"score" if live_score >= 0 else &"prompt"
+		Footer.CONTINUE:
+			return &"continue"
 	return &""

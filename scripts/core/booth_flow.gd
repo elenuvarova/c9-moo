@@ -17,6 +17,8 @@ var screen_time := 0.0
 var last_score := 0
 var last_cause := &""
 var last_rank := 0
+## The place among today's scores that the name screen is for.
+var place := 0
 var picker: NamePicker
 ## The attract screen shows the leaderboard by itself; false while the board
 ## has its own window on a second monitor.
@@ -89,7 +91,7 @@ func tick(dt: float, input: Dictionary) -> void:
 				_show(Screen.PLAY)
 		Screen.RESULT:
 			if screen_time + _EPS >= _tuning.result_time or press:
-				_finish_result()
+				_finish_result(press)
 		Screen.NAME:
 			# A change of direction or a press is a player. A stick stuck in one
 			# direction (or a child leaning on it) is not, so it cannot hold the
@@ -138,6 +140,12 @@ func result_takes_press() -> bool:
 	return screen == Screen.RESULT and _armed
 
 
+## The same for the board after a night: a press leaves it once the button has
+## rested.
+func board_takes_press() -> bool:
+	return screen == Screen.BOARD and _armed
+
+
 ## Whole seconds before the name screen saves the letters shown by itself (a
 ## quiet screen, or one open for name_time_max); 0 elsewhere.
 func name_seconds_left() -> int:
@@ -152,7 +160,8 @@ func run_finished(score: int, cause: StringName, today_start: int) -> void:
 	last_cause = cause
 	last_rank = 0
 	_today_start = today_start
-	if cause == &"idle":
+	# A night left with points shows them; one with nothing goes unseen.
+	if cause == &"idle" and score <= 0:
 		to_attract()
 	else:
 		_show(Screen.RESULT)
@@ -173,8 +182,12 @@ func to_attract() -> void:
 	_show(Screen.ATTRACT)
 
 
-func _finish_result() -> void:
-	if _table.qualifies(last_score, 10, _today_start):
+func _finish_result(pressed: bool) -> void:
+	if last_cause == &"idle" and not pressed:
+		# Nobody is here to type a name: no "AAA" on the board.
+		to_attract()
+	elif _table.qualifies(last_score, 10, _today_start):
+		place = _table.place_for(last_score, _today_start)
 		_show(Screen.NAME)
 	else:
 		_show(Screen.BOARD)

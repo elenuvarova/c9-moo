@@ -8,7 +8,7 @@ func test_window_footer_shows_the_live_score_or_invites_the_next_player() -> voi
 	assert_str(String(Leaderboard.footer_kind(Leaderboard.Footer.LIVE, -1))).is_equal("prompt")
 
 
-func test_attract_footer_is_the_start_prompt_and_the_board_screen_has_none() -> void:
+func test_attract_footer_is_the_start_prompt_and_a_plain_board_has_none() -> void:
 	assert_str(String(Leaderboard.footer_kind(Leaderboard.Footer.PROMPT, -1))).is_equal("prompt")
 	assert_str(String(Leaderboard.footer_kind(Leaderboard.Footer.NONE, 14))).is_equal("")
 
@@ -34,3 +34,14 @@ func test_the_board_shows_today_s_top_ten_only() -> void:
 	assert_int(rows.size()).is_equal(10)
 	assert_int(rows[0]["score"]).is_equal(21)
 	assert_int(Leaderboard.shown_rows(table, 6000).size()).is_equal(0)
+
+
+func test_a_score_outside_the_ten_is_told_so() -> void:
+	assert_str(Leaderboard.yours_text(25)).is_equal("you: MOOS 25")
+	assert_str(Leaderboard.yours_text(0)).is_equal("you: MOOS 0")
+	assert_str(Leaderboard.yours_text(-1)).is_equal("")
+
+
+func test_an_empty_board_does_not_ask_who_has_just_played_to_be_the_first() -> void:
+	assert_str(Leaderboard.empty_text(-1)).is_equal("no scores yet. be the first")
+	assert_str(Leaderboard.empty_text(0)).is_equal("no cows home yet")

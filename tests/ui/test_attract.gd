@@ -6,13 +6,13 @@ extends GdUnitTestSuite
 func test_demo_caption_follows_the_bot() -> void:
 	assert_str(Attract.demo_caption(false, false, false)).is_equal("FLY OVER A COW")
 	assert_str(Attract.demo_caption(true, false, false)).is_equal("HOLD TO BEAM UP")
-	assert_str(Attract.demo_caption(false, true, false)).is_equal("WINDOW LIT: LET GO")
+	assert_str(Attract.demo_caption(false, true, false)).is_equal("LIT WINDOW: LET GO")
 	assert_str(Attract.demo_caption(false, true, true)).is_equal("SHH. YOU ARE THE MOON")
 
 
 func test_a_look_outranks_the_window_and_the_window_outranks_the_beam() -> void:
 	assert_str(Attract.demo_caption(true, true, true)).is_equal("SHH. YOU ARE THE MOON")
-	assert_str(Attract.demo_caption(true, true, false)).is_equal("WINDOW LIT: LET GO")
+	assert_str(Attract.demo_caption(true, true, false)).is_equal("LIT WINDOW: LET GO")
 
 
 func test_caption_reads_the_bots_night() -> void:
@@ -24,3 +24,13 @@ func test_caption_reads_the_bots_night() -> void:
 	assert_str(a.caption()).is_equal("SHH. YOU ARE THE MOON")
 	a.run_source = func() -> Run: return null
 	assert_str(a.caption()).is_equal("FLY OVER A COW")
+
+
+func test_in_press_to_hold_mode_the_words_say_press() -> void:
+	assert_str(Attract.demo_caption(true, false, false, true)).is_equal("PRESS TO BEAM UP")
+	assert_str(Attract.demo_caption(true, true, false, true)).is_equal("LIT WINDOW: PRESS AGAIN")
+	assert_str(Attract.demo_caption(false, true, true, true)).is_equal("SHH. YOU ARE THE MOON")
+	assert_array(Array(Attract.rules(false))).is_equal(["HOLD: beam a cow up", "LIT WINDOW: let go, be the moon"])
+	assert_array(Array(Attract.rules(true))).is_equal(["PRESS: beam a cow up", "LIT WINDOW: press again, be the moon"])
+	for line in Attract.rules(true):
+		assert_float(Style.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x).is_less(228.0)
