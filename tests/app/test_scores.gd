@@ -150,6 +150,8 @@ func test_a_locked_file_is_not_overwritten() -> void:
 		return # no unix permissions there
 	_saved(["ABC", "DEF"])
 	FileAccess.set_unix_permissions(PATH, 0)
+	if FileAccess.open(PATH, FileAccess.READ) != null:
+		return # root reads it all the same, so it cannot be locked here
 	assert_array(_names()).is_equal(["ABC"]) # the save before it
 	var aside := _set_aside()
 	assert_int(aside.size()).is_equal(1)
