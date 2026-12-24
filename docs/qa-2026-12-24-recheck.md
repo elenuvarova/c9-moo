@@ -57,17 +57,32 @@ Each fix has a test that failed first. The points, the lives and the timing of t
 
 | Check | Result |
 |---|---|
-| Tests | 530 of 530 on the Mac (`cc221b0`); 526 of 526 on Linux, three times (`401692f`) |
-| Nights in a row | 1,000 on the Mac, clean: objects and memory flat |
+| Tests | 539 of 539 on the Mac (`606d2fe`); 526 of 526 on Linux, three times (`401692f`) |
+| Nights in a row | 1,000 on the Mac and 3,000 on Linux, clean: objects and memory flat |
+| Random presses | 60 seeds of 40 visits each on Linux, all clean |
 | Chromium | every ordinary scenario passed. One check of the title's timing failed on a busy Mac: the check's own clock was wrong, not the game's (7 s each time); corrected |
 | WebKit, the engine of Safari | 331 checks, no failure |
 | Flashes, WCAG 2.3.1 | at most 10 of 66 parts of the picture flash more than three times a second (16 would fail) |
 
 A last round took what the first had left: a word pushed aside no longer ends up over the saucer at the edge of the field, words in a crowd stand two units apart, the first tap on a computer with a touch screen is already a press, and zeros left by a power cut no longer end the report on the log (`cc221b0`).
 
+## A second pair of eyes on the fixes
+
+A fresh reviewer read every fix, ran old and new code side by side and played 21,000 random histories of saves, resets, held files, full disks and power cuts. It found what the tests had not, some of it made by the fixes themselves:
+
+| What it found | Commit |
+|---|---|
+| A pad with a worn stick, once given up on, lost its d-pad as well, for whole nights. Stick and d-pad are now judged apart, and a firm push of a worn stick still counts | `5392c3e` |
+| The name screen of an abandoned night counted down to an "auto-save" and then saved nothing. It now says "closing in" | `fcdbc38` |
+| Settings could go back, and wiped names return, when two or three faults met: a held file, a full disk, a second power cut | `d80330a` |
+| Placing a word in a crowd cost twice as much time as before | `606d2fe` |
+| The seeds in the filming table no longer gave the shots they promised | the table in [video-plan.md](video-plan.md) |
+
 ## Left as it is
 
-- After Reset scores the old names can come back only if another program holds the file **and** the disk is full.
+- "Earth is out of cows" (half a point a second) now comes up in 23 of 100 nights of the best bot instead of 71, because prize cows are rarer. The rule is kept until people have played; it is one number, `top_remark_rate`.
+
+- If another program holds the spare files beside `scores.json` as well, old names can still return after Reset scores, or the last names be lost.
 - The takes for the video show the old screens ([video-plan.md](video-plan.md)); gallery pictures 4, 5 and 6 are new.
 
 ## Numbers corrected

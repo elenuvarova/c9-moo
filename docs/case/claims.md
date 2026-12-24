@@ -4,11 +4,11 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 
 | Claim | Value (23 Dec unless dated) | Source |
 |---|---|---|
-| Automated tests | 530, 0 failing (12 Dec: 307; 23 Dec: 395; 24 Dec, morning: 407, noon: 410, afternoon: 446) | the whole of `tests/`, its four folders side by side, on `cc221b0` on 24 Dec: 236 core + 60 game + 44 ui + 190 app; on Linux at `401692f`: 526 and 0, three times; on Windows last at `3a40b36`: 446 and 0 |
+| Automated tests | 539, 0 failing (12 Dec: 307; 23 Dec: 395; 24 Dec, morning: 407, noon: 410, afternoon: 446) | the whole of `tests/`, its four folders side by side, on `606d2fe` on 24 Dec: 238 core + 60 game + 45 ui + 196 app; on Linux at `401692f`: 526 and 0, three times; on Windows last at `3a40b36`: 446 and 0 |
 | Test files | 36 | `ls tests/*/test_*.gd \| wc -l` |
 | Commits | 149 at `8039864` (24 Dec) | `git rev-list --count HEAD` |
 | Built from 8 to 24 December 2026 | empty project `af79f30` on 8 Dec; commits per day on 8, 9, 10, 11, 12, 13, 23 and 24 Dec: 1 / 13 / 42 / 5 / 25 / 2 / 28 / 33 at `8039864` (the game's own code last changed on 24 Dec, in `8f4e6ef`) | `git log --format=%ad --date=short \| sort \| uniq -c` |
-| Lines of GDScript in `scripts/` | 6,684 | `cat scripts/*/*.gd \| wc -l` |
+| Lines of GDScript in `scripts/` | 6,748 | `cat scripts/*/*.gd \| wc -l` |
 | Sprites and sounds | 36 sprite files, 15 effects, 1 music theme (52) | `ls assets/sprites/*.png`, `assets/audio/sfx/*.wav`, `assets/audio/music/` |
 | Every sprite and sound is PixelLab output or a PixelLab edit, except the effect `nerves.wav` (`tools/make_nerves_sound.py`, 24 Dec); logo built in Figma; icon composed by a script | | `assets/ASSETS.md`, `git log` per file (each sprite has one add commit) |
 | Soak: 3000 booth cycles on the fixed build | `RESULT clean after 3000 runs`, nodes 21, objects 1823–1826, orphans 0, 469 s | `tools/soak.sh 3000`, 12 Dec 03:07, code as at `512671e` |
@@ -26,7 +26,7 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 | Junie was not used for Moo | | no commit co-authored by Junie: `git log --format=%b \| grep -i "co-authored.*junie"` is empty |
 | Who decided | `AI_SHOWCASE.md`, 72 rows: 54 Agent, 13 Elena, 1 Agent with texts for Elena, 1 Elena (story) with Agent (shots), 2 where Elena asked for all of it and the agent chose how, 1 not recorded | `awk` over the log's last column |
 | Booth shell ported from Quack | file by file | `docs/ported-from-quack.md` |
-| The catch stamp names what was in the beam (since 24 Dec from the second catch of a night; the first says HE or SHE SAW THE BEAM) | `CAUGHT - PRIZE COW AT 84%` in take 06-catch (seed 19, reckless from 72 s) | `tools/find_takes.gd -- 80 1 reckless@72`, `tests/game/test_arena.gd` |
+| The catch stamp names what was in the beam (since 24 Dec from the second catch of a night; the first says HE or SHE SAW THE BEAM) | `CAUGHT - PRIZE COW AT 84%` in take 06-catch (seed 19, reckless from 72 s, on the builds before the evening of 24 Dec) | `tools/find_takes.gd -- 80 1 reckless@72`, `tests/game/test_arena.gd` |
 | Tempo of the night theme | 96.4 BPM, loop of exactly 96 beats | onset autocorrelation of `assets/audio/music/night.wav`; loop length 59.77 s |
 
 **Soak note.** The leak rule changed on 23 Dec (`9313c20`): the last sample now counts as the lowest of the last three after the warm-up. On 12 Dec the 1000-cycle soak of `1063810` reported `leak: objects 1825 -> 1826` while nodes and orphans stayed flat and the count moved between 1822 and 1826 without a trend; a 3000-cycle run of the same build ended `RESULT clean` in the same band. The rule of that day (last sample above the warm-up peak) could trip on ±1 of objects still in flight. The fixed build's 3000-cycle soak (row above) was clean.

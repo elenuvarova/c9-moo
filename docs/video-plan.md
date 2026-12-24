@@ -62,10 +62,12 @@ Takes (`~/Movies/Moo video/footage/`; v0.1 at commit `d1c8bde`, v0.2 re-filmed a
 | 01-cold | 18 | 1300 | 600 | lamp 2.27, shadow 3.05, look with a cow at 61 % 3.80, "Hm." 5.43, moo 7.03, DOUBLE MOO 8.53 |
 | 02-start | 45 | 0 | 900 | calf 1.18, cow 3.85, lamp 6.12, look 7.58, "Hm." 9.03 |
 | 03-greed | 13 | 1300 | 780 | lamp 2.60, prize cow under the lamp +10 NERVES x2 2.63, fake lamp 3.12, chickens |
-| 04-grandma | 109 | 2150 | 450 | grandma's shadow 2.20, her look with a cow at 54 % 2.90, "Hm." 3.72 |
-| 05-dog | 6 | 3700 | 450 | bark 3.05, look 3.72, "Hm." 5.13 |
-| 06-catch | 19:reckless@72 | 4200 | 600 | 04:00 at 1.98, look 3.13, CAUGHT - PRIZE COW AT 84% 3.23 |
-| 07-dawn | 45 | 5100 | 1800 | 05:00 and SHIFT OVER 4.98, the report, the name screen, the board |
+| 04-grandma | 109 | 2660 | 450 | grandma's shadow 2.20, her look with the prize cow at 60 % 2.90, "Hm." 3.97 |
+| 05-dog | 25 | 3810 | 450 | bark 3.05, look with a cow at 67 % 3.72, "Hm." 5.00 |
+| 06-catch | 72:reckless@72 | 4170 | 600 | lamp 1.73, shadow 2.47, 04:00 at 2.48, look 3.12, caught with the prize cow at 84 % 3.22 (a first catch: the stamp says HE SAW THE BEAM) |
+| 07-dawn | 31 | 5100 | 1800 | 05:00 and SHIFT OVER 4.98 with 59 points, the report, the name screen, the board |
+
+The table is for the build of the evening of 24 Dec 2026. The prize cow's timing changed that day, so a night runs differently after its first prize cow: 04 to 07 have new seeds or frames. The clips in the folder, and the cut below, are from the old ones (04: 109 from 2150; 05: 6 from 3700; 06: 19:reckless@72 from 4200; 07: 45 from 5100). 03-greed starts the same and differs from about 8.5 s in. The times in the comments of `build.jsx` go with the old clips.
 
 Booth stills: `--screens-preview --grab` (sample names and scores). Moo's spectrogram and waveform: ffmpeg `showspectrumpic` and `showwavespic` of `assets/audio/sfx/moo.wav`.
 

@@ -33,9 +33,9 @@ One page for whoever runs the booth.
 2. Players press the big button to start: Space, Enter or Z, or on a gamepad A, B, X, Y, either shoulder button or Start. Left and right arrows (or A/D, a stick or the d-pad) fly the saucer; hold the button to beam a cow up, let go when a window lights. Every connected gamepad plays, so a button box works however it is wired.
 3. A night lasts up to 1:30 (the operator can change it), from 00:00 to the rooster at 05:00. After it: the mission report, three letters for the top ten, today's leaderboard, then back to attract. Nothing needs resetting between players.
 
-If nobody touches the game for 20 seconds, the night ends and the booth returns to attract by itself; a night that had points shows its report first. On the name screen, the letters shown are saved after 15 seconds without a change, and after 60 seconds whatever happens (a countdown shows for the last 5). A stick still held from the night moves nothing there until it is let go.
+If nobody touches the game for 20 seconds, the night ends and the booth returns to attract by itself; a night that had points shows its report first. On the name screen, the letters shown are saved after 15 seconds without a change, and after 60 seconds whatever happens (a countdown shows for the last 5). One press on the report of an abandoned night opens this screen too: if nobody touches a letter, it says "closing in" instead of "auto-save in" and nothing is saved. A stick still held from the night moves nothing there until it is let go.
 
-**Something resting on the controls.** A beam key or button that stays down for 8 seconds on a screen that waits for a press (every screen but a night, and also under the operator menu) stops counting until it is let go, so other players can still start. A gamepad whose stick or d-pad pushes one way for 8 seconds there is ignored (stick and d-pad) until it lets go. During a night holding is the game, so nothing is judged stuck then. A resting arrow key is not detected: if the saucer drifts by itself, check the keyboard.
+**Something resting on the controls.** A beam key or button that stays down for 8 seconds on a screen that waits for a press (every screen but a night, and also under the operator menu) stops counting until it is let go, so other players can still start. A gamepad's stick or d-pad that pushes one way for 8 seconds there is ignored until it lets go; each is judged by itself, so a pad with a worn stick can still be played with its d-pad, and with firm pushes of the stick. During a night holding is the game, so nothing is judged stuck then. A resting arrow key is not detected: if the saucer drifts by itself, check the keyboard.
 
 On the title, left and right pick who flies the saucer: four alien pilots, the same game. The pick stays for the next player, and the leaderboard shows each player's pilot beside the name.
 
@@ -93,7 +93,7 @@ The game looks after the scores itself:
 - **Wrong monitor:** operator menu → Display.
 - **The game sits in a window after a monitor was unplugged or plugged in:** operator menu → Fullscreen off, then on again. This has not been seen, but on a Mac it has not been tried with a real second monitor either.
 - **Game frozen or closed:** start it again. Scores are saved after every name entry.
-- **Stuck on the name screen:** it saves by itself after 15 seconds without a change, 60 seconds at most.
+- **Stuck on the name screen:** it saves by itself after 15 seconds without a change, 60 seconds at most (or closes without saving, if it says "closing in").
 - **The web version does not load:** the loading screen says "the beam flickered out" with the reason; reload the page. After 20 seconds with nothing arriving it says the connection is slow.
 
 ## Start-up flags
