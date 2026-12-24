@@ -609,6 +609,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	}
 	const home = { x: 0, y: 0 };
 	let stickTouch = null, origin = { x: 0, y: 0 }, beamTouch = null;
+	let way = ""; // "x" or "y": what the stick is doing now
 	function steer(x, y) {
 		const r = parseFloat(stick.style.getPropertyValue("--r")) || 56;
 		let dx = x - origin.x, dy = y - origin.y;
@@ -616,11 +617,21 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		if (d > r) { dx = (dx / d) * r; dy = (dy / d) * r; }
 		knob.style.transform = "translate(" + dx + "px," + dy + "px)";
 		const nx = dx / r, ny = dy / r, dead = 0.32;
-		key("left", nx < -dead); key("right", nx > dead);
-		key("up", ny < -dead); key("down", ny > dead);
+		// One way at a time: on a diagonal the stronger one wins, or a name's letter would change
+		// and move on to the next box in one push. The way in use holds until the other one is
+		// clearly stronger, so a trembling thumb does not flicker. Flying only reads left and right,
+		// so that way holds longest: up to 60 degrees off level.
+		const ax = Math.abs(nx), ay = Math.abs(ny);
+		if (ax <= dead || ay <= dead) way = ax > dead ? "x" : ay > dead ? "y" : "";
+		else if (way === "x") way = ay > ax * 1.7 ? "y" : "x";
+		else if (way === "y") way = ax > ay * 1.2 ? "x" : "y";
+		else way = ay > ax ? "y" : "x";
+		key("left", way === "x" && nx < 0); key("right", way === "x" && nx > 0);
+		key("up", way === "y" && ny < 0); key("down", way === "y" && ny > 0);
 	}
 	function releaseStick() {
 		stickTouch = null;
+		way = "";
 		stick.classList.remove("live");
 		knob.style.transform = "";
 		stick.style.left = home.x + "px"; stick.style.top = home.y + "px";

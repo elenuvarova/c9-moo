@@ -391,6 +391,45 @@ const SCENARIOS = {
 		await s.close();
 	},
 
+	// The left thumb on a diagonal: the stronger way wins, and it does not flicker between the two.
+	async stick_diagonal(open) {
+		if (BROWSER !== "chromium") return;
+		const s = await open({ size: "844x390", touch: true });
+		await sleep(600); await listen(s);
+		const at = { x: 150, y: 250, id: 1 };
+		// Degrees above the horizontal, to the right, 50 px from where the thumb landed.
+		const to = (deg) => ({ ...at, x: at.x + 50 * Math.cos(deg * Math.PI / 180), y: at.y - 50 * Math.sin(deg * Math.PI / 180) });
+		const keys = async (degrees) => {
+			for (const d of degrees) await s.touches("touchMove", [to(d)]);
+			await sleep(200);
+			return s.page.evaluate(() => { const down = new Set(); for (const e of window.__got) if (e[0] === "+") down.add(e.slice(1)); else if (e[0] === "-") down.delete(e.slice(1)); return [...down].sort().join(); });
+		};
+		const fresh = async (degrees) => {
+			await s.touches("touchStart", [at]);
+			const k = await keys(degrees);
+			await s.touches("touchEnd", []); await sleep(150); await got(s);
+			return k;
+		};
+		for (const [deg, want] of [[0, "ArrowRight"], [30, "ArrowRight"], [43, "ArrowRight"], [47, "ArrowUp"], [60, "ArrowUp"], [90, "ArrowUp"], [180, "ArrowLeft"], [210, "ArrowLeft"], [270, "ArrowDown"]]) {
+			const k = await fresh([deg]);
+			s.check(k === want, `a push at ${deg} degrees is ${want} alone`, k);
+		}
+		const one = await fresh([45]);
+		s.check(one === "ArrowRight" || one === "ArrowUp", "a push at 45 degrees is one way, not two", one);
+		for (const [path, want, what] of [[[0, 55], "ArrowRight", "a thumb that is flying keeps flying as it wanders up to 55 degrees"],
+			[[0, 75], "ArrowUp", "and goes over to up when it means up"], [[90, 45], "ArrowUp", "a letter push keeps to the letter at 45 degrees"],
+			[[90, 20], "ArrowRight", "and goes over to the boxes when it means sideways"]]) {
+			const k = await fresh(path);
+			s.check(k === want, what, k);
+		}
+		await s.touches("touchStart", [at]); await keys([0]); await got(s);
+		await keys([44, 46, 44, 46, 44, 46, 50, 40]);
+		const flicker = await got(s);
+		s.check(flicker.length === 0, "a thumb trembling on the diagonal changes nothing", flicker);
+		await s.touches("touchEnd", []);
+		await s.close();
+	},
+
 	// Someone hammers the button without looking: nothing sticks, and the report still shows.
 	async mash(open) {
 		const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: 60 }) } });
