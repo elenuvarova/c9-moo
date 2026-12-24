@@ -44,12 +44,14 @@ He checks the yard on a schedule, with a warning in three stages:
 | 3. Look | The farmer in pyjamas and a nightcap leans out | 1.2–1.8 s | The beam must be off |
 
 - **Beam off during the look:** the farmer squints at two moons, says "Hm." and bangs the shutters shut. The cow hangs in the air chewing; he does not notice it. The UFO can still move, at half speed (45 px/s).
-- **Beam on during the look:** a stamp thumps down, "CAUGHT - COW AT 89%" (it names the highest thing in the beam: CALF, PRIZE COW, CHICKEN, LONG JOHNS…, or EMPTY BEAM), and he throws a slipper. One life lost, the UFO tumbles for a second, then 1.5 s of safety. The cargo starts to sink. The third catch shows none of this: the report comes at once.
+- **Beam on during the look:** a stamp thumps down. The first one of a night says why: "CAUGHT - HE SAW THE BEAM" (SHE for grandma). Later ones say how far the cargo got: "CAUGHT - COW AT 89%" (it names the highest thing in the beam: CALF, PRIZE COW, CHICKEN, LONG JOHNS…, or EMPTY BEAM), and he throws a slipper. One life lost, the UFO tumbles for a second, then 1.5 s of safety. The cargo starts to sink. The third catch is shown the same way; the report comes when the tumble is over, and a rooster in that last second changes nothing.
 - **Margin for the player:** the first 0.1 s of a look never catches (booth TVs lag).
 
 ## Greed
 
-- **Lit window, double points.** A cow that arrives while any window is at lamp or shadow (stage 1 or 2) and nobody is looking yet scores double: "NERVES x2". This is the main choice in the game: drop the cow at 80 % or push on.
+- **Lit window, double points.** A cow that arrives while any window is at lamp or shadow (stage 1 or 2) and nobody is looking yet scores double: "NERVES x2". While a cow is on its way up under such a window, "×2" stands beside the window, and a cow that makes it has a sound of its own. This is the main choice in the game: drop the cow at 80 % or push on.
+- **The warning where the eyes are.** While a window is lit and the beam is still on, soft lamp light also falls around the saucer: cows come from the right, the window is at the left edge.
+- **Tapping.** A calf needs 1.2 s of beam, so short taps bring nothing. After three holds in a row of at most 0.6 s with nothing aboard, "HOLD" shows over the saucer ("PRESS ONCE" in the press-to-hold mode). Letting go for a lit window does not count. "HOLD" and "LET GO" fly along with the saucer.
 - **Two at once.** One hold is the time from the beam turning on to it turning off. If two or more cows reach the saucer in one hold, letting go adds a bonus equal to their number: "DOUBLE MOO" for two, "3x MOO" and so on for more. Junk does not count, doubling does not apply to the bonus, a hold ended by a catch gives no bonus, and a hold still on when the rooster crows is paid.
 
 ## What the beam pulls
@@ -78,11 +80,11 @@ A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of nig
 | 03:00 | The dog comes home and lies down by the kennel. The beam within 28 px of the kennel for over 0.6 s and the dog barks: the farmer jumps straight to stage 2. Only a dog lying on the ground barks, at most once every 4 s. He can be stolen in two goes: lift, sit out the look, finish | 3.5–5 |
 | 04:00 | The farmer cannot sleep: checks come faster | 3–4.5 |
 
-**End of a run:** the rooster crows at 05:00 (stamp "SHIFT OVER", "the rooster crowed") or the three lives are gone ("BUSTED", "caught 3 times"). 20 s with no change of direction and the button not held also ends the run, without a report or a name entry. A held button counts as a player, so someone still holding after a catch, or still holding the press that started the night, keeps the night and sees "LET GO" (for the start press, only once it has stayed down 0.5 s). Nothing held during a night is judged stuck; on the waiting screens a button or gamepad stick resting for 8 s is ignored until let go (see [booth-guide.md](booth-guide.md)). The 90 s cap can be changed in the operator menu (60–150 s); the night clock stretches with it.
+**End of a run:** the rooster crows at 05:00 (stamp "SHIFT OVER", "the rooster crowed") or the three lives are gone ("BUSTED", "caught 3 times"). 20 s with no change of direction and the button not held also ends the run. If it has points, the report shows them, without a stamp; a press there leads on as usual, and with nobody there the title comes back and no name is saved. With 0 points the title comes at once. A held button counts as a player, so someone still holding after a catch, or still holding the press that started the night, keeps the night and sees "LET GO" (for the start press, only once it has stayed down 0.5 s). Nothing held during a night is judged stuck; on the waiting screens a button or gamepad stick resting for 8 s is ignored until let go (see [booth-guide.md](booth-guide.md)). The 90 s cap can be changed in the operator menu (60–150 s); the night clock stretches with it.
 
 ## Mission report
 
-After the run: the mission report, a sheet headed by the stamp of how the night ended, with the haul as pictures and counts, the score and one remark from base. The first matching rule wins:
+After the run: the mission report, a sheet headed by the stamp of how the night ended, with the haul as pictures, counts and what each kind paid ("×3 +3"), a line for what is not in those ("nerves +6, double moo +2"), the score and one remark from base. The first matching rule wins:
 
 | # | When | Remark |
 |---|---|---|
@@ -97,7 +99,7 @@ After the run: the mission report, a sheet headed by the stamp of how the night 
 | 9 | Caught twice or more | The slipper has been filed as evidence. |
 | 10 | Anything else | Acceptable. The cows seem unbothered. |
 
-Then, as in Quack: three-letter name (top 10 only; a rude one is saved as MOO) → today's top 10 → attract screen. The name screen saves by itself after 15 s without a change, 60 s at most; a direction still held from the night does nothing there until let go.
+Then, as in Quack: three-letter name (top 10 only; a rude one is saved as MOO; the screen says the score and the place, "MOOS 1, #6 TODAY", and only first place is headed "NEW HIGH SCORE", the rest "TOP TEN") → today's top 10 (a score outside it is told under the table, "you: MOOS 25") → attract screen. The name screen saves by itself after 15 s without a change, 60 s at most; a direction still held from the night does nothing there until let go.
 
 Pilots (12 Dec 2026, Elena's call): left and right on the title pick one of four aliens in the dome (green, a one-eyed purple, a grey, a pink jelly). Only the picture changes; the board shows the pilot's head beside the name. A push picks one pilot, and only after the stick was centred, so a stick held from the night picks nothing. A push begins at about two thirds of a stick's travel and ends only well below that, so a worn stick trembling at that point is one push (24 Dec).
 
@@ -112,7 +114,8 @@ Deadpan faces everywhere. The cow chews on its way into the sky and keeps chewin
 - Every sound that matters for play has a visual twin: the lamp, the "!", the shutters, the word "WOOF". The chime of a new hour has only the clock.
 - No more than three flashes per second: after the beam goes off it cannot come back on for 0.35 s.
 - Hints never rely on colour alone: silhouette, sign, movement.
-- Operator option: toggle-hold ("press to hold, press again to let go") for players who cannot hold a button.
+- Operator option: toggle-hold ("press to hold, press again to let go") for players who cannot hold a button. The words on the title, in the demo and over the saucer then say press instead of hold.
+- The button on the screen is the round one of the booth, a phone or a gamepad. On the website at a computer the prompts name the key, SPACE. The left mouse button works as the button everywhere.
 
 ## How Moo differs from Quack
 

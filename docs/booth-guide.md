@@ -33,7 +33,7 @@ One page for whoever runs the booth.
 2. Players press the big button to start: Space, Enter or Z, or on a gamepad A, B, X, Y, either shoulder button or Start. Left and right arrows (or A/D, a stick or the d-pad) fly the saucer; hold the button to beam a cow up, let go when a window lights. Every connected gamepad plays, so a button box works however it is wired.
 3. A night lasts up to 1:30 (the operator can change it), from 00:00 to the rooster at 05:00. After it: the mission report, three letters for the top ten, today's leaderboard, then back to attract. Nothing needs resetting between players.
 
-If nobody touches the game for 20 seconds, the night ends and the booth returns to attract by itself. On the name screen, the letters shown are saved after 15 seconds without a change, and after 60 seconds whatever happens (a countdown shows for the last 5). A stick still held from the night moves nothing there until it is let go.
+If nobody touches the game for 20 seconds, the night ends and the booth returns to attract by itself; a night that had points shows its report first. On the name screen, the letters shown are saved after 15 seconds without a change, and after 60 seconds whatever happens (a countdown shows for the last 5). A stick still held from the night moves nothing there until it is let go.
 
 **Something resting on the controls.** A beam key or button that stays down for 8 seconds on a screen that waits for a press (every screen but a night, and also under the operator menu) stops counting until it is let go, so other players can still start. A gamepad whose stick or d-pad pushes one way for 8 seconds there is ignored (stick and d-pad) until it lets go. During a night holding is the game, so nothing is judged stuck then. A resting arrow key is not detected: if the saucer drifts by itself, check the keyboard.
 
@@ -54,7 +54,7 @@ A forgotten menu closes by itself: after 60 seconds without any change of input,
 | Volume | 0–100 % in steps of 10. 0 mutes everything. |
 | Music | Music plays only during a night, and waits while this menu is open; turn it off if the hall is loud. |
 | Screen shake | Turn off for players who find it uncomfortable. |
-| Beam button | "Hold and let go" (default), or "press to hold, press to let go" for players who cannot hold a button. |
+| Beam button | "Hold and let go" (default), or "press to hold, press to let go" for players who cannot hold a button. The words on the screens change with it. |
 | Run length | 1:00, 1:30 (default), 2:00 or 2:30. Shorter nights move a long queue faster. Takes effect from the next night; the clock still runs 00:00 to 05:00. |
 | Display | Which monitor the game uses, when more than one is connected. |
 | Fullscreen | On by default. Off gives a window, e.g. to reach the desktop. |
@@ -88,7 +88,7 @@ The game looks after the scores itself:
 - **No sound:** check Volume and Music in the operator menu, then the computer's volume. In a browser, sound starts only after the first key press or tap, and a hidden tab is silent.
 - **The keyboard does nothing:** another window may have the keyboard. Bring Moo to the front (Cmd+Tab or Alt+Tab).
 - **A button or stick is ignored:** it was held for 8 seconds on a waiting screen. Free it; it counts again as soon as it is let go. Check that nothing rests on the keyboard or a gamepad.
-- **The mouse does nothing:** the game has no mouse control. On the website a click only closes the loading screen.
+- **The mouse:** the left button is the beam button, on every screen. Nothing on the screen can be clicked by itself, and the saucer still flies with the arrows.
 - **A letter key does something else on a French or German keyboard:** keys are read by their place, not their letter. The arrows and Space are the same on every keyboard; point players to those.
 - **Wrong monitor:** operator menu → Display.
 - **The game sits in a window after a monitor was unplugged or plugged in:** operator menu → Fullscreen off, then on again. This has not been seen, but on a Mac it has not been tried with a real second monitor either.

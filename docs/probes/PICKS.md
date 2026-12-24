@@ -73,6 +73,7 @@ The agent cannot listen. The sounds were generated in PixelLab from text prompts
 | `moo.wav` | a cow beamed aboard | funny, not a real-cow recording that sounds sad; your own phone moo (by 28 Dec) replaces it |
 | `pop.wav` | a chicken or junk aboard | short, does not annoy after the twentieth time |
 | `combo.wav` | combo | happy, short |
+| `nerves.wav` (24 Dec, made by code, not PixelLab) | a cow aboard under a lit window, with the moo | four quick notes, cheeky; does not sound like the combo |
 | `bark.wav` | the dog barks | two woofs, not scary |
 | `hour.wav` | each new hour | a small bell, not a doorbell |
 | `slipper.wav` | after a catch | whoosh, then smack |
