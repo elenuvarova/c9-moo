@@ -992,3 +992,10 @@ func test_in_press_to_hold_the_press_that_lets_go_is_not_told_to_let_go() -> voi
 	_play_frames(m, 1.0)
 	assert_bool(m.arena.run.beam.on).is_false()
 	assert_array(m.arena.popup_texts()).not_contains(["LET GO"])
+
+
+func test_only_the_visitors_night_gives_hints() -> void:
+	var m := _main()
+	assert_bool(m.arena.hints).is_false()
+	_tap(m)
+	assert_bool(m.arena.hints).is_true()

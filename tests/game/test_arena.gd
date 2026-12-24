@@ -402,3 +402,75 @@ func test_the_catch_stamp_stays_on_the_field_with_its_widest_line() -> void:
 		var box := Rect2(w["x"], w["y"], w["w"], w["h"])
 		assert_bool(Rect2(0, 12, 320, 120).encloses(box)).is_true()
 		assert_float(box.size.x).is_greater(Style.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x)
+
+
+func test_the_bots_night_behind_the_title_is_not_told_how_to_hold() -> void:
+	var arena := _arena()
+	arena.hints = false
+	_tap_beam(arena, 6)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+
+
+func test_a_long_hold_that_ends_under_a_lamp_starts_the_count_over() -> void:
+	var arena := _arena()
+	arena.run.spawning = false
+	arena.run.liftables.clear()
+	arena.run.farmer.time_left = 60.0
+	_tap_beam(arena, 2)
+	arena.run.farmer.state = Watcher.State.LAMP
+	_tap_beam(arena, 1, 0.8)
+	arena.run.farmer.state = Watcher.State.SLEEP
+	arena.run.farmer.time_left = 60.0
+	_tap_beam(arena, 1)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+
+
+func test_a_tap_of_four_tenths_of_a_second_is_still_a_tap() -> void:
+	var arena := _arena()
+	arena.run.spawning = false
+	arena.run.liftables.clear()
+	_tap_beam(arena, 3, 0.4)
+	assert_array(arena.popup_texts()).contains(["HOLD"])
+
+
+func test_a_hold_of_seven_tenths_of_a_second_is_no_tap() -> void:
+	var arena := _arena()
+	arena.run.spawning = false
+	arena.run.liftables.clear()
+	_tap_beam(arena, 3, 0.7)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+
+
+func test_taps_after_something_came_aboard_are_still_counted() -> void:
+	var arena := _arena()
+	arena.run.farmer.time_left = 60.0
+	arena.run.spawning = false
+	var hen := Liftable.make(Liftable.Kind.CHICKEN, 160.0, arena.run.tuning)
+	hen.progress = 0.95
+	arena.run.liftables.assign([hen])
+	_tap_beam(arena, 1)
+	assert_int(arena.run.haul.size()).is_equal(1)
+	_tap_beam(arena, 3)
+	assert_array(arena.popup_texts()).contains(["HOLD"])
+
+
+func test_a_hold_cut_short_by_a_catch_is_no_tap() -> void:
+	var arena := _arena()
+	arena.run.farmer.time_left = 60.0
+	_tap_beam(arena, 2)
+	arena.run.farmer.state = Watcher.State.LOOK
+	_tap_beam(arena, 1, 0.3)
+	assert_int(arena.run.times_caught).is_equal(1)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+
+
+func test_hold_is_said_again_only_after_three_more_taps() -> void:
+	var arena := _arena()
+	arena.run.farmer.time_left = 60.0
+	arena.run.spawning = false
+	arena.run.liftables.clear()
+	_tap_beam(arena, 3)
+	for i in 70:
+		arena._physics_process(DT)
+	_tap_beam(arena, 1)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])

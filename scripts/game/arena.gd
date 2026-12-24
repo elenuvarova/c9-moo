@@ -65,6 +65,8 @@ var input_source: Callable = Controls.read_night
 var sound: Sound
 ## Off in the operator menu for players who find screen shake uncomfortable.
 var shake_enabled := true
+## False for the bot's night behind the title: its caption already says what it does.
+var hints := true
 ## The operator's "press to hold" mode, for the words over the saucer.
 var toggle_hold := false
 ## How the beam is drawn (`BeamLook.Look`); the art probe switches it.
@@ -252,6 +254,8 @@ func _ask_to_let_go(blocked := false) -> void:
 ## nothing else says so. A hold cut short by a catch or let go for a lit window
 ## is no tap.
 func _watch_taps() -> void:
+	if not hints:
+		return
 	if run.beam.on:
 		if _beam_since < 0.0:
 			_beam_since = _time
@@ -261,9 +265,12 @@ func _watch_taps() -> void:
 		return
 	var short := _time - _beam_since <= TAP_MAX and not _hold_paid
 	_beam_since = -1.0
+	if not short:
+		_taps = 0 # they know how to hold, whatever ended it
+		return
 	if run.stun_left > 0.0 or run.window_lit():
 		return
-	_taps = _taps + 1 if short else 0
+	_taps += 1
 	if _taps >= TAPS:
 		_taps = 0
 		_popup_over_saucer("PRESS ONCE" if toggle_hold else "HOLD")

@@ -666,6 +666,7 @@ func _replace_arena(with_sound := false) -> void:
 		arena.input_source = func() -> Dictionary: return bot.decide(attract.run)
 	arena.shake_enabled = booth.shake
 	arena.toggle_hold = booth.toggle_hold
+	arena.hints = with_sound
 	arena.pilot = flow.pilot
 	_arena_slot.add_child(arena)
 	arena.start(tuning.duplicate(true) as Tuning, take_seed if with_sound and take_seed >= 0 else randi())
