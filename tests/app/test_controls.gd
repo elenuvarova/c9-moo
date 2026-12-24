@@ -306,3 +306,20 @@ func test_a_stick_that_changes_direction_is_not_stuck() -> void:
 	Controls.read(31000)
 	assert_bool(heard).is_true()
 
+
+
+func test_a_worn_stick_trembling_where_a_push_begins_picks_one_pilot() -> void:
+	# The real path: the stick's own readings, through the controls, into the title.
+	# 0.62 and 0.68 of the travel are just under and just over where a push begins to count.
+	var flow := BoothFlow.new(Tuning.new(), ScoreTable.new())
+	flow.tick(1.0 / 60.0, {"move": Vector2.ZERO, "beam": false})
+	var changes := 0
+	var last := flow.pilot
+	for i in 420: # seven seconds: a stick that leans longer than eight is ignored anyway
+		_stick(0, 0.62 if i % 2 == 0 else 0.68)
+		flow.tick(1.0 / 60.0, Controls.read(i * 1000 / 60))
+		changes += int(flow.pilot != last)
+		last = flow.pilot
+	_stick(0, 0.0)
+	await _frames()
+	assert_int(changes).is_equal(1)

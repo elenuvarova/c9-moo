@@ -37,9 +37,10 @@ var _was_pressed := true
 ## the stick was centred: PILOT_WAIT on arrival, so a stick still pushed from
 ## the night does not pick a pilot on the way back.
 const PILOT_WAIT := 2
-## A push counts from half the stick's travel, and the stick counts as let go
-## only below this: one that trembles around the half-way point is one push,
-## not a new pilot every frame with the title never moving on.
+## A push counts from half of what the controls report (about two thirds of a
+## real stick's travel, past its dead zone), and the stick counts as let go
+## only below this: one that trembles around that point is one push, not a
+## new pilot and a blip thirty times a second.
 const PILOT_REST := 0.25
 var _pilot_dir := 0
 ## The stick as of the last tick: what is held when a screen opens.
