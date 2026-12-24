@@ -5,8 +5,13 @@ extends GdUnitTestSuite
 const PATH := "user://test_booth.cfg"
 
 
+func before_test() -> void:
+	for path: String in [PATH, PATH + ".tmp"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
 func after_test() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	before_test()
 
 
 func test_defaults_suit_a_booth() -> void:
@@ -102,3 +107,53 @@ func test_window_mode_only_changes_in_desktop_builds() -> void:
 	assert_int(BoothConfig.window_mode(true, false, false)).is_equal(-1)
 	assert_int(BoothConfig.window_mode(true, true, true)).is_equal(-1)
 	assert_int(BoothConfig.window_mode(false, false, true)).is_equal(-1)
+
+
+func _write(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+func _quiet() -> BoothConfig:
+	var c := BoothConfig.new()
+	c.volume = 0.3
+	c.run_cap = 120.0
+	return c
+
+
+## The disk takes only the first bytes and says nothing.
+class FullDiskConfig extends BoothConfig:
+	func _write(file_path: String, text: String) -> void:
+		super(file_path, text.left(20))
+
+
+func test_a_full_disk_keeps_the_saved_settings() -> void:
+	_quiet().save(PATH)
+	assert_int(FullDiskConfig.new().save(PATH)).is_not_equal(OK)
+	assert_float(BoothConfig.load_from(PATH).volume).is_equal_approx(0.3, 0.0001)
+	assert_bool(FileAccess.file_exists(PATH + ".tmp")).is_false()
+
+
+func test_a_save_cut_off_before_the_rename_is_read_at_the_next_start() -> void:
+	# What a save killed there leaves: the whole new file beside the old one, a
+	# broken one or none at all (Windows removes the old file first).
+	_quiet().save(PATH)
+	var whole := FileAccess.get_file_as_string(PATH)
+	assert_bool(FileAccess.file_exists(PATH + ".tmp")).is_false()
+	for main: Variant in [null, "[booth]\nvolume=", "[booth]\n\nvolume=1.0\n"]:
+		if main == null:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+		else:
+			_write(PATH, main)
+		_write(PATH + ".tmp", whole)
+		assert_float(BoothConfig.load_from(PATH).run_cap).override_failure_message("main: %s" % main).is_equal(120.0)
+
+
+func test_half_a_temporary_file_is_ignored() -> void:
+	_quiet().save(PATH)
+	var whole := FileAccess.get_file_as_string(PATH)
+	for length in range(0, whole.length() - 1):
+		var half := whole.left(length).replace("120.0", "60.0")
+		_write(PATH + ".tmp", half)
+		assert_float(BoothConfig.load_from(PATH).run_cap).override_failure_message("after %d" % length).is_equal(120.0)

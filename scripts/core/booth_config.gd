@@ -1,7 +1,8 @@
 class_name BoothConfig
 extends RefCounted
 ## Booth operator settings, saved to user://booth.cfg. Plain data: no nodes,
-## so it is easy to test. A missing or broken file gives the defaults.
+## so it is easy to test. A missing or broken file gives the defaults. Beside
+## booth.cfg lives .tmp, only after a save that could not finish.
 
 const PATH := "user://booth.cfg"
 ## Run lengths the operator can pick (s). The booth rule caps a session at 2:30.
@@ -49,7 +50,25 @@ func save(path := PATH) -> Error:
 	f.set_value("booth", "run_cap", run_cap)
 	f.set_value("booth", "screen", screen)
 	f.set_value("booth", "fullscreen", fullscreen)
-	return f.save(path)
+	# Last, so that a file cut off anywhere does not have it.
+	f.set_value("booth", "whole", true)
+	var text := f.encode_to_text()
+	var temp_path := path + ".tmp"
+	var temp := ProjectSettings.globalize_path(temp_path)
+	_write(temp_path, text)
+	# A full disk takes the bytes without a word: only a file that reads back
+	# whole replaces the old one.
+	if FileAccess.get_file_as_string(temp_path) != text:
+		DirAccess.remove_absolute(temp)
+		return ERR_FILE_CANT_WRITE
+	return DirAccess.rename_absolute(temp, ProjectSettings.globalize_path(path))
+
+
+func _write(file_path: String, text: String) -> void:
+	var file := FileAccess.open(file_path, FileAccess.WRITE)
+	if file != null:
+		file.store_string(text)
+		file.close()
 
 
 ## Reads the file; any value that is missing or of the wrong kind keeps its
@@ -57,8 +76,12 @@ func save(path := PATH) -> Error:
 static func load_from(path := PATH) -> BoothConfig:
 	var c := BoothConfig.new()
 	var f := ConfigFile.new()
-	if f.load(path) != OK:
-		return c
+	# A whole .tmp is a save that never reached the file, so it is the newer one.
+	var newer := FileAccess.file_exists(path + ".tmp") and f.load(path + ".tmp") == OK
+	if not (newer and _flag(f.get_value("booth", "whole", false), false)):
+		f = ConfigFile.new()
+		if f.load(path) != OK:
+			return c
 	c.volume = clampf(_num(f.get_value("booth", "volume", c.volume), c.volume), 0.0, 1.0)
 	c.music = _flag(f.get_value("booth", "music", c.music), c.music)
 	c.shake = _flag(f.get_value("booth", "shake", c.shake), c.shake)
