@@ -263,7 +263,8 @@ class Referee {
 				if (!c.popups.some((x) => x.text === "Hm.")) this.bad("words", `${who}'s look ended without "Hm."`, c);
 				if (!heard("hm") || !heard("shutters")) this.bad("sound", `${who}'s look ended without the murmur and the shutters`, c);
 				if (who === "farmer") this.farmerLookEnd = { min: p.elapsed, max: c.elapsed };
-			} else if (longest > hi + tol) this.bad("look", `${who} caught the saucer ${longest.toFixed(2)} s into a look of at most ${hi} s`, c);
+			// (The least the look can have lasted: it began and the catch came somewhere inside two frames.)
+			} else if (shortest > hi + tol) this.bad("look", `${who} caught the saucer at least ${shortest.toFixed(2)} s into a look of at most ${hi} s`, c);
 		}
 		if (from === "angry") { this.count("angry for a second"); if (!within(D.angry, D.angry)) this.bad("angry", `${who} stayed angry ${shortest.toFixed(2)}–${longest.toFixed(2)} s`, c); }
 		if (to === "lamp" && !heard("lamp")) this.bad("sound", "a lamp without its click", c);
