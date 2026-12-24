@@ -101,6 +101,8 @@ Needs the Godot 4.7.2 export templates, `python3` and `zip`. The script first de
 
 The macOS build is signed ad hoc, not notarised: see [docs/booth-guide.md](docs/booth-guide.md) for opening it. The Windows build is not signed. A script has played it on a Windows machine (keyboard, a virtual gamepad, a virtual second monitor: [docs/qa-2026-12-23.md](docs/qa-2026-12-23.md)); no person has yet.
 
+How the game plays for someone who does not know the rule, what it fails to tell them and every path through the screens: [docs/qa-2026-12-24-play.md](docs/qa-2026-12-24-play.md).
+
 `tools/publish_web.sh` is the author's own deploy to https://moo.ontwrpn.com (it runs the tests and publishes only a build of the committed code); it needs a private site repository and settings that are not in this repository.
 
 ## Licence
