@@ -660,20 +660,31 @@ function verdict(s, referee, label, must = []) {
 }
 
 // ---------------------------------------------------------------- scenarios
+const NIGHTS = 3;
 const night = (manner, cap, hands, more = {}) => async (open) => {
 	const { boothCfg } = require("./web_play.cjs"); // asked for here: that file loads this one
-	const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: cap }) }, ...(more.open || {}) });
-	await s.start();
-	let shots = 0;
-	// SHOOT=combo,caught takes a picture at those events too.
-	const shoot = [...(more.shoot || []), ...(process.env.SHOOT ? process.env.SHOOT.split(",") : [])];
-	const onEvent = async (ev) => { if (shoot.includes(ev.kind) && shots < 8) { shots += 1; await s.shot(`${ev.kind.replace(/ /g, "-")}-${String(ev.words || ev.what || ev.by || "").replace(/[^A-Za-z0-9]+/g, "-")}`); } };
-	const referee = await play(s, manner, { seed: more.seed || 7, hands: hands ? await hands(s) : undefined, speed: more.speed, seconds: cap + 40, onEvent, reads: more.reads });
-	verdict(s, referee, `${manner} ${cap} s`, more.must || []);
-	if (process.env.STORY) console.log(JSON.stringify(referee.events));
-	await s.close();
-	return referee;
+	const must = more.must || [];
+	// A rule that lives late in the night needs a pilot who lasts that long. One caught three times
+	// before it had anything to show is no fault of the game: that pilot gets another night, three
+	// at most. Every night's frames are judged; a night that reached dawn without the rule fails.
+	for (let go = 1; ; go++) {
+		const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: cap }) }, ...(more.open || {}) });
+		await s.start();
+		let shots = 0;
+		// SHOOT=combo,caught takes a picture at those events too.
+		const shoot = [...(more.shoot || []), ...(process.env.SHOOT ? process.env.SHOOT.split(",") : [])];
+		const onEvent = async (ev) => { if (shoot.includes(ev.kind) && shots < 8) { shots += 1; await s.shot(`${ev.kind.replace(/ /g, "-")}-${String(ev.words || ev.what || ev.by || "").replace(/[^A-Za-z0-9]+/g, "-")}`); } };
+		const referee = await play(s, manner, { seed: (more.seed || 7) + go - 1, hands: hands ? await hands(s) : undefined, speed: more.speed, seconds: cap + 40, onEvent, reads: more.reads });
+		const again = anotherNight(referee, must, go);
+		verdict(s, referee, `${manner} ${cap} s`, again ? [] : must);
+		if (again) s.info(`${manner} ${cap} s: caught three times before ${JSON.stringify(unmet(referee, must))} had anything to show; night ${go + 1} of ${NIGHTS}`);
+		if (process.env.STORY) console.log(JSON.stringify(referee.events));
+		await s.close();
+		if (!again) return referee;
+	}
 };
+const unmet = (referee, must) => must.filter((rule) => !(referee.seen[rule] > 0));
+const anotherNight = (referee, must, go) => go < NIGHTS && referee.cause === "no_lives" && unmet(referee, must).length > 0;
 
 const SCENARIOS = {
 	// One whole night by each kind of player, every frame against the design.
@@ -690,4 +701,4 @@ const SCENARIOS = {
 	referee_long: night("skilled", 150, null, { seed: 11, must: ["grandma looks out only from 02:00, after the farmer", "dog arrives"] }),
 };
 
-module.exports = { D, Referee, MANNERS, play, verdict, keyboardHands, touchHands, padHands, PAD_INIT, SCENARIOS, LONG: [] };
+module.exports = { D, Referee, MANNERS, play, verdict, anotherNight, keyboardHands, touchHands, padHands, PAD_INIT, SCENARIOS, LONG: [] };
