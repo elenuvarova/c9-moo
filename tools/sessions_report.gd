@@ -5,12 +5,7 @@ const SessionsReport = preload("res://scripts/app/sessions_report.gd")
 
 
 func _initialize() -> void:
-	var csv := ""
-	var file := FileAccess.open("user://sessions.csv", FileAccess.READ)
-	if file != null:
-		csv = file.get_as_text()
-		file.close()
-	var report := SessionsReport.summarize(csv)
+	var report := SessionsReport.summarize(SessionsReport.read("user://sessions.csv"))
 	print("Runs: %d" % report["run_count"])
 	print("Median duration: %.1f s" % report["median_duration"])
 	print("Life losses:")

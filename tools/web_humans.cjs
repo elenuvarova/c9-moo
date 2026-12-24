@@ -299,6 +299,18 @@ Object.assign(SCENARIOS, {
 	},
 });
 
+Object.assign(SCENARIOS, {
+	// Picture 4 of docs/img/devpost at 1920x1080: a first catch, stamp and slipper.
+	async gallery(open) {
+		const s = await open({ size: "1920x1080", init: [[STILL]] });
+		await s.start();
+		const take = thief(() => COWS, {}, true), hold = fool(["prize"]);
+		const st = await still(s, "caught", (m) => m.caught === 1 && m.stun < 0.95 && m.stun > 0.4, async (done) => { await play(s, { react: 0, direct: (x) => (x.hour < 1 ? take(x) : hold(x)) }, { seconds: 80, until: (x) => x.caught > 0 }); for (let i = 0; i < 20 && !(await done()); i++) await sleep(40); });
+		s.info("caught", (st.popups || []).map((w) => w.text));
+		await s.close();
+	},
+});
+
 // ---------------------------------------------------------------- every screen at one size
 const screens = (size, touch) => async (open) => {
 	const { boothCfg, scoresJson } = kit();

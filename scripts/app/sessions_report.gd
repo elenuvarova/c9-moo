@@ -3,6 +3,17 @@ extends Object
 ## Summarizes run durations and the causes of lost lives from the session CSV.
 
 
+## The log as text, "" if there is none. A power cut can leave zeros in the
+## file, and text stops at the first one, so they are left out.
+static func read(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return ""
+	var bytes := FileAccess.get_file_as_bytes(path)
+	if bytes.has(0):
+		bytes = PackedByteArray(Array(bytes).filter(func(b: int) -> bool: return b != 0))
+	return bytes.get_string_from_utf8()
+
+
 static func summarize(csv_text: String) -> Dictionary:
 	var empty := {"run_count": 0, "median_duration": 0.0, "life_loss_causes": {}}
 	if csv_text.strip_edges().is_empty():

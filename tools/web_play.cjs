@@ -278,8 +278,12 @@ const SCENARIOS = {
 		const s = await open({ context: { hasTouch: true, isMobile: false }, init: [[FINE_POINTER]] });
 		const m = s.page.mouse;
 		await sleep(700); await listen(s);
-		for (const [x, y] of [[640, 360], [640, 5]]) await s.page.touchscreen.tap(x, y); // on the field, then on the pad it brought up
-		await sleep(700);
+		await s.page.touchscreen.tap(900, 300); await sleep(300); // on the field: there is no pad yet
+		const first = await got(s);
+		s.check(first.join() === "+Space,-Space", "the very first tap is a press already", first);
+		await s.until((x) => x.screen === "play", 3, "and starts a night");
+		await s.page.touchscreen.tap(640, 5); await sleep(700); // on the pad it brought up
+		await got(s);
 		s.check(await s.page.evaluate(() => document.getElementById("pad").classList.contains("on")), "one touch brings the pad up");
 		s.check((await got(s)).filter((e) => e.startsWith("mouse")).length === 0, "and the mouse events a browser makes up after a touch are not a press");
 		for (const [x, y, where] of [[900, 300, "over the right of the pad"], [200, 300, "over the left of the pad"]]) {

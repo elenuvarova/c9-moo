@@ -597,3 +597,25 @@ func test_the_saucer_is_lit_only_under_a_warning_with_the_beam_on() -> void:
 	assert_array(arena.saucer_rings()).is_empty()
 	arena.run.beam.on = true
 	assert_array(arena.saucer_rings()).is_equal([27.0, 24.0, 21.0])
+
+
+func test_a_word_for_the_hand_keeps_off_the_saucer_wherever_it_flies() -> void:
+	for start: float in [20.0, 64.0, 130.0, 160.0, 240.0, 300.0]:
+		var arena := _many_words(start)
+		var word: Dictionary = arena._popups[-1]
+		for x in range(14, 307, 4):
+			arena.run.ufo_pos.x = x
+			arena._carry_words()
+			for age: float in [0.0, 0.5, 1.0]:
+				var box := Arena.word_box(word["pos"], word["text"], age)
+				var saucer := Arena.saucer_box(arena.run.ufo_pos)
+				assert_bool(box.intersects(saucer)).override_failure_message("born at %d, flown to %d: %s over %s" % [start, x, box, saucer]).is_false()
+
+
+func test_words_in_a_crowd_stand_two_units_apart() -> void:
+	for x: float in [20.0, 64.0, 130.0, 160.0, 240.0, 300.0]:
+		var boxes := _word_boxes(_many_words(x))
+		for i in boxes.size():
+			for j in i:
+				var near: bool = (boxes[i]["box"] as Rect2).grow(1.9).intersects(boxes[j]["box"])
+				assert_bool(near).override_failure_message("saucer at %d: %s and %s" % [x, boxes[i], boxes[j]]).is_false()

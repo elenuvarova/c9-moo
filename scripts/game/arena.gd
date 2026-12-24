@@ -13,7 +13,7 @@ const POPUP_TIME := 1.0
 ## where a word that would cover another may go instead (steps to the side,
 ## lines down).
 const WORD_RISE := 6.0
-const WORD_GAP := 1.0
+const WORD_GAP := 2.0
 const WORD_SIDE := 4.0
 const WORD_SIDE_STEPS := 20
 ## Up first where there is room, then down: far enough to pass under the saucer.
@@ -193,9 +193,7 @@ func _physics_process(delta: float) -> void:
 		_watch_taps()
 		_blocked_for = _blocked_for + delta if blocked else 0.0
 		_ask_to_let_go(blocked and _blocked_for >= LET_GO_AFTER)
-		for p in _popups:
-			if p.has("over"):
-				p["pos"] = run.ufo_pos + (p["over"] as Vector2)
+		_carry_words()
 	if sound != null:
 		sound.hum(run != null and not run.is_over and run.beam.on, _hum_pitch())
 	if run != null:
@@ -291,6 +289,31 @@ func _popup_over_saucer(text: String) -> void:
 	# Above the dome: it keeps clear of it wherever the saucer flies.
 	_popup(run.ufo_pos + Vector2(0, -18), text, Style.LAMP)
 	_popups[-1]["over"] = (_popups[-1]["pos"] as Vector2) - run.ufo_pos
+
+
+## Those words go where the saucer goes. At the edge of the field a word cannot
+## follow all the way: it changes sides before the saucer slides under it.
+func _carry_words() -> void:
+	for p in _popups:
+		if not p.has("over"):
+			continue
+		var over: Vector2 = p["over"]
+		if _over_saucer(over, p):
+			var beside := _word_width(p["text"]) / 2.0 + saucer_box(Vector2.ZERO).size.x / 2.0 + WORD_GAP
+			for spot: Vector2 in [Vector2(-over.x, over.y), Vector2(beside, over.y), Vector2(-beside, over.y)]:
+				if not _over_saucer(spot, p):
+					over = spot
+					break
+			p["over"] = over
+		p["pos"] = run.ufo_pos + over
+
+
+## True if a word this far from the saucer would lie over it at any moment.
+func _over_saucer(over: Vector2, p: Dictionary) -> bool:
+	for k: float in [0.0, 0.5, 1.0]:
+		if word_box(run.ufo_pos + over, p["text"], float(p["life"]) * k).intersects(saucer_box(run.ufo_pos)):
+			return true
+	return false
 
 
 ## "×2" stands by this window: a cow is on its way up while it warns, and

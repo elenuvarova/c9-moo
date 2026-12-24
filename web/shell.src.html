@@ -705,8 +705,19 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	const wantsPad = boot.classList.contains("touch") || params.has("pad");
 	window.mooPad = wantsPad; // the game then speaks of the round button, not of the space bar
 	// Keep listening until the pad is up: a touch during loading must not use the listener up.
-	const onTouch = () => { if (!st.gone) return; showPad(); removeEventListener("touchstart", onTouch); };
-	addEventListener("touchstart", onTouch, { passive: true });
+	// That first touch is a thumb on the pad already. Its later events go to what it touched, not to
+	// the pad that has come up since, so they are handed on.
+	const onTouch = (e) => {
+		if (!st.gone) return;
+		removeEventListener("touchstart", onTouch);
+		if (pad.classList.contains("on")) return;
+		showPad();
+		const on = e.target;
+		on.addEventListener("touchmove", onMove, { passive: false });
+		for (const type of ["touchend", "touchcancel"]) on.addEventListener(type, onEnd, { passive: false });
+		onStart(e);
+	};
+	addEventListener("touchstart", onTouch, { passive: false });
 	addEventListener("resize", () => { if (pad.classList.contains("on")) placePad(); });
 	// A hidden page must not keep a key held down (the beam would stay lit).
 	// The same goes for a real keyboard: the shell notes which game keys are down, and on hiding

@@ -41,3 +41,22 @@ func test_a_log_without_its_header_is_still_read() -> void:
 	var report := SessionsReport.summarize("1,10.0,0,1,idle,farmer\n2,30.0,0,1,dawn,")
 	assert_int(report["run_count"]).is_equal(2)
 	assert_float(report["median_duration"]).is_equal(20.0)
+
+
+func test_zeros_left_by_a_power_cut_do_not_end_the_report() -> void:
+	var path := "user://test_sessions_report_zeros.csv"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_line(SessionLog.HEADER)
+	f.store_line("1,30.0,5,1,dawn,")
+	f.store_buffer(PackedByteArray([0, 0, 0, 0]))
+	f.store_line("")
+	f.store_line("2,50.0,5,1,dawn,farmer")
+	f.close()
+	var report := SessionsReport.summarize(SessionsReport.read(path))
+	DirAccess.remove_absolute(path)
+	assert_int(report["run_count"]).is_equal(2)
+	assert_float(report["median_duration"]).is_equal(40.0)
+
+
+func test_no_log_reads_as_nothing() -> void:
+	assert_str(SessionsReport.read("user://no_such_log.csv")).is_empty()
