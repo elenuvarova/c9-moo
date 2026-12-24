@@ -114,10 +114,12 @@ class Referee {
 		if (c.beam && c.stun > EPS) this.bad("tumble", "the beam is on while the saucer tumbles", c);
 		if (c.beam && c.waits) this.bad("beam", "the beam is on while it waits for the button to be let go", c);
 		if (c.beam && !c.button && !p.button && !c.toggle_hold) this.bad("beam", "the beam is on with the button up", c);
-		if (p.beam && !c.beam) this.beamOffAt = c.elapsed;
+		// The beam went off somewhere inside this frame, at its first step at the earliest: in a
+		// frame of eight steps that is a tenth of a second before the frame was drawn.
+		if (p.beam && !c.beam) this.beamOffAt = Math.min(c.elapsed, p.elapsed + TICK);
 		if (!p.beam && c.beam) {
 			this.count("beam relights no sooner than 0.35 s");
-			if (this.beamOffAt !== null && c.elapsed - this.beamOffAt < D.relight - dt - tol) this.bad("flashes", `the beam came back ${(c.elapsed - this.beamOffAt).toFixed(3)} s after it went off`, c);
+			if (this.beamOffAt !== null && c.elapsed - this.beamOffAt < D.relight - tol) this.bad("flashes", `the beam came back within ${(c.elapsed - this.beamOffAt).toFixed(3)} s of going off`, c);
 		}
 		if (c.humming !== undefined && c.humming !== c.beam && p.beam === c.beam && p.humming !== c.humming) this.bad("sound", `the hum is ${c.humming ? "on" : "off"} with the beam ${c.beam ? "on" : "off"}`, c);
 

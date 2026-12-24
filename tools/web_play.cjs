@@ -116,10 +116,19 @@ async function session(browser, port, out, name, opts = {}) {
 	});
 	// Every state the game reports, not only the one a scenario happens to ask for: the game sets
 	// window.__moo once a frame, and a night's referee (tools/web_player.cjs) wants them all.
+	// And the time the engine itself has counted: it takes at most 8 steps (133 ms) for a drawn frame,
+	// so a browser that draws slowly, or one sped up eight times that misses a frame, falls behind
+	// the clock on the wall. A timer in the game is measured against window.__played().
 	await page.addInitScript(() => {
-		let last, on = false, kept = [];
+		let last, on = false, kept = [], played = 0, seen = null;
 		Object.defineProperty(window, "__moo", { configurable: true, get: () => last,
-			set: (v) => { last = v; if (on) { kept.push(v); if (kept.length > 20000) kept.shift(); } } });
+			set: (v) => {
+				const now = performance.now();
+				if (seen !== null) played += Math.min(now - seen, 8000 / 60);
+				seen = now;
+				last = v; if (on) { kept.push(v); if (kept.length > 20000) kept.shift(); }
+			} });
+		window.__played = () => played / 1000;
 		window.__rec = (yes) => { on = yes; kept = []; };
 		window.__frames = () => { const out = kept; kept = []; return out; };
 	});
@@ -159,6 +168,7 @@ async function session(browser, port, out, name, opts = {}) {
 	const s = {
 		page, context, dir, cdp, errors, ready, loaded, name, port, browser: BROWSER,
 		state: () => page.evaluate(() => window.__moo),
+		played: () => page.evaluate(() => window.__played()),
 		speed: (k) => page.evaluate((x) => window.__speed(x), k),
 		files: () => page.evaluate(readFiles),
 		record: (yes) => page.evaluate((y) => window.__rec(y), yes),
@@ -249,9 +259,10 @@ const SCENARIOS = {
 	async walk_away(open) {
 		const s = await open();
 		await s.start();
-		const t0 = Date.now();
-		const st = await s.until((x) => x.screen !== "play", 30, "an abandoned night ends");
-		const took = (Date.now() - t0) / 1000;
+		// By the engine's own count: a browser still warming up draws the first seconds slowly.
+		const t0 = await s.played();
+		const st = await s.until((x) => x.screen !== "play", 60, "an abandoned night ends");
+		const took = (await s.played()) - t0;
 		s.check(st.screen === "attract" && took > 18 && took < 24, "a night nobody plays ends after 20 s, straight to the title", { screen: st.screen, seconds: took.toFixed(1) });
 		s.check(st.today === 0, "and leaves no score");
 		// The browser writes the game's files to its store a moment later (Safari the latest).
@@ -341,10 +352,10 @@ const SCENARIOS = {
 		const s = await open();
 		await s.menu();
 		await s.speed(8);
-		const t0 = Date.now();
-		const st = await s.until((x) => !x.menu, 20, "a menu nobody touches closes");
+		const t0 = await s.played();
+		const st = await s.until((x) => !x.menu, 60, "a menu nobody touches closes");
+		const game = (await s.played()) - t0;
 		await s.speed(1);
-		const game = (Date.now() - t0) / 1000 * 8;
 		s.check(game > 50 && game < 75 && st.screen === "attract", "after about a minute", game.toFixed(0) + " s");
 		await s.close();
 	},

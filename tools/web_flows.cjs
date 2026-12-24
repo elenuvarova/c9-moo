@@ -287,7 +287,7 @@ Object.assign(SCENARIOS, {
 		let st = await toName(s);
 		s.check(st.name_left === 15, "the name screen counts down from 15", st.name_left);
 		await s.speed(8);
-		st = await s.until((x) => x.screen === "board", 4, "a name nobody types is saved by itself");
+		st = await s.until((x) => x.screen === "board", 30, "a name nobody types is saved by itself");
 		await s.speed(1);
 		const rows = await entries(s, 1);
 		s.check(rows.length === 1 && rows[0].name === "AAA", "as the letters shown", rows);
@@ -350,9 +350,10 @@ Object.assign(SCENARIOS, {
 		let st = await s.until((x) => x.screen === "board", 3, "the board");
 		s.check(st.today === 4 && st.rank >= 2, "the new score takes its place among today's", { rank: st.rank, today: st.today, score: st.score });
 		await s.shot("board");
-		const t0 = Date.now();
-		st = await s.until((x) => x.screen === "attract", 9, "the board leaves by itself");
-		s.check(Date.now() - t0 > 4500 && Date.now() - t0 < 7500, "after six seconds", ((Date.now() - t0) / 1000).toFixed(1) + " s");
+		const t0 = await s.played();
+		st = await s.until((x) => x.screen === "attract", 20, "the board leaves by itself");
+		const stayed = (await s.played()) - t0;
+		s.check(stayed > 4.5 && stayed < 7.5, "after six seconds", stayed.toFixed(1) + " s");
 		s.check(st.phase === "title", "back on the title");
 		// The press that leaves the board starts no night; the next one does.
 		await toName(s); await saveName(s);
