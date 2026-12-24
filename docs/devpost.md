@@ -8,7 +8,7 @@ Every number below comes from the repository and is listed with its source in [c
 |---|---|
 | Working project (judge-accessible build) | <https://moo.ontwrpn.com> in any browser, keyboard or touch; macOS and Windows builds in a GitHub Release |
 | Code repository (public, open-source licence shown in the About panel) | <https://github.com/elenuvarova/c9-moo>, MIT (art and audio CC BY 4.0), `.idea` and `.junie` committed |
-| Demo video (public on YouTube, under 3 minutes, showing the project working) | not rendered yet: the latest cut is `~/Movies/Moo video/renders/moo-v0.3.mp4`, and it shows the screens as they were before 24 Dec; upload text below |
+| Demo video (public on YouTube, under 3 minutes, showing the project working) | `~/Movies/Moo video/renders/moo-v1.0.mp4`, 2:34, filmed on 24 Dec from the published build `e430527`; not uploaded yet, upload text below |
 | Text description: features, and which JetBrains tools did what | "About the project" and "JetBrains tools" below |
 | Methodology write-up | "Methodology" below |
 | Category | Category 3: Event Mini Game |
@@ -54,7 +54,7 @@ UFOs stealing cattle is an old joke, and there are games about it. Moo's own par
 
 Godot 4.7.2 and GDScript in **JetBrains Rider**, with Claude running inside Rider through **JetBrains Air**, and in a terminal session on the same project, as the agent that wrote the code.
 
-The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by 530 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
+The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by 539 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
 
 Elena Uvarova decided what the game is: the moon bluff out of three proposals, the kawaii art style out of five, the fixes after each review. Claude, in JetBrains Air, wrote the code, the tests and the tools, and generated the sprites and sounds in PixelLab (one effect with a script of its own), picking most of them itself when Elena asked it to. `AI_SHOWCASE.md` logs every task with who decided.
 
@@ -151,7 +151,7 @@ godot, gdscript, jetbrains-rider, jetbrains-air, claude, pixellab, figma, gdunit
 
 ## Gallery
 
-Upload in this order. Images 1–3 and the GIF are real frames from seeded bot nights of the build at commit `d1c8bde`. Images 4–6 were made again on 24 Dec, after the screens changed: 4 is a real frame of the web build (`tools/web_play.cjs <dir> gallery`), 5 is the game's report of the bot's night with seed 7, 6 is the leaderboard drawn by the game with sample names and scores. Frames are 1920×1080, padded to 1920×1280 (3:2) with the night's colour.
+Upload in this order. All were made again on 24 Dec, after the screens changed. Images 1–3 and the GIF are real frames from seeded bot nights of the published build `e430527` (the video's takes); 4 is a real frame of the web build (`tools/web_play.cjs <dir> gallery`), 5 is the game's report of the bot's night with seed 7, 6 is the leaderboard drawn by the game with sample names and scores. Frames are 1920×1080, padded to 1920×1280 (3:2) with the night's colour.
 
 | File | Caption |
 |---|---|
@@ -165,7 +165,7 @@ Upload in this order. Images 1–3 and the GIF are real frames from seeded bot n
 
 ## YouTube upload
 
-- **File:** `~/Movies/Moo video/renders/moo-v1.0.mp4`, still to be rendered; the latest cut is `moo-v0.3.mp4` (3840×2160, 60 fps, −14 LUFS).
+- **File:** `~/Movies/Moo video/renders/moo-v1.0.mp4` (2:34, 3840×2160, 60 fps, −14 LUFS).
 - **Visibility:** Public. Not "made for kids".
 - **Title:** `Moo: a booth game where a UFO pretends to be the moon (Cloud9 × JetBrains hackathon)`
 - **Thumbnail:** `img/devpost/1-two-moons.png` cropped to 16:9.
@@ -181,17 +181,14 @@ How AI and JetBrains tools built it: https://github.com/elenuvarova/c9-moo/blob/
 Built with Godot 4.7 in JetBrains Rider, with Claude in JetBrains Air. Sprites and sound made in PixelLab, but for one sound effect made by a script and the logo, built in Figma.
 Entry for the Cloud9 × JetBrains "Sky's The Limit" hackathon 2026, Category 3: Event Mini Game.
 
-0:00 Two moons
-0:14 The job
-0:24 00:00, the night begins
-0:34 01:00, greed
-0:46 02:00, grandma
-0:54 03:00, the dog
-1:02 04:00, caught
-1:12 05:00, shift over
-1:16 The booth: report, name, leaderboard, second screen
-1:36 How it was made: Rider, Air, tests, bots
-2:20 Play it
+0:00 Two moons, and the job
+0:20 00:00, the night begins
+0:30 01:00, greed
+0:41 02:00 and 03:00, grandma and the dog
+0:56 04:00, caught, and the rooster
+1:15 The booth: name, leaderboard, second screen
+1:31 How it was made: Rider, Air, tests, bots
+2:16 Play it
 ```
 
 - **Tags:** `godot, indie game, pixel art, booth game, arcade, jetbrains, rider, jetbrains air, ai agents, hackathon`

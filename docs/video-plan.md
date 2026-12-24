@@ -2,7 +2,7 @@
 
 Under 3 minutes, public on YouTube. Judges may score Moo from the video, the images and the text alone, so the video has to show the whole loop, say who it is for, and show how JetBrains tools were used. Story agreed with Elena on 12 Dec 2026: **one night by the clock**.
 
-**Status:** cut v0.3 (12 Dec 2026, evening): v0.2 after Elena's notes on v0.1 (no full stop before the caret, the real Rider window, more mysterious music, the new alien pilots), then the calf's tail fixed and every take re-filmed at commit `c678d19`. `~/Movies/Moo video/renders/moo-v0.3.mp4`, 2:34, 4K60, −14 LUFS.
+**Status:** cut v1.0 (24 Dec 2026), `~/Movies/Moo video/renders/moo-v1.0.mp4`: every take filmed again from the published build `e430527`, see "Cut v1.0" below. Not uploaded. Before it, cut v0.3 (12 Dec 2026, evening): v0.2 after Elena's notes on v0.1 (no full stop before the caret, the real Rider window, more mysterious music, the new alien pilots), then the calf's tail fixed and every take re-filmed at commit `c678d19`. `~/Movies/Moo video/renders/moo-v0.3.mp4`, 2:34, 4K60, −14 LUFS.
 
 ## The story
 
@@ -52,7 +52,7 @@ Game footage is filmed from seeded bot nights through the real arena, so every s
 1. `godot --headless --path . -s res://tools/find_takes.gd -- 200` prints every moment of 200 HeroBot nights with its frame: aboard, lit_aboard, combo, caught, bark, hour, lamp, fake, shadow, look (with how high the highest thing hangs), hm, finished. Add `reckless` for nights with one catch.
 2. `tools/record_take.sh <seed>[:reckless] <first frame> <frames> "$HOME/Movies/Moo video/footage/<name>"` saves 1920×1080 PNGs at 60 fps with the window minimised, `take.wav` (the logged effects), `sounds.csv` and `ufo.csv` (the saucer's position, which drives the camera).
 
-Takes (`~/Movies/Moo video/footage/`; v0.1 at commit `d1c8bde`, v0.2 re-filmed at `e4c3508` with the new saucers, same seeds and frames):
+Takes (`~/Movies/Moo video/footage-v1.0/`, filmed at `e430527`):
 
 | Take | Seed | First frame | Frames | Moments (seconds into the take) |
 |---|---|---|---|---|
@@ -63,13 +63,27 @@ Takes (`~/Movies/Moo video/footage/`; v0.1 at commit `d1c8bde`, v0.2 re-filmed a
 | 02-start | 45 | 0 | 900 | calf 1.18, cow 3.85, lamp 6.12, look 7.58, "Hm." 9.03 |
 | 03-greed | 13 | 1300 | 780 | lamp 2.60, prize cow under the lamp +10 NERVES x2 2.63, fake lamp 3.12, chickens |
 | 04-grandma | 109 | 2660 | 450 | grandma's shadow 2.20, her look with the prize cow at 60 % 2.90, "Hm." 3.97 |
-| 05-dog | 25 | 3810 | 450 | bark 3.05, look with a cow at 67 % 3.72, "Hm." 5.00 |
-| 06-catch | 72:reckless@72 | 4170 | 600 | lamp 1.73, shadow 2.47, 04:00 at 2.48, look 3.12, caught with the prize cow at 84 % 3.22 (a first catch: the stamp says HE SAW THE BEAM) |
+| 05-dog | 228 | 3788 | 450 | bark 3.05, look with a cow at 63 % 3.72, "Hm." 5.40, cow aboard 6.53 (MOOS 39, then 41) |
+| 06-catch | 77:reckless@72 | 4467 | 600 | lamp 2.00, shadow 2.52, look 3.12, caught with the prize cow at 82 % 3.22 (a first catch: the stamp says HE SAW THE BEAM) |
 | 07-dawn | 31 | 5100 | 1800 | 05:00 and SHIFT OVER 4.98 with 59 points, the report, the name screen, the board |
 
-The table is for the build of the evening of 24 Dec 2026. The prize cow's timing changed that day, so a night runs differently after its first prize cow: 04 to 07 have new seeds or frames. The clips in the folder, and the cut below, are from the old ones (04: 109 from 2150; 05: 6 from 3700; 06: 19:reckless@72 from 4200; 07: 45 from 5100). 03-greed starts the same and differs from about 8.5 s in. The times in the comments of `build.jsx` go with the old clips.
+The table is for the build of the evening of 24 Dec 2026. These clips are in `footage-v1.0/`; `footage/` keeps the clips of v0.3, with other seeds for 04 to 07 (04: 109 from 2150; 05: 6 from 3700; 06: 19:reckless@72 from 4200; 07: 45 from 5100). The seeds of 05 and 06 were chosen so that the score in the corner only grows from hour to hour.
 
 Booth stills: `--screens-preview --grab` (sample names and scores). Moo's spectrogram and waveform: ffmpeg `showspectrumpic` and `showwavespic` of `assets/audio/sfx/moo.wav`.
+
+## Cut v1.0 (24 Dec 2026)
+
+2:34, 3840×2160, 60 fps, −14 LUFS. Project `moo-video-v1.0.aep`, built by the same scripts (those of v0.3 are in `scripts-v0.3/`), with `footage-v1.0/` and `stills-v1.0/`. Story, captions, music and lengths are v0.3's. What changed:
+
+- every take and every still of a screen is the published build `e430527`;
+- the demo's own caption now lies at the bottom of the screen, so that shot stands 12 units higher, clear of the status bar;
+- the close-up on the catch is wider, to hold the new stamp; its caption ends "the stamp says why";
+- the second screen's live line reads "now playing: MOOS 39", then 41, as the game beside it does;
+- the counters: 206 commits, 539 tests, 52 sprites and sounds, 8 to 24 December; the git log and the take finder's lines are new.
+
+Rendered in nine parts by `scripts/render_parts.sh` in the video project, because After Effects ran out of memory on the whole film, and joined without re-encoding: 9255 frames, no uneven step, −13.9 LUFS, peak −1.1 dB.
+
+The picture of the Rider window is the one captured on 12 Dec: a real window, but `run.gd` has changed since. Cuts, in seconds: title 7.9, the job 12.9, 00:00 20.4, 01:00 30.3, 02:00 41.5, 03:00 49.0, 04:00 56.5, 05:00 64.6, the booth 75.8, how it was made 92.0, finale 136.8, end card 144.3.
 
 ## Cut v0.1 (12 Dec 2026)
 
@@ -79,7 +93,7 @@ Render: quit After Effects, then `aerender -project moo-video.aep -comp "MOO mas
 
 What v0 → v0.1 fixed after looking at contact sheets: an empty second where a take was shorter than its chapter; the attract screen returning to the title at the end of "the job"; the CAUGHT stamp cut off by a close-up (now 1.5×, whole); the second monitor's sample "23 MOOS" showing under the real score; code and git log running past their window; the kawaii frame hidden behind the background; the end card's letters too far apart.
 
-Still open for Elena: Rider footage (the panels show real code, git log and take-finder output; a recording of the Rider window can replace the first two, on her yes); an optional voice-over in her voice (script below); the reckless bot keeps holding after its catch, so 04:00 shows LET GO for a few seconds. Every take was filmed before 24 Dec: the first catch, the report, the board, the demo's caption and the light round the saucer look different now, so 06-catch and the booth part need filming again.
+Still open for Elena: an optional voice-over in her voice (script below; its times are the plan's, not the cut's). The reckless bot keeps holding after its catch, so 04:00 shows LET GO for a few seconds.
 
 ## Voice-over (optional, Elena's voice only)
 

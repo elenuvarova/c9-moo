@@ -89,7 +89,7 @@ A fresh reviewer read every fix, ran old and new code side by side and played 21
 - "Earth is out of cows" (half a point a second) now comes up in 23 of 100 nights of the game's own bot instead of 71 (62 of 200 in a second count), because prize cows are rarer and that bot's score sits close to the limit. For the simulated players of `tools/persona_stats.gd` and `tools/humans.gd` it fell by 5 points of a hundred at most, at 60 and 90 s. The rule is kept until people have played; it is one number, `top_remark_rate`.
 
 - If another program holds the spare files beside `scores.json` as well, old names can still return after Reset scores, or the last names be lost.
-- The takes for the video show the old screens ([video-plan.md](video-plan.md)); gallery pictures 4, 5 and 6 are new.
+- The takes for the video showed the old screens; the same night they were filmed again for cut v1.0 ([video-plan.md](video-plan.md)), and all the gallery pictures are new.
 
 ## Numbers corrected
 
