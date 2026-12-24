@@ -411,7 +411,9 @@ class Referee {
 			}
 			// On the ground animals walk no faster than their kind; in the air and in the beam nothing walks.
 			const walked = Math.abs(d.x - was.x);
-			if (was.p > 0 || was.held) { if (d.p > 0 || d.held) { this.count("nothing walks in mid-air"); if (walked > 0.001) this.bad("walk", `a ${d.kind} moved ${walked.toFixed(2)} px sideways in mid-air`, c); } }
+			// (A frame longer than one step of the game may hide a landing: down, a step or two on the
+			// grass, up again. The most it can have walked is its speed for all but one of those steps.)
+			if (was.p > 0 || was.held) { if (d.p > 0 || d.held) { this.count("nothing walks in mid-air"); if (walked > 0.001 + D.walk[d.kind] * Math.max(0, dt - TICK)) this.bad("walk", `a ${d.kind} moved ${walked.toFixed(2)} px sideways in mid-air`, c); } }
 			else if (walked > D.walk[d.kind] * dt + 0.01) this.bad("walk", `a ${d.kind} walked ${walked.toFixed(2)} px in ${dt.toFixed(3)} s`, c);
 			if (d.p === 0 && !d.held) {
 				const [lo, hi] = d.kind === "prize" ? D.prizeAt : D.pasture;
