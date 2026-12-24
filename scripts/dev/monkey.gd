@@ -17,7 +17,7 @@ const BEAT := 6000
 const NEXT := {
 	BoothFlow.Screen.ATTRACT: [BoothFlow.Screen.PLAY],
 	BoothFlow.Screen.PLAY: [BoothFlow.Screen.RESULT, BoothFlow.Screen.ATTRACT],
-	BoothFlow.Screen.RESULT: [BoothFlow.Screen.NAME, BoothFlow.Screen.BOARD],
+	BoothFlow.Screen.RESULT: [BoothFlow.Screen.NAME, BoothFlow.Screen.BOARD, BoothFlow.Screen.ATTRACT],
 	BoothFlow.Screen.NAME: [BoothFlow.Screen.BOARD],
 	BoothFlow.Screen.BOARD: [BoothFlow.Screen.ATTRACT],
 }
@@ -139,7 +139,10 @@ func _bot_input() -> Dictionary:
 
 func _on_screen_changed(next: BoothFlow.Screen) -> void:
 	_check(next in NEXT[_screen], "screen %s went to %s" % [BoothFlow.Screen.keys()[_screen], BoothFlow.Screen.keys()[next]])
-	if _screen == BoothFlow.Screen.PLAY and next == BoothFlow.Screen.ATTRACT:
+	if next == BoothFlow.Screen.ATTRACT and _screen in [BoothFlow.Screen.PLAY, BoothFlow.Screen.RESULT]:
+		# Only a night nobody finished skips the name and the board, and one with points shows them first.
+		_check(main.flow.last_cause == &"idle", "a night that ended by %s skipped the board" % main.flow.last_cause)
+		_check((main.flow.last_score > 0) == (_screen == BoothFlow.Screen.RESULT), "an abandoned night with %d points left from %s" % [main.flow.last_score, BoothFlow.Screen.keys()[_screen]])
 		seen["idle"] += 1
 	if next == BoothFlow.Screen.PLAY:
 		seen["pilots"][main.flow.pilot] = true
