@@ -188,16 +188,16 @@ const once = (...kinds) => (bag) => kinds.filter((k) => !has(bag, k));
 const REMARKS = {
 	dog: ["The dog has taken command of the ship.", once("dog"), 150], // home from 03:00, so a long night gives a minute for it
 	none_moos: ["None of this moos.", once("scarecrow", "laundry", "chicken")],
-	out_of_cows: ["Earth is out of cows. Well done.", () => COWS, 60, true],
+	out_of_cows: ["Earth is out of cows. Well done.", () => COWS, 60, true, 12], // rare, so it gets more nights
 	ribbon: ["The one with the ribbon outranks you now.", once("prize")],
 	trousers: ["The crew thanks you for the long johns.", once("calf", "laundry")],
 	does_not_moo: ["It does not moo. We checked.", once("calf", "scarecrow")],
 	wrong_animal: ["Wrong animal. Please re-read the briefing.", (bag) => (has(bag, "calf") ? ["chicken"] : ["calf"]), 90],
 	acceptable: ["Acceptable. The cows seem unbothered.", once("calf")],
 };
-async function steal(open, name, want, cap, line, nerve) {
+async function steal(open, name, want, cap, line, nerve, nights = 4) {
 	const { boothCfg } = kit();
-	for (let go = 1; go <= 4; go++) {
+	for (let go = 1; go <= nights; go++) {
 		const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: cap }) } }), bag = {}, shots = new Set();
 		await s.start();
 		const onEvent = async (ev) => {
@@ -209,12 +209,12 @@ async function steal(open, name, want, cap, line, nerve) {
 		const st = await s.until((x) => x.screen === "result", 5, "the report");
 		await sleep(900); await s.shot(`report-${go}`);
 		const said = st.remark === line;
-		if (said || go === 4) { verdict(s, referee, name); s.check(said, `base says "${line}"`, { said: st.remark, haul: st.report, night: go }); await s.close(); return; }
+		if (said || go === nights) { verdict(s, referee, name); s.check(said, `base says "${line}"`, { said: st.remark, haul: st.report, night: go }); await s.close(); return; }
 		s.info(`night ${go}: "${st.remark}"`, st.report);
 		await s.close();
 	}
 }
-for (const [name, [line, want, cap, nerve]] of Object.entries(REMARKS)) SCENARIOS["words_" + name] = (open) => steal(open, name, want, cap || 60, line, nerve);
+for (const [name, [line, want, cap, nerve, nights]] of Object.entries(REMARKS)) SCENARIOS["words_" + name] = (open) => steal(open, name, want, cap || 60, line, nerve, nights);
 
 const caughtWith = (order, line, cap = 90) => async (open) => {
 	const { boothCfg } = kit();
