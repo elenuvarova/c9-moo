@@ -274,6 +274,48 @@ const SCENARIOS = {
 		await s.close();
 	},
 
+	// The borders around the field are the page's: the left button is the button there too.
+	async mouse_border(open) {
+		const s = await open({ size: "1440x900", unready: true });
+		const m = s.page.mouse;
+		await s.loaded(); await sleep(200);
+		await m.click(30, 450, { delay: 80 }); // the loader's own press, in what will be the border
+		await s.page.waitForSelector("#boot", { timeout: 10000, state: "detached" });
+		await s.until((x) => x, 15, "title"); await sleep(900);
+		s.check((await s.state()).screen === "attract", "the press that leaves the loader starts no night", (await s.state()).screen);
+		await listen(s);
+		for (const button of ["right", "middle"]) await m.click(30, 450, { button, delay: 80 });
+		await m.move(30, 450); await m.wheel(0, 400); await m.wheel(0, -400); await sleep(400);
+		let st = await s.state();
+		s.check(st.screen === "attract" && !st.button && (await got(s)).length === 0, "the other buttons and the wheel do nothing there", st.screen);
+		await m.down(); await sleep(600);
+		st = await s.state();
+		s.check(st.screen === "play" && st.button, "a press in the border is the button, held as long as it is held", { screen: st.screen, button: st.button });
+		s.check(await s.page.evaluate(() => document.activeElement.id === "canvas"), "and the keys stay with the game");
+		await m.move(720, 450, { steps: 4 }); await m.up(); await sleep(250);
+		s.check(!(await s.state()).button, "released over the field, it lets go");
+		await got(s);
+		await m.move(720, 30); await m.down(); await sleep(300); await m.move(-200, -200, { steps: 3 }); await m.up(); await sleep(300);
+		s.check(!(await s.state()).button, "released outside the window, it lets go");
+		s.check((await got(s)).join() === "mouse0", "one press, once");
+		await m.move(720, 450); await m.down(); await sleep(250); await m.up(); await sleep(250);
+		s.check((await got(s)).join() === "mouse0", "a press on the field does not count twice");
+		for (const [x, y, where] of [[30, 30, "the border"], [720, 450, "the field"]]) {
+			await m.move(x, y); await m.down(); await sleep(300);
+			await s.page.evaluate(() => {
+				window.__eat = (e) => { if (e.isTrusted) e.stopImmediatePropagation(); };
+				for (const t of ["mouseup", "pointerup"]) window.addEventListener(t, window.__eat, true);
+				window.dispatchEvent(new Event("blur"));
+			});
+			await m.up(); await sleep(400);
+			s.check(!(await s.state()).button, `losing focus lets go of a press on ${where}`);
+			await s.page.evaluate(() => { for (const t of ["mouseup", "pointerup"]) window.removeEventListener(t, window.__eat, true); });
+			await sleep(200);
+		}
+		await s.press("Space", 200);
+		await s.close();
+	},
+
 	// Someone hammers the button without looking: nothing sticks, and the report still shows.
 	async mash(open) {
 		const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: 60 }) } });

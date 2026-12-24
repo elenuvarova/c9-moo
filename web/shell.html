@@ -613,10 +613,10 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	pad.addEventListener("touchend", onEnd, { passive: false });
 	pad.addEventListener("touchcancel", onEnd, { passive: false });
 	// ---------- the mouse ----------
-	// The game hears the mouse button on its canvas only, and the pad lies over the canvas. A left
-	// press on the pad is handed on to the canvas; the release reaches the engine by itself (it
-	// listens on the window). Pointer events tell a real mouse from the mouse events a browser makes
-	// up after a touch, so a tap on the pad stays one press.
+	// The game hears the mouse button on its canvas only, and the left button works everywhere: a
+	// press on the pad or on the borders around the field is handed on to the canvas; the release
+	// reaches the engine by itself (it listens on the window, also outside it). Pointer events tell
+	// a real mouse from the mouse events a browser makes up after a touch, so a tap stays one press.
 	let clicked = false;
 	const hand = (type) => canvas.dispatchEvent(new MouseEvent(type, { button: 0, buttons: type === "mousedown" ? 1 : 0, bubbles: true, cancelable: true }));
 	const letGo = () => { if (clicked) { clicked = false; hand("mouseup"); } };
@@ -624,15 +624,16 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		if (e.pointerType !== "mouse") return;
 		if (!(e.buttons & 1)) { letGo(); return; }
 		// button 0: this event is the left button going down (with another one held it is a "move").
-		if (e.button !== 0 || !st.gone || !pad.contains(e.target)) return;
-		clicked = true;
-		hand("mousedown");
+		// The loader's own press is not the game's: st.gone turns true only after this listener.
+		if (e.button !== 0 || !st.gone) return;
+		clicked = true; // on the canvas too, so that losing focus lets go of it
+		if (e.target !== canvas) hand("mousedown");
 	};
 	addEventListener("pointerdown", onMouse, true);
 	addEventListener("pointermove", onMouse, true);
 	addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && e.button === 0) clicked = false; }, true);
 	// The press must not take the keys away from the canvas.
-	addEventListener("mousedown", (e) => { if (e.isTrusted && clicked) e.preventDefault(); }, true);
+	addEventListener("mousedown", (e) => { if (e.isTrusted && clicked && e.target !== canvas) e.preventDefault(); }, true);
 
 	function showPad() {
 		if (pad.classList.contains("on")) return;
