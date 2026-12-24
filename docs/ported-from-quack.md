@@ -38,3 +38,5 @@ Source: `c9-quack`, branch `proto/greybox`, commit `2073116` (9 Dec 2026). Each 
 | `tools/find_takes.gd` | same | Moo's moments: aboard / lit_aboard, combo, caught (with what was in the beam), bark, hour, and the watchers' lamp, fake, shadow, look and hm; `reckless` for catches |
 
 Everything listed was ported by 10 Dec (plan tasks T6–T13).
+
+**23 Dec 2026.** The fixes Quack (22 Dec) and Busy Cat (23 Dec) made to this shared booth shell were brought over, each with a test that failed first: the name screen's time limit, every gamepad and the resting-button rule, the operator menu that closes by itself, the score files (`.bak`, `.tmp`, a locked file), the limiter, the second monitor, the web loader's messages, the build checks, the soak's watchdog and the senseless-input run, the `--qa` report and the browser and hardware checks built on it (`tools/web_play.cjs`, `tools/hands/check.py`, the two workflows). The list and the results are in [qa-2026-12-23.md](qa-2026-12-23.md).

@@ -4,11 +4,17 @@
 #                                                 object counts must not grow
 #        tools/soak.sh --hours N                  normal speed for N hours, frame times logged
 #        tools/soak.sh --monkey [seeds] [cycles]  random senseless input, default 12 seeds × 30
-#                                                 cycles, six at a time; FIRST_SEED=N starts there
+#                                                 cycles, six at a time (JOBS=N); FIRST_SEED=N
+#                                                 starts there
+# Results: "RESULT clean", "RESULT leak", "RESULT broken" (a rule of the game, or a script error)
+# or "RESULT frozen". A leak: after the warm-up (the first half of the runs), the lowest of the
+# last three samples is still above the warm-up's peak.
 # A watchdog kills a run that has printed nothing for too long and fails it: a frozen game would
-# otherwise hang here for ever (Quack's did for 43 hours on 10 Dec 2026).
-# Exit code: 0 clean, 1 a leak or a broken rule, 3 frozen.
-# Log: user://soak.log, or soak_hours.log for --hours
+# otherwise hang here for ever (Quack's did for 43 hours on 10 Dec 2026). STALL=<seconds> sets the
+# silence allowed (default 600, 1800 with --hours, 120 with --monkey).
+# Exit code: 0 clean, 1 a leak or a broken rule, 3 frozen. With --monkey the seeds run under xargs:
+# any failed seed gives a non-zero code of xargs's own, so read each seed's RESULT line.
+# Log (soak only; --monkey prints to the terminal): user://soak.log, or soak_hours.log for --hours
 # (macOS: ~/Library/Application Support/Godot/app_userdata/Moo/)
 set -euo pipefail
 cd "$(dirname "$0")/.."

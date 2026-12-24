@@ -54,7 +54,7 @@ UFOs stealing cattle is an old joke, and there are games about it. Moo's own par
 
 Godot 4.7.2 and GDScript in **JetBrains Rider**, with Claude running inside Rider through **JetBrains Air** as the agent that wrote the code.
 
-The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by 307 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
+The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by 395 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
 
 Elena Uvarova decided what the game is: the moon bluff out of three proposals, the kawaii art style out of five, the fixes after each review. Claude, in JetBrains Air, wrote the code, the tests and the tools, and generated the sprites and sounds in PixelLab, picking most of them itself when Elena asked it to. `AI_SHOWCASE.md` logs every task with who decided.
 
@@ -71,8 +71,8 @@ The booth shell (screens, leaderboard, operator menu, second-monitor window, soa
 
 - A complete booth loop, from attract to leaderboard and back, with no reset between players, playable in a browser and as a desktop build.
 - Warnings that work without colour and without sound: every one is also a shape and a movement, checked under simulated colour blindness; the beam cannot flash more than three times a second.
-- 307 automated tests, all green. An agent then broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
-- 3000 booth cycles in a row on the final build with flat node and object counts.
+- 395 automated tests, all green on macOS and on Windows. On 12 Dec an agent broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
+- 3000 booth cycles in a row with flat node and object counts, on 12 Dec and again on 23 Dec.
 
 ## What we learned
 
@@ -81,18 +81,18 @@ The cheapest tutorial is time. Because difficulty grows with the hours of the ni
 ## What's next
 
 - A playtest with people at a booth, and tuning from the session log the game already writes.
-- The second-monitor leaderboard on real hardware, the Windows build on a Windows machine, and a real phone.
+- The second-monitor leaderboard on real hardware, the Windows build played by a person on a Windows PC, and a real phone.
 - Elena's own recorded "moo" in place of the generated one.
 ```
 
 ### Open issues the text above must keep honest
 
-True on 12 Dec 2026. Update "Challenges" and "What's next" if any is resolved before submitting.
+True on 24 Dec 2026. Update "Challenges" and "What's next" if any is resolved before submitting.
 
-- No playtest with people has been run yet (planned 13 Dec).
+- No playtest with people has been run yet (the one planned for 13 Dec is not on record).
 - Nobody has listened to the sounds yet; they were checked only by measurement.
-- The second-monitor leaderboard has not been seen on a real second monitor; the Windows build has not been played on Windows; the phone controls were checked in browser emulation only.
-- A two-hour soak at normal speed has not been run (3000 fast nights in a row were clean).
+- The second-monitor leaderboard has been seen on a virtual second monitor on Windows, not on a real one and not on a Mac; the Windows build and a gamepad have been played by a script on a GitHub machine, not by a person; the phone controls were checked in browser emulation only.
+- The two-hour soak at normal speed ran clean on 23 Dec (72 nights, no growth) on a Mac busy with other work; it has not been run on the booth's own computer.
 
 ## Potential Impact
 
@@ -115,9 +115,9 @@ The category asks for a booth game that is quick, understood with no tutorial, a
 
 **Understood in seconds.** One rule, and a picture that explains it: a lit window means "let go". The warning has three stages (lamp, shadow, look) and the shadow is never shorter than 0.6 s, so the game is fair to someone who has never played. Each hour of the night adds one new thing, alone, so the first ten seconds hold only a calf and a farmer. The attract screen shows a bot playing, with a caption for what it is doing.
 
-**Quick.** A night is 90 seconds (the operator can choose 1:00 to 2:30). Twenty seconds without input ends it. The report and the leaderboard stay six seconds each and the name screen saves itself after fifteen, so the next player never waits for someone who walked away.
+**Quick.** A night is 90 seconds (the operator can choose 1:00 to 2:30). Twenty seconds without input ends it. The report and the leaderboard stay six seconds each and the name screen saves itself after fifteen quiet seconds (a minute at most), so the next player never waits for someone who walked away.
 
-**Booth-ready.** Every night gets a fresh game object; a soak harness plays 1000 full booth cycles headless and checks that node and object counts stay flat. Scores are a local JSON file written through a temporary file and a rename, so a pulled plug cannot half-write it; a damaged file is moved aside, not lost. The operator menu sits behind a two-second Esc hold and shows which build is running.
+**Booth-ready.** Every night gets a fresh game object; a soak harness plays 1000 full booth cycles headless and checks that node and object counts stay flat. Scores are a local JSON file written through a temporary file and a rename, so a pulled plug cannot half-write it; the save before it is kept, and a damaged file is moved aside, not lost. The operator menu sits behind a two-second Esc hold and shows which build is running.
 
 **Competitive.** Greed is rewarded (a cow delivered under a lit window scores double), so a good player plays closer to the farmer's look than a careful one, and the second screen's live score shows the queue who is doing it.
 ```
@@ -202,7 +202,7 @@ Each step is Elena's; none has been done.
 1. Re-run `tools/test.sh` and `tools/soak.sh 1000`; update the numbers here, in the README, `AI_SHOWCASE.md` and `case/claims.md` if they changed.
 2. Merge `proto/greybox` into `main` (fast-forward; `main` is still the empty project, and it is what visitors see first).
 3. Make the repository public. Check that the About panel shows "MIT license", set the website to https://moo.ontwrpn.com and add topics. Publish Quack at the same time, or `docs/ported-from-quack.md` names a private repository.
-4. Build with `tools/export.sh`, tag `v1.0`, attach `build/macos/Moo.zip` and `build/windows/Moo.exe` (with `NOTICES.txt`) to a GitHub Release.
+4. Build with `tools/export.sh`, tag `v1.0`, attach `build/macos/Moo.zip` and `build/windows/Moo-windows.zip` (`Moo.exe` with `NOTICES.txt`) to a GitHub Release.
 5. Remove `noindex` from moo.ontwrpn.com (the `X-Robots-Tag` header and `robots.txt` in the `moo-web` repo) and republish with `tools/publish_web.sh`.
 6. Upload the video to YouTube as Public with the text above (chapters are for cut v0.1; check them against the final cut).
 7. On Devpost: create the project, choose Category 3, answer the JetBrains Air question, add the bonus link. Paste each section above, upload the gallery, add the YouTube link, and submit by 10 Jan.

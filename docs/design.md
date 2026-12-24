@@ -55,7 +55,7 @@ He checks the yard on a schedule, with a warning in three stages:
 
 | What | Points | Lift, s | Where and when |
 |---|---|---|---|
-| Calf | 1 | 1.2 | Wanders the pasture. The first one stands right under the UFO, so the first hold succeeds |
+| Calf | 1 | 1.2 | Wanders the pasture. The first one of a night stands right under the UFO until the beam first lights, so the first hold succeeds |
 | Cow | 2 | 2.0 | Wanders the pasture |
 | Prize cow with a ribbon | 5 | 3.2 | From 01:00, grazes right by the house |
 | Chicken | 0 | 0.4 | From 01:00, runs about and heads for the beam on its own |
@@ -77,7 +77,7 @@ A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of nig
 | 03:00 | The dog comes home and lies down by the kennel. The beam within 28 px of the kennel for over 0.6 s and the dog barks: the farmer jumps straight to stage 2. Only a dog lying on the ground barks, at most once every 4 s. He can be stolen in two goes: lift, sit out the look, finish | 3.5–5 |
 | 04:00 | The farmer cannot sleep: checks come faster | 3–4.5 |
 
-**End of a run:** the rooster crows at 05:00 (stamp "SHIFT OVER", "the rooster crowed") or the three lives are gone ("BUSTED", "caught 3 times"). 20 s with no change of direction and the button not held also ends the run, without a report or a name entry. A held button counts as a player, so someone still holding after a catch, or still holding the press that started the night, keeps the night and sees "LET GO". The 90 s cap can be changed in the operator menu (60–150 s); the night clock stretches with it.
+**End of a run:** the rooster crows at 05:00 (stamp "SHIFT OVER", "the rooster crowed") or the three lives are gone ("BUSTED", "caught 3 times"). 20 s with no change of direction and the button not held also ends the run, without a report or a name entry. A held button counts as a player, so someone still holding after a catch, or still holding the press that started the night, keeps the night and sees "LET GO" (for the start press, only once it has stayed down 0.5 s). Nothing held during a night is judged stuck; on the waiting screens a button or gamepad stick resting for 8 s is ignored until let go (see [booth-guide.md](booth-guide.md)). The 90 s cap can be changed in the operator menu (60–150 s); the night clock stretches with it.
 
 ## Mission report
 
@@ -96,13 +96,13 @@ After the run: a "MISSION REPORT" sheet with the haul as pictures and counts, th
 | 9 | Caught twice or more | The slipper has been filed as evidence. |
 | 10 | Anything else | Acceptable. The cows seem unbothered. |
 
-Then, as in Quack: three-letter name (top 10 only; a rude one is saved as MOO) → today's top 10 → attract screen.
+Then, as in Quack: three-letter name (top 10 only; a rude one is saved as MOO) → today's top 10 → attract screen. The name screen saves by itself after 15 s without a change, 60 s at most; a direction still held from the night does nothing there until let go.
 
 Pilots (12 Dec 2026, Elena's call): left and right on the title pick one of four aliens in the dome (green, a one-eyed purple, a grey, a pink jelly). Only the picture changes; the board shows the pilot's head beside the name. A push picks one pilot, and only after the stick was centred, so a stick held from the night picks nothing.
 
 ## Humour
 
-Deadpan faces everywhere. The cow chews on its way into the sky and keeps chewing while it hangs in the dark in front of the farmer. A UFO with a moon face next to the real moon. The farmer in a nightcap says "Hm." and goes back to bed. A slipper as a weapon. A dog barking while it is already rising into the saucer. Base's remarks. A real "moo" recorded on a phone (planned; the game has a generated one for now).
+Deadpan faces everywhere. The cow chews on its way into the sky and keeps chewing while it hangs in the dark in front of the farmer. A UFO with a moon face next to the real moon. The farmer in a nightcap says "Hm." and goes back to bed. A slipper as a weapon. A dog that barks when the beam comes too close to its nap. Base's remarks. A real "moo" recorded on a phone (planned; the game has a generated one for now).
 
 ## Fairness and accessibility
 

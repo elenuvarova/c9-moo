@@ -12,9 +12,11 @@ A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Categ
 
 ## Controls
 
-Left and right arrows (or A/D, or a gamepad) to fly. One button (Space, Enter or Z): hold to beam, let go to hide.
+Left and right arrows (or A/D, or a gamepad's left stick or d-pad) to fly. One button (Space, Enter or Z; on a gamepad A, B, X, Y, either shoulder or Start): hold to beam, let go to hide. Every connected gamepad plays.
 
 On a phone or tablet: left thumb flies, right thumb beams (sideways gives a bigger farm). On an iPhone, Share → Add to Home Screen should open it full screen (set up and checked in Safari's engine on a computer; not yet tried on a real iPhone).
+
+In the browser, a download that fails or breaks off is reported on the loading screen, and a hidden tab is silent.
 
 Keys are bound by position: on an AZERTY keyboard the keys in the places of A, D and Z do what A, D and Z do here. Arrows, Space and Enter are the same everywhere.
 
@@ -22,7 +24,7 @@ Keys are bound by position: on an AZERTY keyboard the keys in the places of A, D
 
 - One button and a direction; an operator option turns holding into press-once, press-again.
 - Every warning is a shape and a sound as well as a colour: the lamp, the shadow in the window, a blinking `!`, shutters thrown open, a `WOOF` bubble. Checked with simulated red-green colour blindness (`docs/probes/colour-check-*.png`).
-- Never more than three flashes a second: after the beam goes off it cannot light again for 0.35 s, and a test holds it to that. Recorded play measured 0.5 to 1.5 flashes a second with `tools/check_flashes.py`.
+- Never more than three flashes a second: after the beam goes off it cannot light again for 0.35 s, and a test holds it to that. Recorded play measured 0.5 to 1.5 flashes a second (12 Dec, with that day's version of `tools/check_flashes.py`).
 - From the first shadow to the look there is always at least 0.6 s; a test checks it on hundreds of random nights.
 
 ## How it was made
@@ -53,11 +55,26 @@ tools/test.sh
 
 Runs every suite under `tests/` headless and exits non-zero on failure. Set `GODOT_BIN` if `godot` is not on your `PATH`.
 
-## Soak
+## Soak and monkey
 
 ```
-tools/soak.sh 1000       # 1000 bot nights headless; prints RESULT clean or leak
+tools/soak.sh 1000           # 1000 bot nights headless; node and object counts must not grow
+tools/soak.sh --hours 2      # normal speed for 2 hours, frame times logged
+tools/soak.sh --monkey       # random senseless input against the game's rules, 12 seeds of 30 cycles
 ```
+
+Each run ends with a `RESULT` line: `clean`, `leak`, `broken` (a rule or a script error) or `frozen` (the watchdog stopped a silent run). The options and exit codes are in the header of [tools/soak.sh](tools/soak.sh).
+
+## Other checks
+
+| What | How to run | Needs |
+|---|---|---|
+| The web build in headless, muted browsers: hard cases, visitor paths, window sizes, flashes | `tools/export.sh web`, then `node tools/web_play.cjs <out-dir>` | Node, `playwright-core` on `NODE_PATH` and its browsers; `BROWSER=chromium`, `webkit` or `firefox` |
+| Players with a human reaction time and a referee that checks every frame of a night against [docs/design.md](docs/design.md) | part of `tools/web_play.cjs` (`tools/web_player.cjs`; visitor paths are in `tools/web_flows.cjs`) | as above |
+| Flashes in filmed frames (WCAG 2.3.1) | `python3 tools/check_flashes.py <take dir or frames.json>` | Python 3; `ffmpeg` for a take folder |
+| Scores, catches and remarks for bots with a person's reactions | `godot --headless --path . -s tools/persona_stats.gd -- --nights=1000` | Godot |
+| The exported builds played by real key presses | `tools/hands/check.py`, run by [.github/workflows/stand-ins.yml](.github/workflows/stand-ins.yml) | CI only: it refuses to run elsewhere |
+| Tests, 1000 soak nights and three monkey seeds on Windows | [.github/workflows/windows-tests.yml](.github/workflows/windows-tests.yml) | GitHub Actions |
 
 ## Video takes
 
@@ -74,9 +91,17 @@ tools/export.sh          # web, macOS and Windows into build/
 tools/export.sh web      # one target
 ```
 
-Needs the Godot 4.7.2 export templates. The operator menu shows which commit a build was made from. The macOS build is signed ad hoc, not notarised: see [docs/booth-guide.md](docs/booth-guide.md) for opening it. The Windows build exports without errors but has not yet been played on a Windows machine.
+Needs the Godot 4.7.2 export templates, `python3` and `zip`. The script first deletes the old output, stops if a script or scene does not load, leaves no file behind from an export that fails, and checks that the pack holds only the game. The operator menu shows which commit a build was made from.
 
-`tools/publish_web.sh` is the author's own deploy to https://moo.ontwrpn.com; it needs a private site repository and settings that are not in this repository.
+| Target | Result |
+|---|---|
+| web | `build/web/` |
+| macOS | `build/macos/Moo.zip` |
+| Windows | `build/windows/Moo-windows.zip` (`Moo.exe` and `NOTICES.txt`), the file to hand out |
+
+The macOS build is signed ad hoc, not notarised: see [docs/booth-guide.md](docs/booth-guide.md) for opening it. The Windows build is not signed. A script has played it on a Windows machine (keyboard, a virtual gamepad, a virtual second monitor: [docs/qa-2026-12-23.md](docs/qa-2026-12-23.md)); no person has yet.
+
+`tools/publish_web.sh` is the author's own deploy to https://moo.ontwrpn.com (it runs the tests and publishes only a build of the committed code); it needs a private site repository and settings that are not in this repository.
 
 ## Licence
 
