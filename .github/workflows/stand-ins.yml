@@ -24,6 +24,9 @@ jobs:
           cd "$RUNNER_TEMP"
           curl -fsSL -o godot.zip $base/Godot_v4.7.2-stable_linux.x86_64.zip
           curl -fsSL -o t.tpz $base/Godot_v4.7.2-stable_export_templates.tpz
+          # The files this build was checked with, by the digests GitHub lists for the release.
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4 *godot.zip" | sha256sum -c
+          echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011 *t.tpz" | sha256sum -c
           unzip -q godot.zip
           dir="$HOME/.local/share/godot/export_templates/4.7.2.stable"
           mkdir -p "$dir"
@@ -59,7 +62,7 @@ jobs:
         run: |
           7z x -y -bso0 -ogame builds/windows/Moo-windows.zip
           ls -la game
-          python -m pip install -q mss psutil
+          python -m pip install -q mss==10.2.0 psutil==7.2.2
       - name: Virtual gamepad driver
         continue-on-error: true
         timeout-minutes: 3
@@ -143,7 +146,7 @@ jobs:
         timeout-minutes: 10
         run: |
           xattr -dr com.apple.quarantine down/Moo.app || true
-          python3 -m venv v && v/bin/pip install -q pyobjc-framework-Quartz psutil
+          python3 -m venv v && v/bin/pip install -q pyobjc-framework-Quartz==13.1 psutil==7.2.2
           v/bin/python tools/hands/check.py "$PWD/down/Moo.app/Contents/MacOS/Moo" shots - visit
       - uses: actions/upload-artifact@v4
         if: always()

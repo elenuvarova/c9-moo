@@ -25,6 +25,8 @@ jobs:
       - name: Get Godot
         run: |
           curl -fsSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
+          # The engine these tests were checked with, by the digest GitHub lists for the release.
+          echo "731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953 *godot.zip" | sha256sum -c
           dir="$(cygpath -u "$RUNNER_TEMP")/godot"
           mkdir -p "$dir"
           7z x -y -bso0 -o"$(cygpath -w "$dir")" godot.zip
