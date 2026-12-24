@@ -63,6 +63,7 @@ Each fix has a test that failed first. The points, the lives and the timing of t
 | Chromium | every ordinary scenario passed. One check of the title's timing failed on a busy Mac: the check's own clock was wrong, not the game's (7 s each time); corrected |
 | WebKit, the engine of Safari | 331 checks, no failure |
 | Firefox, on Linux | 18 scenarios, no failure left. Two checks of the sound failed on a machine without a sound card and passed once it had a virtual one |
+| Long visits, every remark and stamp, odd keyboards, zoom, four screen sizes; Chromium on Linux | 41 of 42 scenarios (`0fb8cb2`). One failure in a phone visit was the script's own: it lifted a finger that was already up (`de2340e`). The other, "Earth is out of cows", needs 30 points in a 60 s night and the scripted player did not get there in two tries of four nights. It now gets up to twelve; on the Mac the remark came on nights 2 and 7. It has not been run on Linux again |
 | After the second reviewer's fixes | 56 checks in Chromium, 42 in WebKit, 300 nights in a row and 3 seeds of random presses: no failure |
 | Flashes, WCAG 2.3.1 | at most 10 of 66 parts of the picture flash more than three times a second (16 would fail) |
 | Live site | published from a fresh clone of `e430527` on Elena's word; the four main files are the same there and in the build. Headless and silent in Chromium, WebKit and an emulated phone: the page loads, a night starts, the first cow comes aboard, no errors. On the phone a finger closed the loader and a key played the night |
