@@ -8,7 +8,9 @@ A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Categ
 
 **Play in a browser:** https://moo.ontwrpn.com (keyboard, or touch on a phone or tablet).
 
-**Status:** the full game with art and sound. The sprites, the shapes drawn in code, 15 sound effects and the night theme are in (sources in [assets/ASSETS.md](assets/ASSETS.md)); the sounds still wait for Elena's ear, and her own recorded moo will replace the generated one. What remains is polish after the playtest and the submission video. The booth loop: attract with a bot (left and right pick one of four alien pilots) → night → mission report with a stamp → three-letter name → today's leaderboard (on a second monitor if there is one), an operator menu (hold Esc 2 s). Running a booth: [docs/booth-guide.md](docs/booth-guide.md).
+**Download for macOS or Windows:** [the latest release](https://github.com/elenuvarova/c9-moo/releases/latest). Neither build is notarised or signed; [docs/booth-guide.md](docs/booth-guide.md) says how to open them.
+
+**Status:** version 1.0, the full game with art and sound. The sprites, the shapes drawn in code, 15 sound effects and the night theme are in (sources in [assets/ASSETS.md](assets/ASSETS.md)); the sounds still wait for Elena's ear, and her own recorded moo will replace the generated one. No playtest with outside players has been held yet; the plan for one is in [docs/playtest.md](docs/playtest.md). The booth loop: attract with a bot (left and right pick one of four alien pilots) → night → mission report with a stamp → three-letter name → today's leaderboard (on a second monitor if there is one), an operator menu (hold Esc 2 s). Running a booth: [docs/booth-guide.md](docs/booth-guide.md).
 
 ## Controls
 
