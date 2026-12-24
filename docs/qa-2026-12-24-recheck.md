@@ -1,0 +1,75 @@
+# The widest re-check, evening of 24 Dec 2026
+
+Elena asked for the most careful re-check agents can do, and then for everything it found to be fixed. Read on the build `3a40b36`, the one on moo.ontwrpn.com that evening; the fixes are the commits from `eca1811` on, not yet published.
+
+**These are scripts, simulated people and agents reading code, not people.** Nobody has played Moo at a booth yet, nothing was heard, and no real phone, gamepad or second monitor was used.
+
+## How it was checked
+
+| Who | What they did | What came out |
+|---|---|---|
+| Cloud, Linux | The whole suite three times, 3,000 simulated nights, 23,700 nights added up point by point | 446 of 446 each time; every night adds up |
+| Cloud, Linux | Fifteen days of a booth in fast motion: 8,000 visits, 8,814 nights, 49 restarts, 16,478 boards compared with an independent count | Two faults, both also found by the readers: today's names lost after a restart over a full table, and a cut-off row in the log. Memory 40.3 → 41.4 MB, flat |
+| Cloud, Linux | Random hands for thousands of screens (`tools/soak.sh --monkey`) | 52 of 60 seeds clean; in the other 8 the check itself was wrong about the last tumble |
+| Three readers | Read the rules, the booth code and the storage code, and proved what they claimed with small programs | Most of the list below |
+| One saboteur | Broke 50 lines on purpose to see whether a test notices | 27 noticed, 4 changed nothing, 19 did not: those are now covered, but for a few that only a picture can show |
+| One in the browser | 346 checks in Chromium, phone, laptop and a laptop with a touch screen | The dead mouse, the diagonal, two fingers |
+| One on pictures only | Every screen, looked at as a newcomer | Covered saucer, crowded words, cut-off pictures |
+| One on documents | Every number and claim against the code | 25 statements that were no longer true (`914a086`) |
+
+## What was wrong, and is fixed
+
+Each fix has a test that failed first. The points, the lives and the timing of the looks are as they were, but for one: a new prize cow now really comes 12 s after one is taken.
+
+**What could spoil a visit or a day**
+
+| What happened | Commit |
+|---|---|
+| In "press to hold", a press in the tumble after a catch lit the beam by itself when the tumble ended: a second life gone in 20 of 20 tries. A button kept down got no LET GO, and the night ended after 20 s | `8b07e94` |
+| A pad leaning on its stick at 31–50 % was never given up on and flew the saucer at full speed | `eca1811` |
+| A trembling stick flicked through the operator menu, the letters of a name and the settings up to 30 times a second | `c75b702` |
+| After a restart over a full table, today's ten names were gone from the board | `74055de` |
+| A scores file held by another program could bring the old names back after Reset scores, or cost the last save | `fef3983`, `dfb6c3a` |
+| A power cut in the middle of saving put the operator's settings back to the defaults | `5892906` |
+| A row cut off in the session log swallowed the next night | `41a5f78`, `27f37ee` |
+| On the website, one touch on a computer with a touch screen killed the mouse for good | `3cc9aae` |
+| On a phone, a slanted push changed the letter and moved to the next box at once | `f02158c`, `7a93f0d` |
+
+**What a visitor sees**
+
+| What happened | Commit |
+|---|---|
+| The demo's caption covered the saucer and the pilot | `5d6174c`, `d6762ee` |
+| One passing press on an abandoned report put "AAA" on the board | `4453c67` |
+| "HE SAW THE BEAM" was gone before it could be read: now two seconds | `87e74c2` |
+| Words lay over the saucer, the lit window's sign and the stamp | `cc56f0e` |
+| "3× MOO" and "double moo", "LONG JOHNS" and "trousers", "PRIZE COW" and "prize" were the same things | `f835a6d` |
+| Cows on the report ran into each other at full HD; dots ran into wide names on the board | `4e56899`, `d2fb2f4` |
+| HOLD was said to the title's own bot, and to people who do hold | `4dbd30a` |
+| A stick pushed up flew the saucer sideways; a trembling one kept an empty night going | `6b23c98`, `3ca8d48` |
+| The beam could light again in the last frame of the third catch | `3414d4a` |
+| A report still up at midnight counted for the day before | `ccac307` |
+| On a slow keyboard a held Cmd+Q counted as a second press. The question now says "wait a second, then do it again" | `9a28a74` |
+| The prompt said SPACE to someone who had just touched the screen | `84eeca3` |
+| The web page: the failed loading screen did not fit, the loader taught "hold" on a stand set to "press", the BEAM button did not look like the one the prompts draw, clicks beside the field did nothing, the beam went off when one of two fingers lifted | `bd6c2d8`, `f35a9f4`, `c175338`, `485a1f9`, `1de2f53`, `edacd07` |
+
+## The fixed build
+
+| Check | Result |
+|---|---|
+| Tests | 530 of 530 on the Mac (`cc221b0`); 526 of 526 on Linux, three times (`401692f`) |
+| Nights in a row | 1,000 on the Mac, clean: objects and memory flat |
+| Chromium | every ordinary scenario passed. One check of the title's timing failed on a busy Mac: the check's own clock was wrong, not the game's (7 s each time); corrected |
+| WebKit, the engine of Safari | 331 checks, no failure |
+| Flashes, WCAG 2.3.1 | at most 10 of 66 parts of the picture flash more than three times a second (16 would fail) |
+
+A last round took what the first had left: a word pushed aside no longer ends up over the saucer at the edge of the field, words in a crowd stand two units apart, the first tap on a computer with a touch screen is already a press, and zeros left by a power cut no longer end the report on the log (`cc221b0`).
+
+## Left as it is
+
+- After Reset scores the old names can come back only if another program holds the file **and** the disk is full.
+- The takes for the video show the old screens ([video-plan.md](video-plan.md)); gallery pictures 4, 5 and 6 are new.
+
+## Numbers corrected
+
+The night lengths of the simulated newcomers in [qa-2026-12-24-play.md](qa-2026-12-24-play.md) were measured before the third catch got its own second. With it they are one second longer: 27.1, 27.2, 43.3, 63.2 and 80.3 s. Parked at the right edge the same player scores 28 and is busted in 24 % of nights (the report says 29 and 22 %).

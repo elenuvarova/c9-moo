@@ -4,11 +4,11 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 
 | Claim | Value (23 Dec unless dated) | Source |
 |---|---|---|
-| Automated tests | 446, 0 failing (12 Dec: 307; 23 Dec: 395; 24 Dec, morning: 407, noon: 410) | the whole of `tests/`, its four folders side by side, on `8f4e6ef` on 24 Dec: 216 + 158 + 43 + 29; on GitHub's Windows machine at `3a40b36`: 446 and 0 |
-| Test files | 35 | `ls tests/*/test_*.gd \| wc -l` |
+| Automated tests | 530, 0 failing (12 Dec: 307; 23 Dec: 395; 24 Dec, morning: 407, noon: 410, afternoon: 446) | the whole of `tests/`, its four folders side by side, on `cc221b0` on 24 Dec: 236 core + 60 game + 44 ui + 190 app; on Linux at `401692f`: 526 and 0, three times; on Windows last at `3a40b36`: 446 and 0 |
+| Test files | 36 | `ls tests/*/test_*.gd \| wc -l` |
 | Commits | 149 at `8039864` (24 Dec) | `git rev-list --count HEAD` |
 | Built from 8 to 24 December 2026 | empty project `af79f30` on 8 Dec; commits per day on 8, 9, 10, 11, 12, 13, 23 and 24 Dec: 1 / 13 / 42 / 5 / 25 / 2 / 28 / 33 at `8039864` (the game's own code last changed on 24 Dec, in `8f4e6ef`) | `git log --format=%ad --date=short \| sort \| uniq -c` |
-| Lines of GDScript in `scripts/` | 6,307 | `cat scripts/*/*.gd \| wc -l` |
+| Lines of GDScript in `scripts/` | 6,684 | `cat scripts/*/*.gd \| wc -l` |
 | Sprites and sounds | 36 sprite files, 15 effects, 1 music theme (52) | `ls assets/sprites/*.png`, `assets/audio/sfx/*.wav`, `assets/audio/music/` |
 | Every sprite and sound is PixelLab output or a PixelLab edit, except the effect `nerves.wav` (`tools/make_nerves_sound.py`, 24 Dec); logo built in Figma; icon composed by a script | | `assets/ASSETS.md`, `git log` per file (each sprite has one add commit) |
 | Soak: 3000 booth cycles on the fixed build | `RESULT clean after 3000 runs`, nodes 21, objects 1823–1826, orphans 0, 469 s | `tools/soak.sh 3000`, 12 Dec 03:07, code as at `512671e` |

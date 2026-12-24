@@ -54,7 +54,7 @@ UFOs stealing cattle is an old joke, and there are games about it. Moo's own par
 
 Godot 4.7.2 and GDScript in **JetBrains Rider**, with Claude running inside Rider through **JetBrains Air**, and in a terminal session on the same project, as the agent that wrote the code.
 
-The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by 446 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
+The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by 530 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
 
 Elena Uvarova decided what the game is: the moon bluff out of three proposals, the kawaii art style out of five, the fixes after each review. Claude, in JetBrains Air, wrote the code, the tests and the tools, and generated the sprites and sounds in PixelLab (one effect with a script of its own), picking most of them itself when Elena asked it to. `AI_SHOWCASE.md` logs every task with who decided.
 
@@ -71,7 +71,7 @@ The booth shell (screens, leaderboard, operator menu, second-monitor window, soa
 
 - A complete booth loop, from attract to leaderboard and back, with no reset between players, playable in a browser and as a desktop build.
 - Warnings that work without colour and without sound: every one is also a shape and a movement, checked under simulated colour blindness; the beam cannot flash more than three times a second, and the whole picture passes the flash test of WCAG 2.3.1.
-- 446 automated tests, all green on macOS and on Windows. On 12 Dec an agent broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
+- 530 automated tests, all green on macOS and on Linux; on Windows the 446 of the afternoon of 24 Dec were. On 12 Dec an agent broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
 - 3000 booth cycles in a row with flat node and object counts, on 12 Dec and again on 23 Dec.
 
 ## What we learned
