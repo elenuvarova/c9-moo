@@ -1028,3 +1028,39 @@ func test_a_forgotten_menu_closes_under_a_trembling_stick() -> void:
 	for i in roundi(Main.OPERATOR_IDLE) + 2:
 		m._process(1.0)
 	assert_bool(m.is_operator_menu_open()).is_false()
+
+
+func test_the_prompt_follows_a_touch_or_a_gamepad_within_a_moment() -> void:
+	# On the website a computer with a touch screen shows its BEAM button at the first touch,
+	# and a gamepad may be plugged in while the title is up: the screen does not change.
+	var m := _main()
+	ScreenKit.button_word = "STALE"
+	for i in 30:
+		m._process(DT)
+	assert_str(ScreenKit.button_word).is_empty()
+
+
+func test_every_screen_names_the_button_anew() -> void:
+	var m := _main()
+	ScreenKit.button_word = "STALE"
+	_tap(m)
+	assert_str(ScreenKit.button_word).is_empty()
+
+
+func test_the_report_pays_by_the_nights_own_points() -> void:
+	var m := _main()
+	m.tuning = m.tuning.duplicate(true) as Tuning
+	m.tuning.kind_points[Liftable.Kind.CALF] = 3
+	_tap(m)
+	m.arena.run_finished.emit(25, &"dawn")
+	assert_int((m.get("_view") as MissionReportView).kind_points[Liftable.Kind.CALF]).is_equal(3)
+
+
+func test_qa_state_says_when_the_board_takes_the_button() -> void:
+	var m := _main()
+	_tap(m)
+	m.arena.run_finished.emit(0, &"no_lives")
+	var flow := _flow(m)
+	flow.tick(6.1, _idle(6.1))
+	flow.tick(0.6, _idle(0.6))
+	assert_bool(m.qa_state()["takes_press"]).is_true()

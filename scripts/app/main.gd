@@ -61,6 +61,9 @@ var _menu_idle := 0.0
 var _menu_unpressed := 0.0
 var _menu_input := []
 var _menu_way := Vector2i.ZERO
+## The prompt asks again this often what the visitor's button is called.
+const NAME_BUTTON_EVERY := 0.25
+var _name_button_wait := 0.0
 var _esc_was_down := false
 ## --grab=<dir>: the game saves every frame it draws as a PNG there, plus
 ## sounds.csv and ufo.csv, with its window minimised. macOS skips drawing a
@@ -308,6 +311,9 @@ func _process(delta: float) -> void:
 		_quit_note.visible = false
 	if grab_dir != "":
 		_grab.call_deferred()
+	_name_button_wait -= delta
+	if _name_button_wait <= 0.0:
+		_name_the_button()
 	var input: Dictionary = input_source.call()
 	if qa:
 		_report_qa(delta)
@@ -589,6 +595,7 @@ static func button_word(web: bool, pad: bool, gamepads: int) -> String:
 
 
 func _name_the_button() -> void:
+	_name_button_wait = NAME_BUTTON_EVERY
 	var web := OS.has_feature("web")
 	var pad := web and bool(JavaScriptBridge.eval("!!window.mooPad", true))
 	ScreenKit.button_word = button_word(web, pad, Input.get_connected_joypads().size())

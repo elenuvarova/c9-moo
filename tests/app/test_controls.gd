@@ -402,3 +402,16 @@ func test_a_diagonal_push_still_goes_both_ways() -> void:
 	Controls.read(1)
 	assert_float(move.x).is_greater(0.5)
 	assert_float(move.y).is_less(-0.5)
+
+
+func test_a_click_after_focus_was_lost_on_a_stuck_mouse_counts() -> void:
+	_send(_click(true))
+	await _frames()
+	Controls.read(0)
+	assert_bool(Controls.read(Controls.STUCK_MSEC)["beam"]).is_false()
+	Controls.release_keys()
+	_send(_click(true)) # the button-up went to the other window
+	await _frames()
+	assert_bool(Controls.read(Controls.STUCK_MSEC + 1000)["beam"]).is_true()
+	_send(_click(false))
+	Controls.read(Controls.STUCK_MSEC + 1001)
