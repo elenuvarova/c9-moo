@@ -6,6 +6,9 @@ const MAX_ENTRIES := 100
 const SECONDS_PER_DAY := 24 * 60 * 60
 
 var _entries: Array[Dictionary] = []
+## Names the last reset, "" if there never was one. A saved copy that does not
+## carry it was written before that reset.
+var cleared := ""
 
 
 ## Adds a score and returns its place among the scores set at or after
@@ -76,18 +79,33 @@ func place_for(score: int, since_unix := 0) -> int:
 
 func clear() -> void:
 	_entries.clear()
+	# Not a count: a table that never saw the file must not arrive at the same one.
+	cleared = "%d-%d" % [int(Time.get_unix_time_from_system()), randi()]
+
+
+## True if `other` holds nothing this table's last reset did not wipe.
+func wiped(other: ScoreTable) -> bool:
+	return cleared != "" and other.cleared != cleared
 
 
 ## Takes in the scores of `other` that this table does not have. Two records
-## are the same score if name, score, time and pilot all match.
+## are the same score if name, score, time and pilot all match. A table from
+## before a reset gives nothing.
 func merge(other: ScoreTable, keep_since := 0) -> void:
+	if wiped(other):
+		return
+	if cleared == "":
+		cleared = other.cleared
 	for entry in other._entries:
 		if not _entries.any(func(mine: Dictionary) -> bool: return mine == entry):
 			_insert_entry(entry.duplicate(), keep_since)
 
 
 func to_json() -> String:
-	return JSON.stringify({"version": 1, "entries": _entries})
+	var data := {"version": 1, "entries": _entries}
+	if cleared != "":
+		data["cleared"] = cleared
+	return JSON.stringify(data)
 
 
 ## True if `text` is a saved table, however few of its records are usable.
@@ -104,6 +122,8 @@ static func from_json(text: String) -> ScoreTable:
 	var records: Variant = parser.data.get("entries", null)
 	if not records is Array:
 		return table
+	if parser.data.get("cleared") is String:
+		table.cleared = parser.data["cleared"]
 	for record in records:
 		if not record is Dictionary:
 			continue

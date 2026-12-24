@@ -101,7 +101,11 @@ func submit(name: String, score: int, pilot := Pilots.DEFAULT) -> int:
 func reset() -> void:
 	_take_in_unread()
 	table.clear()
-	_save()
+	# A disk too full to say so must not leave the old scores to come back.
+	# Removing needs no room.
+	if not _save():
+		for old: String in [path, path + ".bak", path + ".tmp"]:
+			_remove(old)
 	changed.emit()
 
 
@@ -114,26 +118,33 @@ func today_start() -> int:
 	return _today
 
 
-func _save() -> void:
+## False if nothing new could be written.
+func _save() -> bool:
 	var temp_path := path + ".tmp"
 	var text := table.to_json()
 	if not _write(temp_path, text):
-		return
+		return false
 	# A full disk takes the bytes without a word (the engine does not report a
 	# failed flush): the save counts only if the file reads back whole.
 	if _read(temp_path) != text:
 		push_warning("score table write failed, the disk may be full: %s" % path)
-		_remove_temp(temp_path)
-		return
+		_remove(temp_path)
+		return false
+	# A copy from before a reset must never be there to fall back on.
+	var kept := _read(path + ".bak")
+	if ScoreTable.is_table(kept) and table.wiped(ScoreTable.from_json(kept)):
+		_remove(path + ".bak")
 	# Windows deletes the old file before moving the new one in, so the last
 	# save is kept as .bak: at every moment one whole copy is on the disk.
 	# Only a whole table becomes the copy: an emptied or unreadable file must
 	# not replace a good one.
-	if ScoreTable.is_table(_read(path)):
+	var old := _read(path)
+	if ScoreTable.is_table(old) and not table.wiped(ScoreTable.from_json(old)):
 		_rename(path, path + ".bak")
 	var error := _rename(temp_path, path)
 	if error != OK:
 		push_warning("score table replace failed, kept as %s" % temp_path)
+	return true
 
 
 ## Puts `text` in a file. False if the disk says it could not.
@@ -148,10 +159,10 @@ func _write(file_path: String, text: String) -> bool:
 	file.close()
 	if write_error != OK:
 		push_warning("score table write failed: %s" % path)
-		_remove_temp(file_path)
+		_remove(file_path)
 		return false
 	return true
 
 
-func _remove_temp(temp_path: String) -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
+func _remove(file_path: String) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file_path))

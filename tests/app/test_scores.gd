@@ -312,3 +312,72 @@ func test_todays_names_survive_a_restart_over_a_full_table() -> void:
 	later.path = PATH
 	later.load_table()
 	assert_int(later.table.top(20, later.today_start()).size()).is_equal(10)
+
+
+func _damage(text := "{broken") -> void:
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func test_a_reset_while_the_file_is_held_survives_a_restart() -> void:
+	_saved(["ABC", "DEF"])
+	_held().reset()
+	assert_array(_names()).is_empty()
+	# Still held: the names of the next sessions are kept, the old ones stay gone.
+	_held().submit("GHI", 30)
+	_held().submit("JKL", 40)
+	assert_array(_names()).is_equal(["JKL", "GHI"])
+
+
+func test_a_damaged_file_after_a_reset_does_not_bring_the_old_scores_back() -> void:
+	for damage in ["", "{broken"]:
+		before_test()
+		_saved(["ABC", "DEF"]).reset()
+		_damage(damage)
+		assert_array(_names()).override_failure_message("after '%s'" % damage).is_empty()
+
+
+func test_the_save_after_a_held_reset_does_not_keep_the_old_scores_as_the_copy() -> void:
+	_saved(["ABC", "DEF"])
+	_held().reset()
+	var scores := Scores.new()
+	scores.path = PATH
+	scores.load_table()
+	scores.submit("GHI", 30)
+	_damage()
+	assert_array(_names()).is_empty()
+
+
+func test_a_reset_while_the_file_is_locked_still_clears_it_later() -> void:
+	var scores := _locked()
+	scores.reset() # not yet let go: nobody knows what is in the file
+	scores.locked = false
+	scores.submit("GHI", 30)
+	assert_array(_names()).is_equal(["GHI"])
+
+
+func test_names_from_a_locked_session_join_the_table_saved_after_a_reset() -> void:
+	_saved(["ABC"]).reset()
+	_saved(["DEF"])
+	var scores := LockedScores.new()
+	scores.path = PATH
+	scores.load_table() # reads .bak; the file itself is held all session
+	scores.submit("GHI", 30)
+	assert_array(_names()).is_equal(["GHI", "DEF"])
+
+
+## A full disk that does say so: nothing can be written.
+class UnwritableScores extends Scores:
+	func _write(_file_path: String, _text: String) -> bool:
+		return false
+
+
+func test_a_reset_on_a_full_disk_still_removes_the_old_scores() -> void:
+	for scores: Scores in [UnwritableScores.new(), FullDiskScores.new()]:
+		before_test()
+		_saved(["ABC", "DEF"])
+		scores.path = PATH
+		scores.load_table()
+		scores.reset()
+		assert_array(_names()).is_empty()
