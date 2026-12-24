@@ -110,7 +110,9 @@ static func _beam_is_fresh(now: int, night: bool) -> bool:
 ## frames is no longer held, but still counts for this one.
 static func read(now := Time.get_ticks_msec(), night := false) -> Dictionary:
 	var fresh := _beam_is_fresh(now, night)
-	var move := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
+	# Each axis with its own dead zone. get_vector() has one for both together, and
+	# then a push up that leans sideways by a hair flies the saucer.
+	var move := Vector2(Input.get_axis(&"move_left", &"move_right"), Input.get_axis(&"move_up", &"move_down")).limit_length(1.0)
 	var others := _move_without_stuck_pads(now, night)
 	if others != Vector2.INF:
 		move = others

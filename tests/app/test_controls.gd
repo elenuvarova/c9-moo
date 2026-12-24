@@ -378,3 +378,27 @@ func test_a_pad_leaning_a_little_is_given_up_on_like_one_lying_on_its_stick() ->
 		Controls.read(Controls.STUCK_MSEC + 1000)
 		assert_float(first.x).override_failure_message("lean %s" % lean).is_not_equal(0.0)
 		assert_float(later.x).override_failure_message("lean %s" % lean).is_equal(0.0)
+
+
+func test_a_stick_pushed_up_or_down_does_not_fly_sideways() -> void:
+	# Nobody pushes a stick perfectly straight; the saucer flies at full speed whatever the size of the push.
+	for push: Vector2 in [Vector2(0.05, -1.0), Vector2(-0.2, 0.9), Vector2(0.28, 0.8)]:
+		_stick(0, push.x, push.y)
+		await _frames()
+		var move: Vector2 = Controls.read(0)["move"]
+		_stick(0, 0.0)
+		await _frames()
+		Controls.read(1)
+		assert_float(move.x).override_failure_message(str(push)).is_equal(0.0)
+		assert_float(absf(move.y)).override_failure_message(str(push)).is_greater(0.5)
+
+
+func test_a_diagonal_push_still_goes_both_ways() -> void:
+	_stick(0, 0.7, -0.7)
+	await _frames()
+	var move: Vector2 = Controls.read(0)["move"]
+	_stick(0, 0.0)
+	await _frames()
+	Controls.read(1)
+	assert_float(move.x).is_greater(0.5)
+	assert_float(move.y).is_less(-0.5)
