@@ -503,3 +503,34 @@ func test_a_report_that_is_up_at_midnight_counts_for_the_new_day() -> void:
 	flow.tick(6.1, _flow_input())
 	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
 	assert_int(flow.place).is_equal(1)
+
+
+func test_a_passer_by_who_presses_once_on_an_abandoned_report_leaves_no_name() -> void:
+	var saved := []
+	var flow := _flow()
+	flow.name_confirmed.connect(func(name: String, _score: int) -> void: saved.append(name))
+	_start(flow)
+	flow.run_finished(11, &"idle", 100)
+	flow.tick(1.1, _flow_input())
+	flow.tick(DT, _flow_input(true))
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+	for i in 100:
+		if flow.screen == BoothFlow.Screen.NAME:
+			flow.tick(1.0, _flow_input())
+	assert_array(saved).is_empty()
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.BOARD)
+
+
+func test_somebody_who_starts_a_name_on_an_abandoned_report_keeps_it() -> void:
+	var saved := []
+	var flow := _flow()
+	flow.name_confirmed.connect(func(name: String, _score: int) -> void: saved.append(name))
+	_start(flow)
+	flow.run_finished(11, &"idle", 100)
+	flow.tick(1.1, _flow_input())
+	flow.tick(DT, _flow_input(true))
+	flow.tick(DT, _flow_input(false, Vector2.UP))
+	for i in 100:
+		if flow.screen == BoothFlow.Screen.NAME:
+			flow.tick(1.0, _flow_input())
+	assert_array(saved).is_equal(["BAA"])

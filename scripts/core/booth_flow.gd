@@ -34,6 +34,8 @@ var _idle_time := 0.0
 ## The direction last seen on the name screen, rounded so a worn stick that
 ## trembles does not look like a player.
 var _name_dir := Vector2i.ZERO
+## Somebody has moved or pressed on this name screen.
+var _name_touched := false
 var _was_pressed := true
 ## Left/right as last seen on the attract screen. A push counts only after
 ## the stick was centred: PILOT_WAIT on arrival, so a stick still pushed from
@@ -99,13 +101,18 @@ func tick(dt: float, input: Dictionary) -> void:
 			var name_dir := Vector2i(roundi(move.x), roundi(move.y))
 			if name_dir != _name_dir or press:
 				_idle_time = 0.0
+				_name_touched = true
 			else:
 				_idle_time += delta
 			_name_dir = name_dir
 			if picker.tick(delta, move, press):
 				_finish_name()
 			elif name_seconds_left() <= 0:
-				_finish_name()
+				if last_cause == &"idle" and not _name_touched:
+					# One press by somebody passing an abandoned report: nobody's "AAA".
+					_show(Screen.BOARD)
+				else:
+					_finish_name()
 		Screen.BOARD:
 			if press or screen_time + _EPS >= _tuning.board_time:
 				to_attract()
@@ -208,7 +215,8 @@ func _show(next: Screen) -> void:
 	screen = next
 	screen_time = 0.0
 	_idle_time = 0.0
-	_name_dir = Vector2i.ZERO
+	_name_dir = Vector2i(roundi(_move.x), roundi(_move.y))
+	_name_touched = false
 	_pilot_dir = PILOT_WAIT
 	_rest = 0.0
 	_armed = false
