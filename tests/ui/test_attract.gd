@@ -34,3 +34,16 @@ func test_in_press_to_hold_mode_the_words_say_press() -> void:
 	assert_array(Array(Attract.rules(true))).is_equal(["PRESS: beam a cow up", "LIT WINDOW: press again, be the moon"])
 	for line in Attract.rules(true):
 		assert_float(Style.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x).is_less(228.0)
+
+
+func test_the_demo_strip_leaves_the_saucer_its_words_and_the_farm_in_view() -> void:
+	var tuning := Tuning.new()
+	var strip := Attract.STRIP
+	assert_bool(Rect2(0, 0, 320, 180).encloses(strip)).is_true()
+	# Cows, the dog and the junk stand on the ground line; the kennel reaches a unit below it.
+	assert_float(strip.position.y).is_greater_equal(tuning.ground_y + 1.0)
+	# Both lines of words lie inside the strip: the caption's capitals are 7 units, the prompt's button 8.
+	var lines := Attract.strip_lines()
+	assert_float(lines.x - 7.5).is_greater_equal(strip.position.y)
+	assert_float(lines.y - 9.0).is_greater_equal(lines.x)
+	assert_float(lines.y).is_less_equal(strip.end.y)

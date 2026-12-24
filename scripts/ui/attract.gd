@@ -12,9 +12,10 @@ var run_source: Callable = func() -> Run: return null
 ## The operator's "press to hold" mode: the words say press, not hold.
 var toggle_hold := false
 
-## The demo strip sits at the top, over the sky: the cows, the house and the
-## kennel are all below it, and the saucer flies just under it.
-const STRIP := Rect2(0, 12, 320, 26)
+## The demo strip lies along the bottom, over the grass under the ground line:
+## every cow, the dog, the house and the saucer with its words stay in view.
+## At the top it covered the saucer's dome and pilot.
+const STRIP := Rect2(0, 161, 320, 19)
 
 ## The title's logo, stuck on afresh each time the title comes round.
 var _logo: StickerLogo
@@ -38,6 +39,11 @@ static func rules(toggle: bool) -> PackedStringArray:
 	if toggle:
 		return PackedStringArray(["PRESS: beam a cow up", "LIT WINDOW: press again, be the moon"])
 	return PackedStringArray(["HOLD: beam a cow up", "LIT WINDOW: let go, be the moon"])
+
+
+## Baselines of the strip's caption and its prompt.
+static func strip_lines() -> Vector2:
+	return Vector2(STRIP.position.y + 9, STRIP.position.y + 18)
 
 
 func caption() -> String:
@@ -82,11 +88,11 @@ func _draw() -> void:
 ## The bot's night uncovered, with one strip: the caption and the prompt.
 func _draw_demo() -> void:
 	draw_rect(STRIP, Color(Style.SKY, 0.85))
-	draw_line(Vector2(0, STRIP.end.y), Vector2(ScreenKit.W, STRIP.end.y), Style.BAR_EDGE, 1.0)
+	draw_line(Vector2(0, STRIP.position.y), Vector2(ScreenKit.W, STRIP.position.y), Style.BAR_EDGE, 1.0)
 	var run := run_source.call() as Run
 	var warn := run != null and run.window_lit()
-	ScreenKit.text(self, caption(), Vector2(0, STRIP.position.y + 11), Style.SIZE, Style.LAMP if warn else Style.TEXT, ScreenKit.W)
-	ScreenKit.prompt(self, "PRESS", "TO PLAY", STRIP.position.y + 22)
+	ScreenKit.text(self, caption(), Vector2(0, strip_lines().x), Style.SIZE, Style.LAMP if warn else Style.TEXT, ScreenKit.W)
+	ScreenKit.prompt(self, "PRESS", "TO PLAY", strip_lines().y)
 
 
 func _draw_title() -> void:
