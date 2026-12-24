@@ -9,6 +9,7 @@ func before_test() -> void:
 	_remove(PATH)
 	_remove(TEMP_PATH)
 	_remove(PATH + ".bak")
+	_remove(PATH + ".new")
 	_clean_aside()
 
 
@@ -169,8 +170,8 @@ func test_a_reset_is_not_undone_by_the_copies() -> void:
 
 ## A disk where another program holds the scores file: it can be read, not replaced or moved.
 class HeldScores extends Scores:
-	func _rename(_from: String, _to: String) -> Error:
-		return ERR_FILE_CANT_WRITE
+	func _rename(from: String, to: String) -> Error:
+		return ERR_FILE_CANT_WRITE if from == path or to == path else super(from, to)
 
 
 func _held() -> Scores:
@@ -383,3 +384,41 @@ func test_a_reset_on_a_full_disk_still_removes_the_old_scores() -> void:
 		scores.load_table()
 		scores.reset()
 		assert_array(_names()).is_empty()
+
+
+## The file is held and the power goes while the next save is being written.
+class KilledScores extends HeldScores:
+	var dead := false
+	func _write(file_path: String, text: String) -> bool:
+		var file := FileAccess.open(file_path, FileAccess.WRITE)
+		file.store_string(text.left(25))
+		file.close()
+		dead = true
+		return false
+	func _rename(from: String, to: String) -> Error:
+		return ERR_FILE_CANT_WRITE if dead else super(from, to)
+	func _remove(file_path: String) -> void:
+		if not dead:
+			super(file_path)
+
+
+func test_a_save_that_fails_keeps_the_one_the_held_file_never_got() -> void:
+	var full := FullDiskScores.new()
+	full.arrives = 25
+	var killed := KilledScores.new()
+	for failing: Scores in [full, killed]:
+		before_test()
+		_saved(["ABC", "DEF"])
+		_held().reset()
+		_held().submit("GHI", 30)
+		failing.path = PATH
+		failing.load_table()
+		failing.submit("JKL", 40)
+		assert_array(_names()).is_equal(["GHI"])
+		assert_array(_names()).is_equal(["GHI"]) # and after one more restart
+
+
+func test_a_save_cut_off_before_it_became_the_tmp_is_recovered() -> void:
+	_saved(["ABC", "DEF"])
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(PATH), ProjectSettings.globalize_path(PATH + ".new"))
+	assert_array(_names()).is_equal(["DEF", "ABC"])

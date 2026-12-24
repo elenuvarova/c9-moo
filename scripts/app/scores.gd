@@ -2,7 +2,7 @@ class_name Scores
 extends RefCounted
 ## Loads and saves the score table while keeping the booth usable on I/O errors.
 ## Beside scores.json live .bak (the save before the last) and, only after a
-## save that could not finish, .tmp.
+## save that could not finish, .tmp (or .new, one step earlier).
 
 signal changed
 
@@ -14,15 +14,19 @@ var _today_until_msec := 0
 
 
 ## Reads the table. A save that never reached the file (cut off, or another
-## program held it) left a whole .tmp, which is newer than the file. A file that
+## program held it) left a whole .new or .tmp, newer than the file. A file that
 ## is missing, empty, damaged or locked falls back to the save before it (.bak).
 func load_table() -> void:
 	table = ScoreTable.new()
 	_unread = false
-	var newer := _read(path + ".tmp")
+	var newer_path := path + ".new"
+	var newer := _read(newer_path)
+	if not ScoreTable.is_table(newer):
+		newer_path = path + ".tmp"
+		newer = _read(newer_path)
 	var text := _read(path)
 	if ScoreTable.is_table(newer):
-		push_warning("scores taken from %s.tmp" % path)
+		push_warning("scores taken from %s" % newer_path)
 		table = ScoreTable.from_json(newer)
 		# The file it never replaced was held by another program all the last
 		# session, and may hold scores that session never saw.
@@ -104,7 +108,7 @@ func reset() -> void:
 	# A disk too full to say so must not leave the old scores to come back.
 	# Removing needs no room.
 	if not _save():
-		for old: String in [path, path + ".bak", path + ".tmp"]:
+		for old: String in [path, path + ".bak", path + ".tmp", path + ".new"]:
 			_remove(old)
 	changed.emit()
 
@@ -120,16 +124,21 @@ func today_start() -> int:
 
 ## False if nothing new could be written.
 func _save() -> bool:
-	var temp_path := path + ".tmp"
+	# Not straight into .tmp: while the file is held, .tmp is the only whole copy
+	# of what was saved since, and a write that fails or is cut off would empty it.
+	var new_path := path + ".new"
 	var text := table.to_json()
-	if not _write(temp_path, text):
+	if not _write(new_path, text):
 		return false
 	# A full disk takes the bytes without a word (the engine does not report a
 	# failed flush): the save counts only if the file reads back whole.
-	if _read(temp_path) != text:
+	if _read(new_path) != text:
 		push_warning("score table write failed, the disk may be full: %s" % path)
-		_remove(temp_path)
+		_remove(new_path)
 		return false
+	var temp_path := path + ".tmp"
+	if _rename(new_path, temp_path) != OK:
+		temp_path = new_path
 	# A copy from before a reset must never be there to fall back on.
 	var kept := _read(path + ".bak")
 	if ScoreTable.is_table(kept) and table.wiped(ScoreTable.from_json(kept)):
@@ -144,6 +153,9 @@ func _save() -> bool:
 	var error := _rename(temp_path, path)
 	if error != OK:
 		push_warning("score table replace failed, kept as %s" % temp_path)
+	elif temp_path == new_path:
+		# An older .tmp that could not be replaced must not be read as newer.
+		_remove(path + ".tmp")
 	return true
 
 
