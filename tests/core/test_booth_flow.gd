@@ -395,6 +395,33 @@ func test_picking_a_pilot_brings_the_title_back() -> void:
 	assert_int(flow.attract_phase()).is_equal(BoothFlow.AttractPhase.TITLE)
 
 
+func test_a_stick_trembling_at_half_its_travel_is_one_push_and_the_title_moves_on() -> void:
+	var flow := _flow()
+	flow.tick(DT, _flow_input())
+	var changes := 0
+	var last := flow.pilot
+	# A worn stick resting near half its travel: a little under or over, frame after frame.
+	for i in 600: # ten seconds, longer than the title stays
+		flow.tick(DT, _flow_input(false, Vector2(0.45 if i % 2 == 0 else 0.55, 0.0)))
+		changes += int(flow.pilot != last)
+		last = flow.pilot
+	assert_int(changes).is_equal(1)
+	assert_int(flow.attract_phase()).is_equal(BoothFlow.AttractPhase.DEMO)
+
+
+func test_a_stick_counts_as_let_go_only_near_its_centre() -> void:
+	var flow := _flow()
+	flow.tick(DT, _flow_input())
+	flow.tick(DT, _flow_input(false, Vector2(1.0, 0.0)))
+	assert_str(String(flow.pilot)).is_equal("cyclops")
+	flow.tick(DT, _flow_input(false, Vector2(0.3, 0.0))) # eased off, not let go
+	flow.tick(DT, _flow_input(false, Vector2(1.0, 0.0)))
+	assert_str(String(flow.pilot)).is_equal("cyclops")
+	flow.tick(DT, _flow_input(false, Vector2(0.1, 0.0))) # let go
+	flow.tick(DT, _flow_input(false, Vector2(1.0, 0.0)))
+	assert_str(String(flow.pilot)).is_equal("grey")
+
+
 func test_the_pilot_stays_for_the_night_and_the_next_player() -> void:
 	var flow := _flow()
 	flow.tick(DT, _flow_input(false, Vector2.LEFT))

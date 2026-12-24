@@ -37,6 +37,10 @@ var _was_pressed := true
 ## the stick was centred: PILOT_WAIT on arrival, so a stick still pushed from
 ## the night does not pick a pilot on the way back.
 const PILOT_WAIT := 2
+## A push counts from half the stick's travel, and the stick counts as let go
+## only below this: one that trembles around the half-way point is one push,
+## not a new pilot every frame with the title never moving on.
+const PILOT_REST := 0.25
 var _pilot_dir := 0
 ## The stick as of the last tick: what is held when a screen opens.
 var _move := Vector2.ZERO
@@ -71,7 +75,11 @@ func tick(dt: float, input: Dictionary) -> void:
 	match screen:
 		Screen.ATTRACT:
 			# One pilot per push, so holding a direction does not spin the list.
-			var dir := signi(roundi(move.x))
+			var dir := _pilot_dir
+			if absf(move.x) >= 0.5:
+				dir = signi(roundi(move.x))
+			elif absf(move.x) < PILOT_REST:
+				dir = 0
 			if dir != 0 and _pilot_dir == 0:
 				pilot = Pilots.step(pilot, dir)
 				screen_time = 0.0 # back to the title, where the pilot is shown
