@@ -199,7 +199,7 @@ async function session(browser, port, out, name, opts = {}) {
 		up: (k) => page.keyboard.up(k),
 		async press(k, ms = 100) { await page.keyboard.down(k); await sleep(ms); await page.keyboard.up(k); },
 		// A new screen takes the button only after it has rested for half a second.
-		async start() { await sleep(650); await s.press("Space"); const st = await s.until((x) => x.screen === "play", 4, "a night starts"); await sleep(300); return st; },
+		async start() { await sleep(650); await s.press("Space"); const st = await s.until((x) => x.screen === "play" && !x.button, 4, "a night starts and the start press is let go"); await sleep(300); return st; }, // the first night of a page stands still for a third of a second: a press let go and made again inside it is one press to the game
 		// Hold Esc for two seconds: the operator menu.
 		async menu() { await s.down("Escape"); const st = await s.until((x) => x.menu, 5, "the operator menu opens"); await s.up("Escape"); await sleep(150); return st; },
 		touches: (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((p) => ({ ...p, radiusX: 4, radiusY: 4, force: 1 })) }),
