@@ -57,8 +57,8 @@ for f in index.html index.js index.pck index.wasm; do
 done
 
 # The build must be exactly the commit it is published as: nothing edited while it exported.
-if [ -n "$(git -C "$GAME" status --porcelain)" ] || ! grep -q "^$REV " "$GAME/build.txt"; then
-	echo "The game repo changed during the export (build.txt: $(cat "$GAME/build.txt")); run again" >&2
+if [ -n "$(git -C "$GAME" status --porcelain)" ] || ! grep -q "^$REV " "$GAME/build/build.txt"; then
+	echo "The game repo changed during the export (build/build.txt: $(cat "$GAME/build/build.txt" 2>/dev/null)); run again" >&2
 	exit 1
 fi
 

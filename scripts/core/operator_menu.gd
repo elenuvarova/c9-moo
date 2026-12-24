@@ -117,10 +117,11 @@ func rows() -> Array:
 
 
 ## Which commit this booth runs: tools/export.sh writes res://build.txt
-## ("<commit> <date>") into every export; the editor and tests have none.
+## ("<commit> <date>") into every export it makes and takes the file away
+## again; the editor, the tests and an export made from the editor have none.
 static func build_label(text: String) -> String:
 	var line := text.strip_edges()
-	return "build " + line if line != "" else "not an exported build"
+	return "build " + line if line != "" else "no build stamp: not made by tools/export.sh"
 
 
 static func read_build_label() -> String:

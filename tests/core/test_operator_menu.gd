@@ -96,6 +96,7 @@ func test_hold_row_speaks_of_the_beam() -> void:
 	assert_str(m.rows()[OperatorMenu.Item.HOLD][1]).is_equal("press to hold, press to let go")
 
 
-func test_the_build_line_names_the_commit_or_says_it_is_not_an_export() -> void:
+func test_the_build_line_names_the_commit_or_says_there_is_no_stamp() -> void:
 	assert_str(OperatorMenu.build_label("17c257a 2026-12-12\n")).is_equal("build 17c257a 2026-12-12")
-	assert_str(OperatorMenu.build_label("")).is_equal("not an exported build")
+	# The editor, the tests, and an export made from the Godot editor: none has a stamp.
+	assert_str(OperatorMenu.build_label("")).is_equal("no build stamp: not made by tools/export.sh")

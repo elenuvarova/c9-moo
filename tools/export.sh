@@ -59,6 +59,9 @@ case "$WHICH" in web|all) python3 tools/make_web_shell.py ;; esac
 # Which commit a booth runs: the operator menu shows build.txt (not in git; inside every .pck).
 # Written last, so anything the steps above regenerated shows as -dirty. Untracked files count.
 echo "$(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo -dirty) $(date +%Y-%m-%d)" > build.txt
+# The stamp leaves the project folder with this run: left there, a later export from the Godot
+# editor would pack it and name a commit it was not built from. It stays beside the builds.
+trap 'if [ $? -eq 0 ]; then mkdir -p build && mv -f build.txt build/build.txt; else rm -f build.txt; fi' EXIT
 
 case "$WHICH" in
 	web) export_one "Web" build/web/index.html ;;
