@@ -16,7 +16,7 @@ const ROOM := 38.0
 const STAMP_AT := 0.5
 const STAMP_CENTRE := Vector2(160, 32)
 
-static var _heights := {}
+static var _painted := {}
 
 var haul: Array[Dictionary] = []
 var score := 0
@@ -73,12 +73,19 @@ static func bonus_text(nerves_: int, doubles_: int) -> String:
 
 
 const PAID_GAP := 2.0
+const SMALL_COUNT := 8
+
+## The text size under a picture: a size down when "×99 +495" would run into
+## its neighbour.
+static func count_size(count: String, pay: String) -> int:
+	return Style.SIZE if count_width(count, pay) <= STEP - 2.0 else SMALL_COUNT
+
 
 ## The width of "×7 +14" under a picture.
-static func count_width(count: String, pay: String) -> float:
-	var w := Style.BODY.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x
+static func count_width(count: String, pay: String, size := Style.SIZE) -> float:
+	var w := Style.BODY.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	if pay != "":
-		w += PAID_GAP + Style.BODY.get_string_size(pay, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x
+		w += PAID_GAP + Style.BODY.get_string_size(pay, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	return w
 
 
@@ -93,13 +100,37 @@ static func growth(kind: Liftable.Kind, screen_scale: float) -> float:
 	return px / one
 
 
-## Rows of the sprite's first frame that hold any paint, kept after the first look.
-static func _height(kind: Liftable.Kind) -> float:
-	if not _heights.has(kind):
+## Units per texel a haul picture is drawn with. One that would reach into its
+## neighbour is shrunk to fit its place, whole pixels or not (cows at scale 2,
+## where whole pixels leave only twice the size or half of it).
+static func texel(kind: Liftable.Kind, screen_scale: float) -> float:
+	var whole := Style.texel_for(growth(kind, screen_scale), screen_scale)
+	return whole if _width(kind) * whole <= STEP else (STEP - 2.0) / _width(kind)
+
+
+## How wide the paint reaches, in texels, taken as even about the frame's middle.
+static func _width(kind: Liftable.Kind) -> float:
+	var frame := _frame(kind)
+	var used := _paint(kind)
+	return 2.0 * maxf(frame.x * 0.5 - used.position.x, used.end.x - frame.x * 0.5)
+
+
+static func _frame(kind: Liftable.Kind) -> Vector2i:
+	var texture: Texture2D = ScreenKit.sprites()[ScreenKit.kind_key(kind)]
+	return Vector2i(int(texture.get_size().x) / Style.frame_count(texture), int(texture.get_size().y))
+
+
+## The painted part of the first frame, kept after the first look.
+static func _paint(kind: Liftable.Kind) -> Rect2i:
+	if not _painted.has(kind):
 		var texture: Texture2D = ScreenKit.sprites()[ScreenKit.kind_key(kind)]
-		var frame := Vector2i(int(texture.get_size().x) / Style.frame_count(texture), int(texture.get_size().y))
-		_heights[kind] = float(texture.get_image().get_region(Rect2i(Vector2i.ZERO, frame)).get_used_rect().size.y)
-	return _heights[kind]
+		_painted[kind] = texture.get_image().get_region(Rect2i(Vector2i.ZERO, _frame(kind))).get_used_rect()
+	return _painted[kind]
+
+
+## Rows of the sprite's first frame that hold any paint.
+static func _height(kind: Liftable.Kind) -> float:
+	return float(_paint(kind).size.y)
 
 
 ## Base's remark on this night, as drawn.
@@ -119,13 +150,14 @@ func _draw() -> void:
 	for i in lines.size():
 		var at := cells[i]
 		var kind: Liftable.Kind = lines[i]["kind"]
-		ScreenKit.sprite(self, ScreenKit.kind_key(kind), at, growth(kind, screen_scale), 0)
+		ScreenKit.sprite(self, ScreenKit.kind_key(kind), at, 1.0, 0, 8.0, texel(kind, screen_scale))
 		var count := "×%d" % lines[i]["count"]
 		var pay := paid(kind, lines[i]["count"], kind_points)
-		var left := at.x - count_width(count, pay) * 0.5
-		ScreenKit.text(self, count, Vector2(left, at.y + 26.0), Style.SIZE, Style.TEXT)
+		var size := count_size(count, pay)
+		var left := at.x - count_width(count, pay, size) * 0.5
+		ScreenKit.text(self, count, Vector2(left, at.y + 26.0), size, Style.TEXT)
 		if pay != "":
-			ScreenKit.text(self, pay, Vector2(left + count_width(count, "") + PAID_GAP, at.y + 26.0), Style.SIZE, Style.GOLD)
+			ScreenKit.text(self, pay, Vector2(left + count_width(count, "", size) + PAID_GAP, at.y + 26.0), size, Style.GOLD)
 		var name := label(kind)
 		if name != "":
 			ScreenKit.text(self, name, Vector2(at.x - STEP * 0.5, at.y + 35.0), Style.SIZE, Style.MUTED, STEP)

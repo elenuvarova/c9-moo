@@ -59,7 +59,7 @@ func _rows(kind: Liftable.Kind, screen_scale: float) -> Vector2:
 	var texture: Texture2D = ScreenKit.sprites()[ScreenKit.kind_key(kind)]
 	var frame := Vector2(texture.get_size().x / Style.frame_count(texture), texture.get_size().y)
 	var used := texture.get_image().get_region(Rect2i(Vector2i.ZERO, Vector2i(frame))).get_used_rect()
-	var texel := Style.texel_for(MissionReportView.growth(kind, screen_scale), screen_scale)
+	var texel := MissionReportView.texel(kind, screen_scale)
 	var top := Style.snap(Vector2(160, MissionReportView.ROW_Y) - frame * texel * 0.5, screen_scale).y
 	return Vector2(top + used.position.y * texel, top + used.end.y * texel)
 
@@ -103,3 +103,27 @@ func test_the_report_uses_the_words_of_the_night() -> void:
 	assert_str(MissionReportView.label(K.PRIZE)).is_equal(Arena.cargo_word(K.PRIZE).to_lower())
 	# The bonus was two cows' or three cows' ("DOUBLE MOO", "3× MOO"): its line is true of both.
 	assert_str(MissionReportView.bonus_text(0, 3)).contains("moo").not_contains("double")
+
+
+func test_neighbouring_pictures_never_overlap() -> void:
+	# A phone held upright draws at scale 2, where the cows used to run into each other.
+	for screen_scale: float in [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 12.0]:
+		for kind: Liftable.Kind in K.values():
+			var texture: Texture2D = ScreenKit.sprites()[ScreenKit.kind_key(kind)]
+			var frame := Vector2i(int(texture.get_size().x) / Style.frame_count(texture), int(texture.get_size().y))
+			var used := texture.get_image().get_region(Rect2i(Vector2i.ZERO, frame)).get_used_rect()
+			# The paint's reach from the picture's centre, the wider side of the two.
+			var half := maxf(frame.x * 0.5 - used.position.x, used.end.x - frame.x * 0.5)
+			var wide := 2.0 * half * MissionReportView.texel(kind, screen_scale)
+			assert_float(wide).override_failure_message("%s at scale %d is %.1f wide" % [K.keys()[kind], screen_scale, wide]) \
+				.is_less_equal(MissionReportView.STEP)
+
+
+func test_counts_of_ninety_nine_do_not_collide() -> void:
+	var points := Tuning.new().kind_points
+	for kind: Liftable.Kind in K.values():
+		var pay := MissionReportView.paid(kind, 99, points)
+		var size := MissionReportView.count_size("×99", pay)
+		assert_float(MissionReportView.count_width("×99", pay, size)).is_less_equal(MissionReportView.STEP - 2.0)
+	# The usual counts keep the usual size.
+	assert_int(MissionReportView.count_size("×12", "+24")).is_equal(Style.SIZE)
