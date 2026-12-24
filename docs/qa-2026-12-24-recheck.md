@@ -1,6 +1,6 @@
 # The widest re-check, evening of 24 Dec 2026
 
-Elena asked for the most careful re-check agents can do, and then for everything it found to be fixed. Read on the build `3a40b36`, the one on moo.ontwrpn.com that evening; the fixes are the commits from `eca1811` on, not yet published.
+Elena asked for the most careful re-check agents can do, and then for everything it found to be fixed. Read on the build `3a40b36`, the one on moo.ontwrpn.com at the time; the fixes are the commits from `eca1811` on, on the site since the same evening as `e430527`.
 
 **These are scripts, simulated people and agents reading code, not people.** Nobody has played Moo at a booth yet, nothing was heard, and no real phone, gamepad or second monitor was used.
 
@@ -65,6 +65,8 @@ Each fix has a test that failed first. The points, the lives and the timing of t
 | Firefox, on Linux | 18 scenarios, no failure left. Two checks of the sound failed on a machine without a sound card and passed once it had a virtual one |
 | After the second reviewer's fixes | 56 checks in Chromium, 42 in WebKit, 300 nights in a row and 3 seeds of random presses: no failure |
 | Flashes, WCAG 2.3.1 | at most 10 of 66 parts of the picture flash more than three times a second (16 would fail) |
+| Live site | published from a fresh clone of `e430527` on Elena's word; the four main files are the same there and in the build. Headless and silent in Chromium, WebKit and an emulated phone: the page loads, a night starts, the first cow comes aboard, no errors. On the phone a finger closed the loader and a key played the night |
+| Mac and Windows builds | `build/`, stamp `acb1fc6`: the same game, only documents and a check changed after `e430527`. The Mac app built from `e430527` ran without a window and without an error. Nobody has run this `Moo.exe`: GitHub did not start the Windows stand-in (billing) |
 
 A last round took what the first had left: a word pushed aside no longer ends up over the saucer at the edge of the field, words in a crowd stand two units apart, the first tap on a computer with a touch screen is already a press, and zeros left by a power cut no longer end the report on the log (`cc221b0`).
 
