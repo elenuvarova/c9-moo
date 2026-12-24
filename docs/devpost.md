@@ -8,7 +8,7 @@ Every number below comes from the repository and is listed with its source in [c
 |---|---|
 | Working project (judge-accessible build) | <https://moo.ontwrpn.com> in any browser, keyboard or touch; macOS and Windows builds in a GitHub Release |
 | Code repository (public, open-source licence shown in the About panel) | <https://github.com/elenuvarova/c9-moo>, MIT, `.idea` and `.junie` committed |
-| Demo video (public on YouTube, under 3 minutes, showing the project working) | `~/Movies/Moo video/renders/moo-v1.0.mp4`; upload text below |
+| Demo video (public on YouTube, under 3 minutes, showing the project working) | not rendered yet: the latest cut is `~/Movies/Moo video/renders/moo-v0.3.mp4`, and it shows the screens as they were before 24 Dec; upload text below |
 | Text description: features, and which JetBrains tools did what | "About the project" and "JetBrains tools" below |
 | Methodology write-up | "Methodology" below |
 | Category | Category 3: Event Mini Game |
@@ -41,9 +41,9 @@ UFOs stealing cattle is an old joke, and there are games about it. Moo's own par
 ## What it does
 
 - **Hold to beam, let go to hide.** Arrows (or a stick) fly the saucer over the farm. Hold the one button and the beam pulls up whatever is below: calves, cows, the prize cow with a ribbon, and also chickens, the scarecrow, the long johns on the line and the dog.
-- **A warning that never lies.** Before every look the window lights, then a shadow grows behind the shutters for at least 0.6 seconds, then the farmer leans out. Let go in time and the cargo freezes in the air; keep the beam on and a slipper flies, the saucer tumbles, and the stamp says what you were caught with: `CAUGHT - PRIZE COW AT 84%`.
+- **A warning that never lies.** Before every look the window lights, then a shadow grows behind the shutters for at least 0.6 seconds, then the farmer leans out. Let go in time and the cargo freezes in the air; keep the beam on and a slipper flies, the saucer tumbles, and the stamp says why: `CAUGHT - HE SAW THE BEAM` the first time in a night, then what you were caught with, `CAUGHT - PRIZE COW AT 84%`.
 - **Greed is the game.** A cow that arrives while the window is already lit scores double (`NERVES x2`); two cows in one hold pay a `DOUBLE MOO`. Every hold is a choice between dropping the cow at 80 % and pushing on.
-- **One night, five hours, no tutorial.** A run is a night from 00:00 to the rooster at 05:00, 90 seconds by default. Each hour brings one new thing: fake lamps and chickens at 01:00, grandma with a candle in the attic at 02:00, a sleeping dog that barks if you beam too close at 03:00, a farmer who cannot sleep at 04:00.
+- **One night, five hours, no tutorial.** A run is a night from 00:00 to the rooster at 05:00, 90 seconds by default. Each hour brings something new: fake lamps, chickens and a prize cow at 01:00, grandma with a candle in the attic at 02:00, a sleeping dog that barks if you beam too close at 03:00, a farmer who cannot sleep at 04:00.
 - **A report from base.** After the night, the haul as pictures, the score, and one dry remark from base: "Wrong animal. Please re-read the briefing." "The dog has taken command of the ship." "It does not moo. We checked."
 - **Pick your pilot.** Left and right on the title choose one of four aliens to fly the saucer; the leaderboard shows each player's pilot beside the name.
 - **Made for a queue.** Three letters for the top ten, today's leaderboard, then back to an attract screen where a bot plays with captions ("SHH. YOU ARE THE MOON"). Nothing needs resetting between players. A second monitor shows today's top ten and the live score of the night in progress, so the people waiting watch along. Scores are a local file, so everything works with Wi-Fi off.
@@ -52,13 +52,13 @@ UFOs stealing cattle is an old joke, and there are games about it. Moo's own par
 
 ## How we built it
 
-Godot 4.7.2 and GDScript in **JetBrains Rider**, with Claude running inside Rider through **JetBrains Air** as the agent that wrote the code.
+Godot 4.7.2 and GDScript in **JetBrains Rider**, with Claude running inside Rider through **JetBrains Air**, and in a terminal session on the same project, as the agent that wrote the code.
 
 The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by 446 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
 
 Elena Uvarova decided what the game is: the moon bluff out of three proposals, the kawaii art style out of five, the fixes after each review. Claude, in JetBrains Air, wrote the code, the tests and the tools, and generated the sprites and sounds in PixelLab (one effect with a script of its own), picking most of them itself when Elena asked it to. `AI_SHOWCASE.md` logs every task with who decided.
 
-The booth shell (screens, leaderboard, operator menu, second-monitor window, soak test, web loader) comes from Elena's other entry, Quack, and is listed file by file in `docs/ported-from-quack.md`. The game itself is new.
+The booth shell (screens, leaderboard, operator menu, second-monitor window, soak test, the web page around the game) comes from Elena's other entry, Quack, and is listed file by file in `docs/ported-from-quack.md`. The game itself is new, and so is the loading screen.
 
 ## Challenges we ran into
 
@@ -70,13 +70,13 @@ The booth shell (screens, leaderboard, operator menu, second-monitor window, soa
 ## Accomplishments that we're proud of
 
 - A complete booth loop, from attract to leaderboard and back, with no reset between players, playable in a browser and as a desktop build.
-- Warnings that work without colour and without sound: every one is also a shape and a movement, checked under simulated colour blindness; the beam cannot flash more than three times a second.
+- Warnings that work without colour and without sound: every one is also a shape and a movement, checked under simulated colour blindness; the beam cannot flash more than three times a second, and the whole picture passes the flash test of WCAG 2.3.1.
 - 446 automated tests, all green on macOS and on Windows. On 12 Dec an agent broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
 - 3000 booth cycles in a row with flat node and object counts, on 12 Dec and again on 23 Dec.
 
 ## What we learned
 
-The cheapest tutorial is time. Because difficulty grows with the hours of the night, not with the score, every player sees every character in one run, one at a time. And with an agent writing the code, the scarce thing is decisions, so the plan, the reviews and every call are written down in the repository.
+The cheapest tutorial is time. Because difficulty grows with the hours of the night, not with the score, a player who lasts until dawn meets every character in one run, a few at a time. And with an agent writing the code, the scarce thing is decisions, so the plan, the reviews and every call are written down in the repository.
 
 ## What's next
 
@@ -113,7 +113,7 @@ Devpost asks for "a short explanation of your approach and how your tool solves 
 ```markdown
 The category asks for a booth game that is quick, understood with no tutorial, and survives a day of strangers. We designed from the queue backwards.
 
-**Understood in seconds.** One rule, and a picture that explains it: a lit window means "let go". The warning has three stages (lamp, shadow, look) and the shadow is never shorter than 0.6 s, so the game is fair to someone who has never played. Each hour of the night adds one new thing, alone, so the first ten seconds hold only a calf and a farmer. The attract screen shows a bot playing, with a caption for what it is doing.
+**Understood in seconds.** One rule, and a picture that explains it: a lit window means "let go". The warning has three stages (lamp, shadow, look) and the shadow is never shorter than 0.6 s, so the game is fair to someone who has never played. Each hour of the night adds something new, so the first one holds only calves, cows and one farmer, and he looks out no earlier than the sixth second. The attract screen shows a bot playing, with a caption for what it is doing.
 
 **Quick.** A night is 90 seconds (the operator can choose 1:00 to 2:30). Twenty seconds without input ends it. The report and the leaderboard stay six seconds each and the name screen saves itself after fifteen quiet seconds (a minute at most), so the next player never waits for someone who walked away.
 
@@ -128,7 +128,7 @@ Devpost asks for "a brief explanation of which JetBrains tools you used and what
 
 ```markdown
 - **JetBrains Rider**: the IDE of the whole project. The Godot project and its GDScript, running and debugging the game, version control. The `.idea` folder is committed.
-- **JetBrains Air, with Claude as the agent, inside Rider**: the builder. From a written, dated plan it wrote the game core test first, the booth screens, the bots, the soak harness, the export, publishing and video-take tools and the web loader; it ran the reviews and the fixes; it generated sprite and sound candidates in PixelLab. `AI_SHOWCASE.md` logs every task, what was kept, what was rejected and who decided.
+- **JetBrains Air, with Claude as the agent, inside Rider** (and Claude in a terminal session): the builder. From a written, dated plan it wrote the game core test first, the booth screens, the bots, the soak harness, the export, publishing and video-take tools and the web loader; it ran the reviews and the fixes; it generated sprite and sound candidates in PixelLab. `AI_SHOWCASE.md` logs every task, what was kept, what was rejected and who decided.
 ```
 
 Form question "Did you use JetBrains IDEs with JetBrains Air to build or orchestrate your project?": **Yes**.
@@ -151,7 +151,7 @@ godot, gdscript, jetbrains-rider, jetbrains-air, claude, pixellab, figma, gdunit
 
 ## Gallery
 
-Upload in this order. Images 1–5 are real frames from seeded bot nights of the build at commit `d1c8bde`; image 6 is the leaderboard drawn by the game's screens preview with sample names and scores. Frames are 1920×1080, padded to 1920×1280 (3:2) with the night's colour.
+Upload in this order. Images 1–5 are real frames from seeded bot nights of the build at commit `d1c8bde`; image 6 is the leaderboard drawn by the game's screens preview with sample names and scores. Frames are 1920×1080, padded to 1920×1280 (3:2) with the night's colour. **Retake 4, 5 and 6 before the submission:** the first catch, the report and the board have looked different since 24 Dec.
 
 | File | Caption |
 |---|---|
@@ -161,11 +161,11 @@ Upload in this order. Images 1–5 are real frames from seeded bot nights of the
 | `img/devpost/4-caught.png` | Caught with the beam on: the slipper flies, and the stamp says with what. |
 | `img/devpost/5-report.png` | The report from base, with one dry remark. |
 | `img/devpost/6-board.png` | The second screen: today's top saucers and the live score, stored locally, no Wi-Fi needed (sample names). |
-| `img/devpost/moo.gif` | Six seconds of play (640×360). |
+| `img/devpost/moo.gif` | Fourteen seconds of play (640×360). |
 
 ## YouTube upload
 
-- **File:** `~/Movies/Moo video/renders/moo-v1.0.mp4` (3840×2160, 60 fps, −14 LUFS).
+- **File:** `~/Movies/Moo video/renders/moo-v1.0.mp4`, still to be rendered; the latest cut is `moo-v0.3.mp4` (3840×2160, 60 fps, −14 LUFS).
 - **Visibility:** Public. Not "made for kids".
 - **Title:** `Moo: a booth game where a UFO pretends to be the moon (Cloud9 × JetBrains hackathon)`
 - **Thumbnail:** `img/devpost/1-two-moons.png` cropped to 16:9.
@@ -178,19 +178,20 @@ Play it in your browser: https://moo.ontwrpn.com
 Source (MIT): https://github.com/elenuvarova/c9-moo
 How AI and JetBrains tools built it: https://github.com/elenuvarova/c9-moo/blob/main/AI_SHOWCASE.md
 
-Built with Godot 4.7 in JetBrains Rider, with Claude in JetBrains Air. Sprites and sound made in PixelLab, but for one sound effect made by a script.
+Built with Godot 4.7 in JetBrains Rider, with Claude in JetBrains Air. Sprites and sound made in PixelLab, but for one sound effect made by a script and the logo, built in Figma.
 Entry for the Cloud9 × JetBrains "Sky's The Limit" hackathon 2026, Category 3: Event Mini Game.
 
 0:00 Two moons
-0:20 00:00, the night begins
-0:30 01:00, greed
-0:41 02:00, grandma
-0:49 03:00, the dog
-0:56 04:00, caught
-1:04 05:00, shift over
-1:15 The booth: report, name, leaderboard, second screen
-1:31 How it was made: Rider, Air, tests, bots
-2:24 Play it
+0:14 The job
+0:24 00:00, the night begins
+0:34 01:00, greed
+0:46 02:00, grandma
+0:54 03:00, the dog
+1:02 04:00, caught
+1:12 05:00, shift over
+1:16 The booth: report, name, leaderboard, second screen
+1:36 How it was made: Rider, Air, tests, bots
+2:20 Play it
 ```
 
 - **Tags:** `godot, indie game, pixel art, booth game, arcade, jetbrains, rider, jetbrains air, ai agents, hackathon`
@@ -203,8 +204,8 @@ Each step is Elena's; none has been done.
 2. Merge `proto/greybox` into `main` (fast-forward; `main` is still the empty project, and it is what visitors see first).
 3. Make the repository public. Check that the About panel shows "MIT license", set the website to https://moo.ontwrpn.com and add topics. Publish Quack at the same time, or `docs/ported-from-quack.md` names a private repository.
 4. Build with `tools/export.sh`, tag `v1.0`, attach `build/macos/Moo.zip` and `build/windows/Moo-windows.zip` (`Moo.exe` with `NOTICES.txt`) to a GitHub Release.
-5. Remove `noindex` from moo.ontwrpn.com (the `X-Robots-Tag` header and `robots.txt` in the `moo-web` repo) and republish with `tools/publish_web.sh`.
-6. Upload the video to YouTube as Public with the text above (chapters are for cut v0.1; check them against the final cut).
+5. Remove `noindex` from moo.ontwrpn.com (the `X-Robots-Tag` header and `robots.txt` in the `moo-web` repo, and the `robots` line in `web/shell.src.html`, then rebuild `web/shell.html`) and republish with `tools/publish_web.sh`.
+6. Upload the video to YouTube as Public with the text above (chapters follow the plan in `docs/video-plan.md`, which cut v0.3 keeps to; check them against the final cut).
 7. On Devpost: create the project, choose Category 3, answer the JetBrains Air question, add the bonus link. Paste each section above, upload the gallery, add the YouTube link, and submit by 10 Jan.
 8. Open every link from a private browser window: the game, the repository, the release, the video, `AI_SHOWCASE.md`.
 

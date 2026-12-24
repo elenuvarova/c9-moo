@@ -33,7 +33,7 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 
 **Mutation note.** On 12 Dec an agent broke 52 rules one at a time in a scratch clone (`b28bc52`) and ran the whole suite after each: 39 were caught. Tests were added for the 13 that survived (`9dd262e` and the commit after it), and all 13 were run again against them: all caught. Harness and logs were scratch files, not kept in the repo.
 
-**Not claimed anywhere:** that people have played it at a booth (no playtest yet), that the sounds were heard (they were measured), that it runs on Windows or a real phone (not yet tried), or any player numbers.
+**Not claimed anywhere:** that people have played it at a booth (no playtest yet), that the sounds were heard (they were measured), that a person has played it on Windows (a script has, on GitHub's machine) or on a real phone (not yet tried), or any player numbers.
 
 ## Re-count 13 Dec 2026 (ontwrpn.com case, Moo part)
 

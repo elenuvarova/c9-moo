@@ -8,7 +8,7 @@ A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Categ
 
 **Play in a browser:** https://moo.ontwrpn.com (keyboard, or touch on a phone or tablet).
 
-**Status:** the full game with art and sound. The sprites, the shapes drawn in code, 14 sound effects and the night theme are in (sources in [assets/ASSETS.md](assets/ASSETS.md)); the sounds still wait for Elena's ear, and her own recorded moo will replace the generated one. What remains is polish after the playtest and the submission video. The booth loop: attract with a bot (left and right pick one of four alien pilots) → night → mission report with a stamp → three-letter name → today's leaderboard (on a second monitor if there is one), an operator menu (hold Esc 2 s). Running a booth: [docs/booth-guide.md](docs/booth-guide.md).
+**Status:** the full game with art and sound. The sprites, the shapes drawn in code, 15 sound effects and the night theme are in (sources in [assets/ASSETS.md](assets/ASSETS.md)); the sounds still wait for Elena's ear, and her own recorded moo will replace the generated one. What remains is polish after the playtest and the submission video. The booth loop: attract with a bot (left and right pick one of four alien pilots) → night → mission report with a stamp → three-letter name → today's leaderboard (on a second monitor if there is one), an operator menu (hold Esc 2 s). Running a booth: [docs/booth-guide.md](docs/booth-guide.md).
 
 ## Controls
 
@@ -24,7 +24,7 @@ Keys are bound by position: on an AZERTY keyboard the keys in the places of A, D
 
 - One button and a direction; an operator option turns holding into press-once, press-again.
 - Every warning is a shape and a sound as well as a colour: the lamp, the shadow in the window, a blinking `!`, shutters thrown open, a `WOOF` bubble. Checked with simulated red-green colour blindness (`docs/probes/colour-check-*.png`).
-- Never more than three flashes a second: after the beam goes off it cannot light again for 0.35 s, and a test holds it to that. Recorded play measured 0.5 to 1.5 flashes a second (12 Dec, with that day's version of `tools/check_flashes.py`).
+- Never more than three flashes a second: after the beam goes off it cannot light again for 0.35 s, and a test holds it to that. Recorded play measured 0.5 to 1.5 flashes a second (12 Dec, with that day's version of `tools/check_flashes.py`), and the whole picture passes the flash test of WCAG 2.3.1 (23 Dec, `tools/web_play.cjs flashes`).
 - From the first shadow to the look there is always at least 0.6 s; a test checks it on hundreds of random nights.
 
 ## How it was made
@@ -99,9 +99,9 @@ Needs the Godot 4.7.2 export templates, `python3` and `zip`. The script first de
 | macOS | `build/macos/Moo.zip` |
 | Windows | `build/windows/Moo-windows.zip` (`Moo.exe` and `NOTICES.txt`), the file to hand out |
 
-The macOS build is signed ad hoc, not notarised: see [docs/booth-guide.md](docs/booth-guide.md) for opening it. The Windows build is not signed. A script has played it on a Windows machine (keyboard, a virtual gamepad, a virtual second monitor: [docs/qa-2026-12-23.md](docs/qa-2026-12-23.md)); no person has yet.
+The macOS build is signed ad hoc, not notarised: see [docs/booth-guide.md](docs/booth-guide.md) for opening it. The Windows build is not signed. A script has played it on a Windows machine (keyboard, a virtual gamepad, a virtual second monitor: [docs/qa-2026-12-23.md](docs/qa-2026-12-23.md), on 24 Dec at `7958f43`; the code has changed since); no person has yet.
 
-How the game plays for someone who does not know the rule, what it fails to tell them and every path through the screens: [docs/qa-2026-12-24-play.md](docs/qa-2026-12-24-play.md).
+How the game plays for someone who does not know the rule, what it fails to tell them and every path through the screens: [docs/qa-2026-12-24-play.md](docs/qa-2026-12-24-play.md). The widest re-check so far, with what it found and what was fixed: [docs/qa-2026-12-24-recheck.md](docs/qa-2026-12-24-recheck.md).
 
 `tools/publish_web.sh` is the author's own deploy to https://moo.ontwrpn.com (it runs the tests and publishes only a build of the committed code); it needs a private site repository and settings that are not in this repository.
 

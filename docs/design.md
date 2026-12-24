@@ -31,7 +31,7 @@ A 12 px strip at the top, as in Quack: lives on the left (small saucers), the ni
 - **Let go:** the beam goes off. If a window is lit, the UFO also puts on its moon face. Whatever was rising sinks slowly (half the way in one second), legs kicking. While anyone is looking out, it freezes in mid-air instead. Turn the beam on again and the lift carries on from that height.
 - So **the later you let go, the less you lose.** Drop a cow at the first lamp and it sinks almost to the ground before the look. Hold on through the shadow and it hangs at the same height for the whole look.
 - **Reaching the saucer:** a pop, points, a line in the report.
-- **Leaving the game** (desktop builds, 24 Dec): Cmd+Q or Alt+F4 once only asks, `QUIT?` and "do it again to close the game" over whatever is on screen. The same keys again within 5 s, as a new press, close it; after 5 s the question goes away. A visitor's stray keys do not close a booth.
+- **Leaving the game** (desktop builds, 24 Dec): Cmd+Q or Alt+F4 once only asks, `QUIT?` and "wait a second, then do it again" over whatever is on screen. The same keys again between 1.1 and 5 s later close it: anything sooner may be one held key repeating; after 5 s the question goes away. A visitor's stray keys do not close a booth.
 
 ## The farmer
 
@@ -66,11 +66,11 @@ He checks the yard on a schedule, with a warning in three stages:
 | Long johns | 0 | 0.6 | Two pairs on the line by the house |
 | Dog | 0 | 1.5 | From 03:00, sleeps by the kennel |
 
-Junk scores nothing and steals the beam's pull: while a chicken is in the beam, the cow next to it rises at half speed. Chickens run towards the light. Junk does go into the report. There are always about four cows on the field: new ones walk in from the right. The prize cow comes out from behind the house.
+Junk scores nothing and steals the beam's pull: while a chicken is in the beam, the cow next to it rises at half speed. Chickens run towards the light. Junk does go into the report. There are always about four cows on the field: new ones walk in from the right. The prize cow comes out from behind the house; the next one 12 s after one is taken.
 
 ## The night, hour by hour
 
-A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of night is 18 s. New things arrive one at a time; this replaces a tutorial. Unlike Quack, difficulty grows with time, not with score, so every player sees everything in one run.
+A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of night is 18 s. New things arrive one at a time; this replaces a tutorial. Unlike Quack, difficulty grows with time, not with score, so a player who lasts until dawn sees everything in one run.
 
 | Hour | What is added | Gap between checks, s |
 |---|---|---|
@@ -84,7 +84,7 @@ A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of nig
 
 ## Mission report
 
-After the run: the mission report, a sheet headed by the stamp of how the night ended, with the haul as pictures, counts and what each kind paid ("×3 +3"), a line for what is not in those ("nerves +6, double moo +2"), the score and one remark from base. The first matching rule wins:
+After the run: the mission report, a sheet headed by the stamp of how the night ended, with the haul as pictures, counts and what each kind paid ("×3 +3"), a line for what is not in those ("nerves +6, moo bonus +2"), the score and one remark from base. The first matching rule wins:
 
 | # | When | Remark |
 |---|---|---|
@@ -93,7 +93,7 @@ After the run: the mission report, a sheet headed by the stamp of how the night 
 | 3 | No cows, only junk | None of this moos. |
 | 4 | Score of half a point a second of night or more (30 at 60 s, 45 at 90 s, 75 at 150 s; `top_remark_rate`) | Earth is out of cows. Well done. |
 | 5 | The prize cow is aboard | The one with the ribbon outranks you now. |
-| 6 | Long johns aboard | The crew thanks you for the trousers. |
+| 6 | Long johns aboard | The crew thanks you for the long johns. |
 | 7 | The scarecrow is aboard | It does not moo. We checked. |
 | 8 | A chicken for every five seconds of night or more (12 at 60 s, 18 at 90 s, 30 at 150 s; `chicken_remark_rate`). Chickens run into the beam by themselves, ten to twelve a minute, so this is a night that took more than its share | Wrong animal. Please re-read the briefing. |
 | 9 | Caught twice or more | The slipper has been filed as evidence. |
@@ -112,7 +112,7 @@ Deadpan faces everywhere. The cow chews on its way into the sky and keeps chewin
 - From the start of the shadow to the look: never less than 0.6 s, plus 0.1 s of grace. A test checks this on hundreds of random nights.
 - Letting go is safe on the same frame, even if an animation is still playing.
 - Every sound that matters for play has a visual twin: the lamp, the "!", the shutters, the word "WOOF". The chime of a new hour has only the clock.
-- No more than three flashes per second: after the beam goes off it cannot come back on for 0.35 s.
+- No more than three flashes per second: after the beam goes off it cannot come back on for 0.35 s. The picture as a whole is held to the area test of WCAG 2.3.1 (`tools/web_play.cjs`, scenario `flashes`).
 - Hints never rely on colour alone: silhouette, sign, movement.
 - Operator option: toggle-hold ("press to hold, press again to let go") for players who cannot hold a button. The words on the title, in the demo and over the saucer then say press instead of hold.
 - The button on the screen is the round one of the booth, a phone or a gamepad. On the website at a computer the prompts name the key, SPACE. The left mouse button works as the button everywhere.

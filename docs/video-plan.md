@@ -6,7 +6,7 @@ Under 3 minutes, public on YouTube. Judges may score Moo from the video, the ima
 
 ## The story
 
-The game already tells a story in five hours: every hour of the night adds one new character, and the night ends with the rooster. The video follows that night instead of listing features. The clock in the corner of the game is the chapter title. Captions are short, dry radio lines from the alien base, the same voice as the mission report ("Wrong animal. Please re-read the briefing."). It reads with the sound off; there is no voice-over unless Elena records her own (script at the end).
+The game already tells a story in five hours: almost every hour of the night adds a new character, and the night ends with the rooster. The video follows that night instead of listing features. The clock in the corner of the game is the chapter title. Captions are short, dry radio lines from the alien base, the same voice as the mission report ("Wrong animal. Please re-read the briefing."). It reads with the sound off; there is no voice-over unless Elena records her own (script at the end).
 
 | Time | Part | On screen | Caption (status bar) |
 |---|---|---|---|
@@ -77,7 +77,7 @@ Render: quit After Effects, then `aerender -project moo-video.aep -comp "MOO mas
 
 What v0 → v0.1 fixed after looking at contact sheets: an empty second where a take was shorter than its chapter; the attract screen returning to the title at the end of "the job"; the CAUGHT stamp cut off by a close-up (now 1.5×, whole); the second monitor's sample "23 MOOS" showing under the real score; code and git log running past their window; the kawaii frame hidden behind the background; the end card's letters too far apart.
 
-Still open for Elena: Rider footage (the panels show real code, git log and take-finder output; a recording of the Rider window can replace the first two, on her yes); an optional voice-over in her voice (script below); the reckless bot keeps holding after its catch, so 04:00 shows LET GO for a few seconds.
+Still open for Elena: Rider footage (the panels show real code, git log and take-finder output; a recording of the Rider window can replace the first two, on her yes); an optional voice-over in her voice (script below); the reckless bot keeps holding after its catch, so 04:00 shows LET GO for a few seconds. Every take was filmed before 24 Dec: the first catch, the report, the board, the demo's caption and the light round the saucer look different now, so 06-catch and the booth part need filming again.
 
 ## Voice-over (optional, Elena's voice only)
 

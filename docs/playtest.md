@@ -1,6 +1,6 @@
 # Moo playtest (13 Dec 2026)
 
-> **Status on 24 Dec 2026: not held yet.** 13 Dec is the day it was planned for. By the files on the development Mac nobody outside has played since: `sessions.csv` has six nights of 9 and 10 Dec and none after. The script below still holds. The build has changed since it was written; what changed is in [qa-2026-12-23.md](qa-2026-12-23.md).
+> **Status on 24 Dec 2026: not held yet.** 13 Dec is the day it was planned for. By the files on the development Mac nobody outside has played since: `sessions.csv` has six nights of 9 and 10 Dec and none after. The script below still holds. The build has changed since it was written; what changed is in [qa-2026-12-23.md](qa-2026-12-23.md), [qa-2026-12-24-play.md](qa-2026-12-24-play.md) and [qa-2026-12-24-recheck.md](qa-2026-12-24-recheck.md).
 
 Goal: find out whether the game is funny and whether people want another night. The build is the full booth loop (attract → night → mission report → name → leaderboard → attract) with all the sprites and sounds (the sounds generated, not yet heard by Elena; list in `docs/probes/PICKS.md`). Running the booth: [booth-guide.md](booth-guide.md).
 
@@ -8,7 +8,7 @@ Goal: find out whether the game is funny and whether people want another night. 
 
 - macOS: `build/macos/Moo.zip` (`tools/export.sh macos`)
 - Web: https://moo.ontwrpn.com (publish the current commit with `tools/publish_web.sh`), or locally from `build/web/` (`tools/export.sh web`, then serve the folder, e.g. `python3 -m http.server 8080` inside it)
-- iPhone: open https://moo.ontwrpn.com in Safari, sideways is better. A tap starts, left thumb flies, right thumb beams. Sound plays even with the silent switch on (iOS 17 and later). For full screen without Safari's bars: Share → Add to Home Screen, then open Moo from the home screen.
+- iPhone: open https://moo.ontwrpn.com in Safari, sideways is better. A tap starts, left thumb flies, right thumb beams. Sound should play even with the silent switch on (iOS 17 and later); nobody has tried it on a real iPhone yet, so check it first. For full screen without Safari's bars: Share → Add to Home Screen, then open Moo from the home screen.
 - Or from the source: `godot --path .`
 
 Controls: left and right arrows; Space (or Enter, Z) — hold to beam, let go to hide. On the web, phones get a touch pad (left thumb flies, right thumb beams). Up and down only matter for the letters of a name and in the operator menu.
@@ -44,7 +44,7 @@ Every finished night adds a line to `sessions.csv` (duration, score, hour reache
 godot --headless --path . -s tools/sessions_report.gd
 ```
 
-On macOS the file is `~/Library/Application Support/Godot/app_userdata/Moo/sessions.csv`. If older rows are there, note how many lines it had before the playtest. The soak, `--demo` and video takes write to their own files (`take_*`), so they can run on the playtest machine.
+On macOS the file is `~/Library/Application Support/Godot/app_userdata/Moo/sessions.csv`. If older rows are there, note how many lines it had before the playtest. The soak, `--demo` and video takes write to their own files (`soak_*`, `take_*`), so they can run on the playtest machine.
 
 ## Decision (Elena)
 
@@ -58,4 +58,4 @@ If not: tune the numbers (defaults in `scripts/core/tuning.gd`, overrides in `da
 
 ## Seen in the bot's nights (for the decision)
 
-Over 1000 nights the careful bot beamed up 8–19 chickens a night, because chickens run into a lit beam. If players also end with "Wrong animal. Please re-read the briefing.", look at `chicken_max` and `chicken_turn` (set them in `data/tuning.tres`).
+Over 1000 nights the careful bot beamed up 8–19 chickens a night, because chickens run into a lit beam. If players also end with "Wrong animal. Please re-read the briefing.", look at `chicken_remark_rate` first (the remark needs 18 chickens in a 90 s night), then `chicken_max` and `chicken_turn` (set them in `data/tuning.tres`).

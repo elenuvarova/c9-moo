@@ -4,10 +4,10 @@ One page for whoever runs the booth.
 
 ## Before the doors open
 
-- **macOS, first start:** the build is signed ad hoc, not notarised, so a copy that came by download or AirDrop is blocked ("cannot verify the developer"). Right-click `Moo.app` → Open → Open, or System Settings → Privacy & Security → Open Anyway. Once is enough.
+- **macOS, first start:** the build is signed ad hoc, not notarised, so a copy that came by download or AirDrop is blocked ("cannot verify the developer"). Try to open it once, then System Settings → Privacy & Security → Open Anyway. Once is enough. (Right-click → Open still works on macOS 14 and older; since macOS 15 it does not.)
 - **Windows:** the file to hand out is `Moo-windows.zip` (`Moo.exe` and `NOTICES.txt`); unzip it first. The build is not signed, so Windows may warn about it the first time. A script has played it on a Windows machine with real key presses, a virtual gamepad and a virtual second monitor ([qa-2026-12-23.md](qa-2026-12-23.md)); no person has yet. Try it on the booth PC, with its keyboard or gamepad, the day before.
 - Turn off sleep, the screen saver and automatic updates, and switch on Do Not Disturb (macOS Focus, Windows Focus assist), so nothing covers the game during the day.
-- Keys that leave the game: Cmd+Q (macOS) or Alt+F4 (Windows). Pressed once they only ask: `QUIT?`. Press them again within 5 seconds, as a new press, and the game closes; a key held down does not count as a second press, and after 5 seconds the question goes away. So a visitor's stray keys do not close the booth. A short Esc does nothing; Esc held 2 s opens the operator menu.
+- Keys that leave the game: Cmd+Q (macOS) or Alt+F4 (Windows). Pressed once they only ask: `QUIT?`. Wait a second and press them again within 5 seconds: the game closes. A second press that comes sooner looks like a held key and does not count, and after 5 seconds the question goes away. So a visitor's stray keys do not close the booth. A short Esc does nothing; Esc held 2 s opens the operator menu.
 
 ## Day checklist
 
@@ -24,7 +24,7 @@ One page for whoever runs the booth.
 
 **Evening**
 
-1. Quit the game (Cmd+Q or Alt+F4, twice: the first press asks).
+1. Quit the game (Cmd+Q or Alt+F4, twice, a second apart: the first press asks).
 2. Copy `scores.json` and `sessions.csv` if you want to keep them (see [Where files live](#where-files-live)). Today's board starts empty again the next day by itself.
 
 ## Start
@@ -58,7 +58,7 @@ A forgotten menu closes by itself: after 60 seconds without any change of input,
 | Run length | 1:00, 1:30 (default), 2:00 or 2:30. Shorter nights move a long queue faster. Takes effect from the next night; the clock still runs 00:00 to 05:00. |
 | Display | Which monitor the game uses, when more than one is connected. |
 | Fullscreen | On by default. Off gives a window, e.g. to reach the desktop. |
-| Reset scores | Clears the whole leaderboard. Press twice to confirm. |
+| Reset scores | Clears the whole leaderboard for good. Press twice to confirm. |
 | Close | Closes the menu, like Esc. |
 
 Under the menu, small print says which build runs (`build <commit> <date>`; `-dirty` after the commit means it was built from uncommitted changes); quote it when reporting a problem.
@@ -71,13 +71,13 @@ Under the menu, small print says which build runs (`build <commit> <date>`; `-di
 | Booth settings | same folder, `booth.cfg` | same folder, `booth.cfg` |
 | Night log (CSV) | same folder, `sessions.csv` | same folder, `sessions.csv` |
 
-Deleting `booth.cfg` restores the default settings.
+Deleting `booth.cfg` (and `booth.cfg.tmp`, if there is one) restores the default settings.
 
 **To empty the leaderboard, use Reset scores in the operator menu.** Deleting `scores.json` does not do it: the game keeps the save before the last as `scores.json.bak` and reads that instead.
 
 The game looks after the scores itself:
 
-- `scores.json.tmp` appears only when a save could not finish. A whole one is read at the next start.
+- `scores.json.tmp` (or `scores.json.new`) appears only when a save could not finish. A whole one is read at the next start.
 - A damaged `scores.json` is moved aside as `scores.json.damaged-<number>`, so its scores can be recovered, and the game carries on with `scores.json.bak` (an empty board if there is none).
 - A file that another program holds as the game starts is moved aside the same way. If the system will not let it be moved, it is left alone and its scores are taken in once it can be read.
 - A save counts only if it reads back whole, so a full disk does not empty the saved scores. Names entered while the disk is full may be lost when the game closes.
