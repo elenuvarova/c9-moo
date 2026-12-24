@@ -157,6 +157,7 @@ Object.assign(SCENARIOS, {
 			// A part ends between the last sample that saw it and the next one. On a busy machine the
 			// two can be a second apart, so the end is known only as closely as the samples came:
 			// `slack` is the most the game (four times as fast) can have moved in between.
+			const FRAME = 0.2; // the picture reaches this script up to a slow frame late
 			const ends = {}, slack = {}; let last = "title", at = 0, seen = Date.now(); const t0 = Date.now();
 			while (Date.now() - t0 < 14000) {
 				const st = await s.state(), now = Date.now();
@@ -165,10 +166,12 @@ Object.assign(SCENARIOS, {
 					ends[last] = +at.toFixed(1); slack[last] = +((now - seen) / 1000 * 4).toFixed(1); last = st.phase;
 					await s.speed(1); await sleep(250); await s.shot(`${label.replace(/\W+/g, "-")}-${last}`); await s.speed(4);
 				}
-				at = st.screen_time; seen = Date.now(); await sleep(15);
+				// A picture the game has not moved on from is no newer than when it was first seen.
+				if (st.screen_time !== at) { at = st.screen_time; seen = Date.now(); }
+				await sleep(15);
 			}
 			s.check(JSON.stringify(Object.keys(ends)) === JSON.stringify(Object.keys(want)), `${label}: the title shows ${Object.keys(want).join(", ")}`, ends);
-			s.check(Object.keys(want).every((k) => ends[k] !== undefined && ends[k] < want[k] + 0.6 && ends[k] + Math.max(slack[k], 0.6) > want[k]),
+			s.check(Object.keys(want).every((k) => ends[k] !== undefined && ends[k] < want[k] + 0.6 && ends[k] + Math.max(slack[k], 0.6) + FRAME > want[k]),
 				`${label}: each part for as long as the design says`, { ends, slack });
 			const st = await s.state();
 			s.check(st.demo === true && st.screen === "attract", `${label}: a bot's night plays behind the title`);
