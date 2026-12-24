@@ -182,3 +182,14 @@ func test_a_cow_taken_from_the_herd_is_replaced() -> void:
 		if a.kind == Liftable.Kind.COW or a.kind == Liftable.Kind.CALF:
 			herd += 1
 	assert_int(herd).is_equal(1)
+
+
+func test_the_next_prize_cow_comes_twelve_seconds_after_one_is_taken() -> void:
+	var pasture := Pasture.new(Tuning.new(), 3)
+	var items := _play(pasture, pasture.opening(160.0), 40.0, 1) # it has grazed for a while
+	assert_int(_count(items, [K.PRIZE])).is_equal(1)
+	items = items.filter(func(i: Liftable) -> bool: return i.kind != K.PRIZE)
+	items = _play(pasture, items, 11.0, 1)
+	assert_int(_count(items, [K.PRIZE])).is_equal(0)
+	items = _play(pasture, items, 2.0, 1)
+	assert_int(_count(items, [K.PRIZE])).is_equal(1)

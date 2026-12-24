@@ -57,9 +57,9 @@ func tick(dt: float, hour: int, items: Array[Liftable]) -> Array[Liftable]:
 		if _chicken_wait >= _tuning.arrival_every:
 			_chicken_wait = 0.0
 			arrivals.append(_walking_in(K.CHICKEN))
-	_prize_cooldown = maxf(_prize_cooldown - dt, 0.0)
+	# The wait starts when one is taken, not when it came out.
+	_prize_cooldown = _tuning.prize_respawn if prize else maxf(_prize_cooldown - dt, 0.0)
 	if hour >= _tuning.prize_from_hour and not prize and _prize_cooldown <= 0.0:
-		_prize_cooldown = _tuning.prize_respawn
 		arrivals.append(_animal(K.PRIZE, _tuning.prize_min_x))
 	if hour >= _tuning.dog_from_hour and not _dog_sent:
 		_dog_sent = true
