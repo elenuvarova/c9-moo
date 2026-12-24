@@ -96,6 +96,7 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--sky); overfl
 	background: linear-gradient(var(--sky) 55%, var(--sky-low));
 	user-select: none; -webkit-user-select: none;
 	overflow: hidden;
+	box-sizing: border-box; padding: 0 16px; /* a long reason wraps short of the screen's edges */
 	display: flex; flex-direction: column; align-items: center; justify-content: center;
 	gap: calc(var(--s) * 6px);
 	transition: opacity .35s;
@@ -144,7 +145,8 @@ h1 {
 .phase { color: var(--text); }
 .phase.busy::after { content: ""; animation: ellipsis 1.6s steps(4) infinite; }
 .pct { color: var(--gold); min-width: 3ch; text-align: right; }
-#boot.failed .phase { color: var(--danger); }
+#boot.failed .phase { color: var(--danger); text-align: center; overflow-wrap: anywhere; }
+#boot.failed .pct { display: none; }
 .start {
 	position: relative; margin: 0;
 	font-family: "Luckiest Guy", sans-serif; font-size: calc(var(--s) * 6px); line-height: 1;

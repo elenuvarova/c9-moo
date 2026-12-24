@@ -349,6 +349,8 @@ const SCENARIOS = {
 				await s.page.setViewportSize({ width: w, height: h }); await sleep(150);
 				const bad = await outside(s);
 				s.check(bad.length === 0, `${why}: all of it fits ${size}`, bad.length ? bad : undefined);
+				const edge = await outside(s, 10);
+				s.check(edge.length === 0, `${why}: and no line touches the sides at ${size}`, edge.length ? edge : undefined);
 				if (["1920x1080", "390x844", "568x320"].includes(size)) await s.shot(`${why.replace(/ /g, "-")}-${size}`);
 			}
 			await s.context.close(); // the missing file and the missing WebGL are errors by design
