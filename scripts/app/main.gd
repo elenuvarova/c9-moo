@@ -52,6 +52,8 @@ var _qa_wait := 0.0
 var _button_down := false
 var _lives_lost: Array[StringName] = []
 var _hold := HoldToggle.new()
+## Press-to-hold: a press from before the end of a tumble that is still down.
+var _stale_press := false
 var _menu: OperatorMenu
 var _menu_view: OperatorMenuView
 var _esc_held := 0.0
@@ -319,9 +321,16 @@ func _process(delta: float) -> void:
 	_button_down = down
 	if was_screen != flow.screen and flow.screen == BoothFlow.Screen.PLAY:
 		_hold.reset(down)
+		_stale_press = false
 		if down:
 			_beam_blocked = true
 	_current_input = input.duplicate(true)
+	# A press in the tumble after a catch must not latch: the beam would light by
+	# itself when the tumble ends and cost the next life.
+	if _hold.enabled and flow.screen == BoothFlow.Screen.PLAY and is_instance_valid(arena) and arena.run != null and arena.run.stun_left > 0.0:
+		_hold.reset(down)
+		_stale_press = down
+	_stale_press = _stale_press and down
 	# Toggle-hold mode only changes what the saucer sees, never the screen flow.
 	_current_input["beam"] = _hold.filter(down)
 	if _beam_blocked:
@@ -331,7 +340,9 @@ func _process(delta: float) -> void:
 			_hold.reset(false)
 	# A press still held from the start (or from closing the menu) is a player
 	# waiting to learn the beam needs a new press: the arena says LET GO.
-	_current_input["blocked"] = _beam_blocked and down
+	_current_input["blocked"] = (_beam_blocked or _stale_press) and down
+	# The button itself: whoever holds it is at the controls, beam or no beam.
+	_current_input["down"] = down
 	if flow.screen == BoothFlow.Screen.NAME and flow.picker != null:
 		var now := flow.picker.name() + str(flow.picker.slot)
 		if now != _last_name:

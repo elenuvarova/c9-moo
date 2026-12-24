@@ -178,7 +178,7 @@ func _physics_process(delta: float) -> void:
 	if run != null and not run.is_over:
 		var input: Dictionary = input_source.call()
 		var blocked := bool(input.get("blocked", false))
-		run.step(delta, input["move"], input["beam"], blocked)
+		run.step(delta, input["move"], input["beam"], bool(input.get("down", blocked)))
 		_watch_windows()
 		_watch_taps()
 		_blocked_for = _blocked_for + delta if blocked else 0.0

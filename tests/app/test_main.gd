@@ -925,3 +925,70 @@ func test_the_prompt_names_the_key_only_for_a_keyboard_on_the_website() -> void:
 	assert_str(Main.button_word(true, true, 0)).is_empty() # a phone has the round button
 	assert_str(Main.button_word(true, false, 1)).is_empty() # so has a gamepad
 	assert_str(Main.button_word(false, false, 0)).is_empty() # and the booth
+
+
+## A press-to-hold night with the beam lit and the farmer about to catch it.
+func _caught_in_press_to_hold(keep_down := false) -> Main:
+	var m := _main()
+	m.booth.toggle_hold = true
+	m.call("_apply_booth")
+	_tap(m) # starts play
+	_play_frames(m, 0.5)
+	_beam = true
+	_play_frames(m, 0.1)
+	_beam = keep_down
+	_play_frames(m, 0.1)
+	var run := m.arena.run
+	assert_bool(run.beam.on).is_true()
+	run.farmer.state = Watcher.State.LOOK
+	run.farmer.time_left = 2.0
+	_play_frames(m, 0.3)
+	assert_int(run.times_caught).is_equal(1)
+	return m
+
+
+func test_in_press_to_hold_a_press_during_the_tumble_does_not_light_the_beam_later() -> void:
+	var m := _caught_in_press_to_hold()
+	var run := m.arena.run
+	_beam = true
+	_play_frames(m, 0.1)
+	_beam = false
+	var lit := false
+	for i in 90:
+		_play_frames(m, DT)
+		lit = lit or run.beam.on
+	assert_float(run.stun_left).is_equal(0.0)
+	assert_bool(lit).is_false()
+	# The next press is a press again.
+	_beam = true
+	_play_frames(m, 0.1)
+	assert_bool(run.beam.on).is_true()
+
+
+func test_in_press_to_hold_a_button_kept_down_after_a_catch_is_asked_to_let_go_and_is_a_player() -> void:
+	var m := _caught_in_press_to_hold(true)
+	var run := m.arena.run
+	run.farmer.time_left = 60.0
+	var said := false
+	for i in roundi((run.tuning.stun_time + 1.0) / DT):
+		_play_frames(m, DT)
+		said = said or "LET GO" in m.arena.popup_texts()
+	assert_bool(run.beam.on).is_false()
+	assert_bool(said).is_true()
+	_play_frames(m, run.tuning.idle_limit + 1.0)
+	assert_int(_flow(m).screen).is_equal(BoothFlow.Screen.PLAY)
+	assert_bool(run.is_over).is_false()
+
+
+func test_in_press_to_hold_the_press_that_lets_go_is_not_told_to_let_go() -> void:
+	var m := _main()
+	m.booth.toggle_hold = true
+	m.call("_apply_booth")
+	_tap(m)
+	_play_frames(m, 0.5)
+	_tap(m)
+	_play_frames(m, 0.2)
+	_beam = true
+	_play_frames(m, 1.0)
+	assert_bool(m.arena.run.beam.on).is_false()
+	assert_array(m.arena.popup_texts()).not_contains(["LET GO"])
