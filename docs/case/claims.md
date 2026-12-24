@@ -1,18 +1,18 @@
 # Claims and their sources
 
-Every number and fact used in the submission (`docs/devpost.md`), the video (`docs/video-plan.md`), `README.md` and `AI_SHOWCASE.md`, with the command or file that proves it. First counted on 12 Dec 2026; the counts were redone on 23 Dec 2026 on branch `proto/greybox` at `6aa1808`, and the commits, the tests and the log's rows again on 24 Dec at `7fb3e54` (rows that report a run keep the date of that run). Re-count on submission day and update every place that quotes a number.
+Every number and fact used in the submission (`docs/devpost.md`), the video (`docs/video-plan.md`), `README.md` and `AI_SHOWCASE.md`, with the command or file that proves it. First counted on 12 Dec 2026; the counts were redone on 23 Dec 2026 on branch `proto/greybox` at `6aa1808`, and the commits, the tests, the lines and the log's rows again on 24 Dec at `7154914`, after the fixes that followed the report (rows that report a run keep the date of that run). Re-count on submission day and update every place that quotes a number.
 
 | Claim | Value (23 Dec unless dated) | Source |
 |---|---|---|
-| Automated tests | 395, 0 failing (12 Dec: 307) | `tools/test.sh` three times on a fresh clone of `6aa1808` → `Overall Summary: 395 test cases \| 0 errors \| 0 failures`; the same on Windows (GitHub Actions, at `b04285d`, `500ca3d` and `2705b44`) and once more on the Mac at `2705b44` |
+| Automated tests | 407, 0 failing (12 Dec: 307; 23 Dec: 395) | `tools/test.sh`, three times on a fresh clone of `5a4c7e0` on 24 Dec, the Mac busy with other work; the same 407 on GitHub's Windows machine at `968fe1f` |
 | Test files | 34 | `ls tests/*/test_*.gd \| wc -l` |
-| Commits | 121 at `7fb3e54` (24 Dec) | `git rev-list --count HEAD` |
-| Built from 8 to 24 December 2026 | empty project `af79f30` on 8 Dec; commits per day on 8, 9, 10, 11, 12, 13, 23 and 24 Dec: 1 / 13 / 42 / 5 / 25 / 2 / 28 / 5 at `7fb3e54` (the game's own code last changed on 23 Dec, in `6c0469d`) | `git log --format=%ad --date=short \| sort \| uniq -c` |
-| Lines of GDScript in `scripts/` | 5,946 | `cat scripts/*/*.gd \| wc -l` |
+| Commits | 133 at `7154914` (24 Dec) | `git rev-list --count HEAD` |
+| Built from 8 to 24 December 2026 | empty project `af79f30` on 8 Dec; commits per day on 8, 9, 10, 11, 12, 13, 23 and 24 Dec: 1 / 13 / 42 / 5 / 25 / 2 / 28 / 17 at `7154914` (the game's own code last changed on 24 Dec, in `eab7a16`; one comment after it, in `6aa0685`) | `git log --format=%ad --date=short \| sort \| uniq -c` |
+| Lines of GDScript in `scripts/` | 6,011 | `cat scripts/*/*.gd \| wc -l` |
 | Sprites and sounds | 36 sprite files, 14 effects, 1 music theme (51) | `ls assets/sprites/*.png`, `assets/audio/sfx/*.wav`, `assets/audio/music/` |
 | Every sprite and sound is PixelLab output or a PixelLab edit; logo built in Figma; icon composed by a script | | `assets/ASSETS.md`, `git log` per file (each sprite has one add commit) |
 | Soak: 3000 booth cycles on the fixed build | `RESULT clean after 3000 runs`, nodes 21, objects 1823–1826, orphans 0, 469 s | `tools/soak.sh 3000`, 12 Dec 03:07, code as at `512671e` |
-| Soak: 3000 booth cycles in a row, nothing leaks | `RESULT clean after 3000 runs`, objects 1819–1826, nodes 21, orphans 0 | `tools/soak.sh 3000` on a fresh clone of `1063810`, 12 Dec. Repeated on a fresh clone of `6aa1808` on 23 Dec: `RESULT clean after 3000 runs`, objects 1850–1857, nodes 21, orphans 0 ([qa-2026-12-23.md](../qa-2026-12-23.md)) |
+| Soak: 3000 booth cycles in a row, nothing leaks | `RESULT clean after 3000 runs`, objects 1819–1826, nodes 21, orphans 0 | `tools/soak.sh 3000` on a fresh clone of `1063810`, 12 Dec. Repeated on a fresh clone of `6aa1808` on 23 Dec: `RESULT clean after 3000 runs`, objects 1850–1857, nodes 21, orphans 0, and on a fresh clone of `1749ec8` on 24 Dec, after the fixes: `RESULT clean after 3000 runs`, objects 1848–1858, nodes 22 (the quit question is one more), orphans 0 ([qa-2026-12-23.md](../qa-2026-12-23.md)) |
 | Two hours at normal speed | `RESULT clean after 72 runs` in 7306 s, objects 1849 on the first night and on the last, 38.7–38.8 MB, orphans 0 | `tools/soak.sh --hours 2` without a window on a fresh clone of `6aa1808`, 23 Dec 22:21 to 24 Dec 00:23, on a Mac busy with other work |
 | Bot nights checked | 7,200 in the 10 Dec re-check (6 strategies × 1000 at 90 s, 4 × 300 at 60 and 150 s); 400 more for video takes on 12 Dec | `docs/recheck-evidence.md`; `tools/find_takes.gd` runs |
 | Every look comes after a shadow of at least 0.6 s | 0 looks without a full shadow in 7,200 nights; pinned by `tests/core/test_safety.gd` (60 greedy nights, farmer, grandma and dog) | `docs/recheck-evidence.md`, `test_safety.gd` |
@@ -21,10 +21,10 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 | Night lasts 90 s by default, 1:00–2:30 by the operator | `Tuning.run_time_cap = 90.0`; menu steps 60/90/120/150 | `scripts/core/tuning.gd`, `scripts/core/booth_config.gd`, `test_safety.gd` |
 | Idle 20 s ends a night; name screen saves after 15 quiet seconds, 60 s at most; report and board 6 s each | `idle_limit`, `screen_idle_limit`, `name_time_max`, `result_time`, `board_time` | `scripts/core/tuning.gd` |
 | Scores work offline | no network code in `scripts/`; scores in `user://scores.json` written through a temp file, read back, and renamed into place; the save before it is kept as `.bak` | `grep -rn "HTTP\|http" scripts` (none); `scripts/app/scores.gd` |
-| Second-monitor leaderboard with the live score | `scripts/app/booth.gd`, `scripts/ui/leaderboard.gd` (`now playing: N MOOS`) | tests in `tests/app/test_booth.gd`, `tests/ui/test_leaderboard.gd`; not yet seen on a real second monitor |
+| Second-monitor leaderboard with the live score | `scripts/app/booth.gd`, `scripts/ui/leaderboard.gd` (`now playing: MOOS N`) | tests in `tests/app/test_booth.gd`, `tests/ui/test_leaderboard.gd`; not yet seen on a real second monitor |
 | JetBrains Rider was the IDE; Claude ran inside it through JetBrains Air | `.idea/` committed; the agent's session reports product RD (Rider) build 263 | `air-ide whoami` in the agent's session; `AI_SHOWCASE.md` |
 | Junie was not used for Moo | | no commit co-authored by Junie: `git log --format=%b \| grep -i "co-authored.*junie"` is empty |
-| Who decided | `AI_SHOWCASE.md`, 68 rows: 52 Agent, 13 Elena, 1 Agent with texts for Elena, 1 Elena (story) with Agent (shots), 1 not recorded | `awk` over the log's last column |
+| Who decided | `AI_SHOWCASE.md`, 70 rows: 53 Agent, 13 Elena, 1 Agent with texts for Elena, 1 Elena (story) with Agent (shots), 1 where Elena asked for all of it and the agent chose how, 1 not recorded | `awk` over the log's last column |
 | Booth shell ported from Quack | file by file | `docs/ported-from-quack.md` |
 | The catch stamp names what was in the beam | `CAUGHT - PRIZE COW AT 84%` in take 06-catch (seed 19, reckless from 72 s) | `tools/find_takes.gd -- 80 1 reckless@72`, `tests/game/test_arena.gd` |
 | Tempo of the night theme | 96.4 BPM, loop of exactly 96 beats | onset autocorrelation of `assets/audio/music/night.wav`; loop length 59.77 s |

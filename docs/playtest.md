@@ -1,5 +1,7 @@
 # Moo playtest (13 Dec 2026)
 
+> **Status on 24 Dec 2026: not held yet.** 13 Dec is the day it was planned for. By the files on the development Mac nobody outside has played since: `sessions.csv` has six nights of 9 and 10 Dec and none after. The script below still holds. The build has changed since it was written; what changed is in [qa-2026-12-23.md](qa-2026-12-23.md).
+
 Goal: find out whether the game is funny and whether people want another night. The build is the full booth loop (attract → night → mission report → name → leaderboard → attract) with all the sprites and sounds (the sounds generated, not yet heard by Elena; list in `docs/probes/PICKS.md`). Running the booth: [booth-guide.md](booth-guide.md).
 
 ## Builds

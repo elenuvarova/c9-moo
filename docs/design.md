@@ -31,6 +31,7 @@ A 12 px strip at the top, as in Quack: lives on the left (small saucers), the ni
 - **Let go:** the beam goes off. If a window is lit, the UFO also puts on its moon face. Whatever was rising sinks slowly (half the way in one second), legs kicking. While anyone is looking out, it freezes in mid-air instead. Turn the beam on again and the lift carries on from that height.
 - So **the later you let go, the less you lose.** Drop a cow at the first lamp and it sinks almost to the ground before the look. Hold on through the shadow and it hangs at the same height for the whole look.
 - **Reaching the saucer:** a pop, points, a line in the report.
+- **Leaving the game** (desktop builds, 24 Dec): Cmd+Q or Alt+F4 once only asks, `QUIT?` and "do it again to close the game" over whatever is on screen. The same keys again within 5 s, as a new press, close it; after 5 s the question goes away. A visitor's stray keys do not close a booth.
 
 ## The farmer
 
@@ -98,7 +99,7 @@ After the run: a "MISSION REPORT" sheet with the haul as pictures and counts, th
 
 Then, as in Quack: three-letter name (top 10 only; a rude one is saved as MOO) → today's top 10 → attract screen. The name screen saves by itself after 15 s without a change, 60 s at most; a direction still held from the night does nothing there until let go.
 
-Pilots (12 Dec 2026, Elena's call): left and right on the title pick one of four aliens in the dome (green, a one-eyed purple, a grey, a pink jelly). Only the picture changes; the board shows the pilot's head beside the name. A push picks one pilot, and only after the stick was centred, so a stick held from the night picks nothing.
+Pilots (12 Dec 2026, Elena's call): left and right on the title pick one of four aliens in the dome (green, a one-eyed purple, a grey, a pink jelly). Only the picture changes; the board shows the pilot's head beside the name. A push picks one pilot, and only after the stick was centred, so a stick held from the night picks nothing. A push begins at about two thirds of a stick's travel and ends only well below that, so a worn stick trembling at that point is one push (24 Dec).
 
 ## Humour
 

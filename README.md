@@ -69,11 +69,11 @@ Each run ends with a `RESULT` line: `clean`, `leak`, `broken` (a rule or a scrip
 
 | What | How to run | Needs |
 |---|---|---|
-| The web build in headless, muted browsers: hard cases, visitor paths, window sizes, flashes | `tools/export.sh web`, then `node tools/web_play.cjs <out-dir>` | Node, `playwright-core` on `NODE_PATH` and its browsers; `BROWSER=chromium`, `webkit` or `firefox` |
+| The web build in headless, muted browsers: hard cases, visitor paths, window sizes, flashes | `tools/export.sh web`, then `node tools/web_play.cjs <out-dir>` | Node, `playwright-core` on `NODE_PATH` and its browsers; `BROWSER=chromium`, `webkit` or `firefox`; `JOBS=1` (one scenario at a time) on a busy machine, where a key held by the clock on the wall is held too long |
 | Players with a human reaction time and a referee that checks every frame of a night against [docs/design.md](docs/design.md) | part of `tools/web_play.cjs` (`tools/web_player.cjs`; visitor paths are in `tools/web_flows.cjs`) | as above |
 | Flashes in filmed frames (WCAG 2.3.1) | `python3 tools/check_flashes.py <take dir or frames.json>` | Python 3; `ffmpeg` for a take folder |
 | Scores, catches and remarks for bots with a person's reactions | `godot --headless --path . -s tools/persona_stats.gd -- --nights=1000` | Godot |
-| The exported builds played by real key presses | `tools/hands/check.py`, run by [.github/workflows/stand-ins.yml](.github/workflows/stand-ins.yml) | CI only: it refuses to run elsewhere |
+| The exported builds played by real key presses | `tools/hands/check.py`, run by [.github/workflows/stand-ins.yml](.github/workflows/stand-ins.yml) | CI only: it refuses to run elsewhere. A failed check leaves `fail-NN.trail.txt`, the game's own account of the minutes before it, beside the screenshots in the run's artifact |
 | Tests, 1000 soak nights and three monkey seeds on Windows | [.github/workflows/windows-tests.yml](.github/workflows/windows-tests.yml) | GitHub Actions |
 
 ## Video takes
@@ -91,7 +91,7 @@ tools/export.sh          # web, macOS and Windows into build/
 tools/export.sh web      # one target
 ```
 
-Needs the Godot 4.7.2 export templates, `python3` and `zip`. The script first deletes the old output, stops if a script or scene does not load, leaves no file behind from an export that fails, and checks that the pack holds only the game. The operator menu shows which commit a build was made from.
+Needs the Godot 4.7.2 export templates, `python3` and `zip`. The script first deletes the old output, stops if a script or scene does not load, leaves no file behind from an export that fails, and checks that the pack holds only the game. The operator menu shows which commit a build was made from; the stamp is written into each build and kept beside them in `build/build.txt`, so an export made from the Godot editor has none and says so.
 
 | Target | Result |
 |---|---|
