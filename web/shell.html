@@ -621,10 +621,11 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		const nx = dx / r, ny = dy / r, dead = 0.32;
 		// One way at a time: on a diagonal the stronger one wins, or a name's letter would change
 		// and move on to the next box in one push. The way in use holds until the other one is
-		// clearly stronger, so a trembling thumb does not flicker. Flying only reads left and right,
-		// so that way holds longest: up to 60 degrees off level.
+		// clearly stronger, so a trembling thumb does not flicker. In the night any push with some
+		// left or right in it flies, however steep.
 		const ax = Math.abs(nx), ay = Math.abs(ny);
-		if (ax <= dead || ay <= dead) way = ax > dead ? "x" : ay > dead ? "y" : "";
+		if (window.mooNight) way = ax > dead ? "x" : ay > dead ? "y" : ""; // the game says so: nothing there reads up or down
+		else if (ax <= dead || ay <= dead) way = ax > dead ? "x" : ay > dead ? "y" : "";
 		else if (way === "x") way = ay > ax * 1.7 ? "y" : "x";
 		else if (way === "y") way = ax > ay * 1.2 ? "x" : "y";
 		else way = ay > ax ? "y" : "x";

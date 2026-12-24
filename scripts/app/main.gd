@@ -607,6 +607,9 @@ func _on_screen_changed(next: BoothFlow.Screen) -> void:
 
 func _show_screen(next: BoothFlow.Screen) -> void:
 	_name_the_button()
+	if OS.has_feature("web"):
+		# The page's stick goes one way at a time; in the night it only flies left and right.
+		JavaScriptBridge.eval("window.mooNight=%s;" % str(next == BoothFlow.Screen.PLAY), true)
 	_clear_view()
 	# Music only during the night: an attract screen that plays music all day wears a booth down.
 	_sound.music(next == BoothFlow.Screen.PLAY)

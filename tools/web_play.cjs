@@ -427,6 +427,17 @@ const SCENARIOS = {
 		const flicker = await got(s);
 		s.check(flicker.length === 0, "a thumb trembling on the diagonal changes nothing", flicker);
 		await s.touches("touchEnd", []);
+		// In the night only left and right matter: a steep push still flies.
+		const beam = { x: 700, y: 250, id: 2 };
+		await s.touches("touchStart", [beam]); await sleep(120); await s.touches("touchEnd", []);
+		await s.until((x) => x.screen === "play", 3, "a tap on BEAM starts a night");
+		await sleep(500); await got(s);
+		await s.touches("touchStart", [at]);
+		for (const deg of [55, 65]) {
+			await s.touches("touchMove", [to(deg)]);
+			await s.until((x) => x.move_x > 0.3, 2, `in the night a push at ${deg} degrees flies`);
+		}
+		await s.touches("touchEnd", []);
 		await s.close();
 	},
 
