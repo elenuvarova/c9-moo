@@ -10,8 +10,8 @@ var _entries: Array[Dictionary] = []
 
 ## Adds a score and returns its place among the scores set at or after
 ## `since_unix` (today's board), or 0 if it did not make the table. When the
-## table is full, scores from before `since_unix` go first, so a busy booth
-## never loses today's names to yesterday's. `pilot` is who flew the saucer
+## table is full, scores of other days go first, so a busy booth never
+## loses today's names to them. `pilot` is who flew the saucer
 ## (Pilots), drawn beside the name.
 func submit(raw_name: String, score: int, unix_time: int, since_unix := 0, pilot := Pilots.DEFAULT) -> int:
 	var entry := {"name": clean_name(raw_name), "score": score, "time": unix_time, "pilot": String(Pilots.or_default(pilot))}
@@ -158,11 +158,12 @@ func _insert_entry(entry: Dictionary, keep_since := 0) -> void:
 		_entries.remove_at(_drop_index(keep_since))
 
 
-## The lowest score from before `keep_since`, else the lowest score. Never the
+## The lowest score that is not of the day that began at `keep_since` (from before
+## it, or saved while the clock ran ahead), else the lowest score. Never the
 ## all-time best (index 0).
 func _drop_index(keep_since: int) -> int:
 	for i in range(_entries.size() - 1, 0, -1):
-		if int(_entries[i]["time"]) < keep_since:
+		if not _is_since(_entries[i], keep_since):
 			return i
 	return _entries.size() - 1
 

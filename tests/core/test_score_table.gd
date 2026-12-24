@@ -166,3 +166,16 @@ func test_merging_takes_in_the_scores_it_does_not_have_once() -> void:
 	assert_str(mine.top(1)[0]["pilot"]).is_equal("jelly")
 	mine.merge(other)
 	assert_int(mine.top(10).size()).is_equal(4)
+
+
+func test_a_full_table_of_future_scores_keeps_todays_new_one() -> void:
+	# The clock ran ahead for a busy day, then was corrected.
+	var today := 1_000_000
+	var table := ScoreTable.new()
+	for i in ScoreTable.MAX_ENTRIES:
+		table.submit("FUT", 500 + i, today + 3 * 86400 + i)
+	assert_int(table.submit("NEW", 1, today + 60, today)).is_equal(1)
+	assert_bool(table.any_since(today)).is_true()
+	assert_int(table.top(ScoreTable.MAX_ENTRIES + 1).size()).is_equal(ScoreTable.MAX_ENTRIES)
+	# The all-time best survives.
+	assert_int(table.top(1)[0]["score"]).is_equal(500 + ScoreTable.MAX_ENTRIES - 1)
