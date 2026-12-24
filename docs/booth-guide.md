@@ -88,6 +88,8 @@ The game looks after the scores itself:
 - **No sound:** check Volume and Music in the operator menu, then the computer's volume. In a browser, sound starts only after the first key press or tap, and a hidden tab is silent.
 - **The keyboard does nothing:** another window may have the keyboard. Bring Moo to the front (Cmd+Tab or Alt+Tab).
 - **A button or stick is ignored:** it was held for 8 seconds on a waiting screen. Free it; it counts again as soon as it is let go. Check that nothing rests on the keyboard or a gamepad.
+- **The mouse does nothing:** the game has no mouse control. On the website a click only closes the loading screen.
+- **A letter key does something else on a French or German keyboard:** keys are read by their place, not their letter. The arrows and Space are the same on every keyboard; point players to those.
 - **Wrong monitor:** operator menu → Display.
 - **The game sits in a window after a monitor was unplugged or plugged in:** operator menu → Fullscreen off, then on again. This has not been seen, but on a Mac it has not been tried with a real second monitor either.
 - **Game frozen or closed:** start it again. Scores are saved after every name entry.

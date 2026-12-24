@@ -44,7 +44,7 @@ He checks the yard on a schedule, with a warning in three stages:
 | 3. Look | The farmer in pyjamas and a nightcap leans out | 1.2–1.8 s | The beam must be off |
 
 - **Beam off during the look:** the farmer squints at two moons, says "Hm." and bangs the shutters shut. The cow hangs in the air chewing; he does not notice it. The UFO can still move, at half speed (45 px/s).
-- **Beam on during the look:** a stamp thumps down, "CAUGHT - COW AT 89%" (it names the highest thing in the beam: CALF, PRIZE COW, CHICKEN, LONG JOHNS…, or EMPTY BEAM), and he throws a slipper. One life lost, the UFO tumbles for a second, then 1.5 s of safety. The cargo starts to sink.
+- **Beam on during the look:** a stamp thumps down, "CAUGHT - COW AT 89%" (it names the highest thing in the beam: CALF, PRIZE COW, CHICKEN, LONG JOHNS…, or EMPTY BEAM), and he throws a slipper. One life lost, the UFO tumbles for a second, then 1.5 s of safety. The cargo starts to sink. The third catch shows none of this: the report comes at once.
 - **Margin for the player:** the first 0.1 s of a look never catches (booth TVs lag).
 
 ## Greed
@@ -82,7 +82,7 @@ A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of nig
 
 ## Mission report
 
-After the run: a "MISSION REPORT" sheet with the haul as pictures and counts, the score and one remark from base. The first matching rule wins:
+After the run: the mission report, a sheet headed by the stamp of how the night ended, with the haul as pictures and counts, the score and one remark from base. The first matching rule wins:
 
 | # | When | Remark |
 |---|---|---|
@@ -109,7 +109,7 @@ Deadpan faces everywhere. The cow chews on its way into the sky and keeps chewin
 
 - From the start of the shadow to the look: never less than 0.6 s, plus 0.1 s of grace. A test checks this on hundreds of random nights.
 - Letting go is safe on the same frame, even if an animation is still playing.
-- Every sound has a visual twin: the lamp, the "!", the shutters, the word "WOOF".
+- Every sound that matters for play has a visual twin: the lamp, the "!", the shutters, the word "WOOF". The chime of a new hour has only the clock.
 - No more than three flashes per second: after the beam goes off it cannot come back on for 0.35 s.
 - Hints never rely on colour alone: silhouette, sign, movement.
 - Operator option: toggle-hold ("press to hold, press again to let go") for players who cannot hold a button.
