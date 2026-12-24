@@ -68,7 +68,8 @@ class Referee {
 		if (c.run_score < p.run_score) this.bad("score", "the score went down", c);
 		if (c.haul < p.haul) this.bad("haul", "something left the saucer", c);
 		if (c.hour < p.hour) this.bad("clock", "the hour went back", c);
-		if (c.elapsed > this.cap + 2 * TICK) this.bad("cap", `the night is ${c.elapsed.toFixed(2)} s long, the cap is ${this.cap}`, c);
+		// (The last catch is played out, past the rooster if need be.)
+		if (c.elapsed > this.cap + 2 * TICK + (c.lives === 0 ? D.stun : 0)) this.bad("cap", `the night is ${c.elapsed.toFixed(2)} s long, the cap is ${this.cap}`, c);
 		if (c.cap !== this.cap) this.bad("cap", `the night's length changed to ${c.cap} on the way`, c);
 
 		// ---- the clock: 00:00 to 05:00 over the night, five hours
@@ -288,20 +289,24 @@ class Referee {
 		this.count("the first 0.1 s of a look never catches");
 		if (this.lookFrom && this.lookFrom[who] !== undefined && c.elapsed - this.lookFrom[who].min < D.catchGrace - EPS) this.bad("catch grace", `caught ${(c.elapsed - this.lookFrom[who].min).toFixed(3)} s into the look`, c);
 		this.count("after a catch: a second of tumble, then 1.5 s of safety");
-		if (c.lives > 0) {
+		{
 			if (c.stun < D.stun - dt - EPS || c.stun > D.stun + EPS) this.bad("tumble", `${c.stun.toFixed(2)} s of tumble after a catch, the design says ${D.stun}`, c);
 			if (c.grace < D.stun + D.grace - dt - EPS || c.grace > D.stun + D.grace + EPS) this.bad("grace", `${c.grace.toFixed(2)} s before the next catch can come, the design says ${D.stun + D.grace}`, c);
 		}
 		if (c.beam) this.bad("catch", "the beam is still on after a catch", c);
 		if (c.items.some((d) => d.held)) this.bad("catch", "something is still held after a catch", c);
-		if (c.button && !c.waits && c.lives > 0) this.bad("catch", "the button is down after a catch and the beam does not wait for it to be let go", c);
-		// The stamp names the highest thing that was in the beam and how far it had got.
+		if (c.button && !c.waits) this.bad("catch", "the button is down after a catch and the beam does not wait for it to be let go", c);
+		// The first catch of a night says why; later ones name the highest thing in the beam and how far it had got.
 		const stamp = words.find((x) => x.startsWith("CAUGHT – "));
 		this.count("the stamp names the cargo");
 		// (What went aboard in this very step is no longer in the beam.)
 		const still = new Set(c.items.map((d) => d.id));
 		const held = p.items.filter((d) => d.held && still.has(d.id)).sort((a, b) => b.p - a.p)[0];
 		if (!stamp) this.bad("words", "a catch without its stamp", c);
+		else if (c.caught === 1) {
+			const why = `CAUGHT – ${who === "farmer" ? "HE" : "SHE"} SAW THE BEAM`;
+			if (stamp !== why) this.bad("words", `the first catch says "${stamp}", not "${why}"`, c);
+		}
 		else if (!held) {
 			// In a long frame something can walk into the beam, rise a little, be named by the stamp
 			// and sink back, all unseen: no further than the beam lifts it in that time.
@@ -364,7 +369,7 @@ class Referee {
 			if (isCow(d.kind)) { cowsUp += 1; if (!heard("moo")) this.bad("sound", "a cow aboard without a moo", c, { sfx }); } else if (!heard("pop")) this.bad("sound", `a ${d.kind} aboard without a pop`, c, { sfx });
 			const said = words.filter((x) => /^\+\d+$/.test(x) || x === "?");
 			if (value === 0 ? !said.includes("?") : !said.some((x) => x === "+" + value || x === "+" + value * D.lit)) this.bad("words", `a ${d.kind} aboard and the words are ${JSON.stringify(said)}`, c);
-			if (isCow(d.kind) && p.double && c.double) { this.count("a cow under a lit window scores double"); if (!words.includes("NERVES ×2")) this.bad("words", 'double points without "NERVES ×2"', c); }
+			if (isCow(d.kind) && p.double && c.double) { this.count("a cow under a lit window scores double"); if (!words.includes("NERVES ×2")) this.bad("words", 'double points without "NERVES ×2"', c); if (!heard("nerves")) this.bad("sound", "double points without their sound", c, { sfx }); }
 			this.event(c, "aboard", { what: d.kind, lit: p.double && c.double });
 		}
 		if (c.haul - p.haul !== aboard) this.bad("haul", `${aboard} left the field and the haul grew by ${c.haul - p.haul}`, c);
@@ -428,6 +433,11 @@ class Referee {
 		const p = this.prev;
 		if (!p) return;
 		this.count("the night ends for a reason");
+		if (after.cause === "no_lives") {
+			this.count("the last catch is played out");
+			const at = this.events.filter((e) => e.kind === "caught").pop();
+			if (!at || p.lives !== 0 || p.stun > 9 * TICK) this.bad("end", `the report came ${p.stun.toFixed(2)} s before the last tumble was over`, p);
+		}
 		const want = p.lives === 0 || (after.cause === "no_lives") ? "no_lives" : p.elapsed >= this.cap - 9 * TICK ? "dawn" : "idle";
 		this.cause = after.cause; this.score = after.score;
 		if (after.screen === "play") return; // stopped by the scenario, not by the game

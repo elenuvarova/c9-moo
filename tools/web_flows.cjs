@@ -67,7 +67,7 @@ async function failures(open, labels) {
 		}));
 		s.check(failed, `${label}: the page says it failed`, seen.text);
 		s.check(seen.text.some((t) => t.includes(label === "no WebGL 2" ? "try Chrome" : "reload the page")), `${label}: and what to do about it`, seen.text);
-		s.check(seen.pct === "" && !seen.start && seen.busy === "false", `${label}: no percentage and no PRESS TO START are left on a failed page`, seen);
+		s.check(seen.pct === "" && !seen.start && seen.busy === "false", `${label}: no percentage and no PRESS TO CONTINUE are left on a failed page`, seen);
 		await s.shot(label.replace(/ /g, "-"));
 		await s.context.close(); // its console is meant to be red
 	}
@@ -256,6 +256,7 @@ Object.assign(SCENARIOS, {
 	async name_letters(open) {
 		const s = await open({ files: SHORT });
 		let st = await toName(s);
+		s.check(st.place === 1, "the name screen knows it is for the first place today", st.place);
 		s.check(st.name === "AAA" && st.slot === 0, "the name starts at AAA, first letter", [st.name, st.slot]);
 		await sleep(600);
 		await s.press("ArrowUp", 60); await sleep(120);

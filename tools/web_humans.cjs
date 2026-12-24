@@ -91,6 +91,7 @@ async function visit(open, id, o = {}) {
 		nights.push({ ...verdict(s, referee, `${id}, night ${n + 1}`), events: referee.events });
 		if (o.leaves) { w.note("the visitor walks away"); await s.until((x) => x.screen !== "play", 40, "the night left alone ends"); }
 		let st = await s.state();
+		if (st.screen === "result" && o.leaves) st = await s.until((x) => x.screen !== "result", 9, "the report goes by itself");
 		if (st.screen === "result") {
 			w.note("reads the report"); await sleep(o.report || 3000);
 			if ((await s.state()).screen === "result") { w.note("presses"); await by.press(); }
@@ -250,6 +251,54 @@ Object.assign(SCENARIOS, {
 	},
 });
 
+// Stops the game's drawing the moment a state comes, however late this script gets to look at it.
+const STILL = () => {
+	const real = window.requestAnimationFrame.bind(window); let kept = null;
+	window.__still = null;
+	window.__stopped = () => kept !== null;
+	window.requestAnimationFrame = (f) => real((t) => { if (kept) kept.push(f); else if (window.__still && window.__moo && window.__still(window.__moo)) kept = [f]; else f(t); });
+	window.__on = () => { const run = kept || []; kept = null; window.__still = null; for (const f of run) real(f); };
+};
+async function still(s, label, when, act) {
+	await s.page.evaluate((w) => { window.__still = eval(w); }, when.toString());
+	await act(() => s.page.evaluate(() => window.__stopped()));
+	const stopped = await s.page.evaluate(() => window.__stopped());
+	s.check(stopped, `${label}: the moment came`);
+	const st = await s.state();
+	if (stopped) { await sleep(150); await s.shot(label); }
+	await s.page.evaluate(() => window.__on());
+	return st;
+}
+Object.assign(SCENARIOS, {
+	// What a night teaches, each word and mark stopped on the frame it stands on.
+	async words_that_teach(open) {
+		const { boothCfg } = kit();
+		const s = await open({ init: [[STILL]], files: { "booth.cfg": boothCfg({ run_cap: 60 }) } });
+		const words = (st) => (st.popups || []).map((w) => w.text);
+		await s.start();
+		// Three short taps with nothing aboard.
+		let st = await still(s, "hold", (m) => m.popups.some((w) => w.text === "HOLD" && w.y > 13), async (done) => { for (let i = 0; i < 25 && !(await done()); i++) { await s.press("Space", 90); await sleep(420); } });
+		s.check(st.run_score === 0 && words(st).includes("HOLD"), "a tapper is told to hold", words(st));
+		// A cow on its way up under a lit window.
+		const lit = (m) => m.double && m.beam && m.items.some((d) => d.held && ["calf", "cow", "prize"].includes(d.kind) && d.p > 0.25);
+		const take = thief(() => COWS, {}, true);
+		st = await still(s, "times-two", lit, async () => { await play(s, { react: 0, direct: take }, { seconds: 70, until: lit }); });
+		s.check(st.double && st.beam, "a cow on its way under a lit window", { farmer: st.farmer, grandma: st.grandma });
+		await s.close();
+	},
+	// The third catch has its stamp, slipper and tumble before the report.
+	async words_third_catch(open) {
+		const s = await open({ init: [[STILL]] });
+		await s.start();
+		const st = await still(s, "third-catch", (m) => m.lives === 0 && m.stun < 0.7, async (done) => { await s.down("Space"); for (let i = 0; i < 600 && !(await done()); i++) { const x = await s.state(); if (x.waits && !(x.stun > 0)) { await s.up("Space"); await sleep(60); await s.down("Space"); } await sleep(80); } await s.up("Space"); });
+		s.check(st.screen === "play" && st.stun > 0 && (st.popups || []).some((w) => w.text.startsWith("CAUGHT")), "the third catch is on the field, stamp and all", { screen: st.screen, stun: st.stun, words: (st.popups || []).map((w) => w.text) });
+		const end = await s.until((x) => x.screen === "result", 5, "then the report");
+		s.check(end.cause === "no_lives" && end.stamp[0] === "BUSTED", "which says BUSTED", end.stamp);
+		await sleep(1400); await s.shot("report");
+		await s.close();
+	},
+});
+
 // ---------------------------------------------------------------- every screen at one size
 const screens = (size, touch) => async (open) => {
 	const { boothCfg, scoresJson } = kit();
@@ -257,7 +306,7 @@ const screens = (size, touch) => async (open) => {
 	await s.loaded(); await sleep(600); await s.shot("loader");
 	await s.press("Space"); await s.page.waitForSelector("#boot", { timeout: 10000, state: "detached" });
 	await s.until((x) => x && x.screen === "attract", 15, "the title"); await sleep(1500); await s.shot("title");
-	const left = new Set(["FLY OVER A COW", "HOLD TO BEAM UP", "WINDOW LIT: LET GO", "SHH. YOU ARE THE MOON"]); let board = false;
+	const left = new Set(["FLY OVER A COW", "HOLD TO BEAM UP", "LIT WINDOW: LET GO", "SHH. YOU ARE THE MOON"]); let board = false;
 	for (const end = Date.now() + 75000; Date.now() < end && (left.size || !board);) {
 		const st = await s.state();
 		if (left.has(st.caption)) { left.delete(st.caption); await s.shot("demo-" + st.caption.replace(/\W+/g, "-")); }
@@ -306,11 +355,13 @@ Object.assign(SCENARIOS, {
 		await s.page.waitForSelector("#boot", { timeout: 10000, state: "detached" });
 		await s.until((x) => x && x.screen === "attract", 15, "the title"); s.check(true, "a click opens the game");
 		await sleep(900);
-		for (const [x, y] of [[640, 608], [640, 360], [500, 130]]) { await s.page.mouse.click(x, y); await sleep(400); }
-		const st = await s.state();
-		s.info("three clicks on the title (one on PRESS ● TO PLAY)", { screen: st.screen, pilot: st.pilot, cursor: await s.page.evaluate(() => getComputedStyle(document.getElementById("canvas")).cursor) });
-		await s.shot("after-three-clicks");
-		await s.press("Space"); await s.until((x) => x.screen === "play", 3, "the keyboard still starts a night after the clicks"); s.check(true, "the keyboard still works after the clicks");
+		await s.shot("title");
+		await s.page.mouse.click(640, 608, { delay: 100 });
+		await s.until((x) => x.screen === "play", 3, "a click starts a night"); s.check(true, "a click starts a night");
+		await sleep(400); await s.page.mouse.down();
+		let st = await s.until((x) => x.run_score >= 1, 5, "the calf goes aboard"); s.check(st.beam, "a held click holds the beam", { beam: st.beam, score: st.run_score });
+		await s.page.mouse.up(); await sleep(200); s.check(!(await s.state()).beam, "and lets go of it");
+		await s.press("Space", 300); s.check((await s.state()).screen === "play", "the keyboard works beside it");
 		await s.close();
 	},
 	// The computer repeats a held key: it stays one press.

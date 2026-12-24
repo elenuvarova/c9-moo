@@ -274,6 +274,25 @@ const SCENARIOS = {
 		await s.close();
 	},
 
+	// Somebody leaves a night that had points: the report shows them, nobody's "AAA" is saved; and
+	// whoever presses on that report still gets the name screen.
+	async walk_away_points(open) {
+		const s = await open();
+		for (const stays of [false, true]) {
+			await s.start(); await s.down("Space"); await s.until((x) => x.run_score >= 1, 5, "a calf goes aboard"); await s.up("Space");
+			let st = await s.until((x) => x.screen !== "play", 40, "the night left alone ends");
+			s.check(st.screen === "result" && st.cause === "idle" && st.score >= 1, "a night left with points shows its report", { screen: st.screen, cause: st.cause, score: st.score });
+			s.check((st.stamp || []).join("") === "", "with no stamp", st.stamp);
+			await sleep(1300); await s.shot("report");
+			if (stays) await s.press("Space");
+			st = await s.until((x) => x.screen !== "result", 9, "the report goes");
+			s.check(st.screen === (stays ? "name" : "attract"), stays ? "a press leads to the name" : "with nobody there, to the title", st.screen);
+			s.check(st.today === 0, "and no name is saved", st.today);
+			if (!stays) await sleep(700);
+		}
+		await s.close();
+	},
+
 	// A key held while the page loses focus: its key-up goes elsewhere.
 	async focus_loss(open) {
 		const s = await open();
