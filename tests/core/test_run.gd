@@ -434,20 +434,59 @@ func test_dawn_ends_the_run() -> void:
 	assert_array(ends).is_equal([&"dawn"])
 
 
-func test_losing_the_last_life_ends_the_run_and_freezes_it() -> void:
+## A night on its last life, one step after the farmer caught it.
+func _third_catch() -> Run:
 	var run := _night()
 	run.lives = 1
-	var ends := []
-	run.finished.connect(func(score: int, cause: StringName) -> void: ends.append(cause))
 	_until_farmer(run, S.LOOK)
 	_steps(run, 0.15, false)
 	run.step(DT, Vector2.ZERO, true)
+	return run
+
+
+func test_the_last_catch_plays_its_tumble_before_the_run_ends() -> void:
+	var run := _third_catch()
+	var ends := []
+	run.finished.connect(func(_score: int, cause: StringName) -> void: ends.append(cause))
+	assert_int(run.lives).is_equal(0)
+	assert_bool(run.is_over).is_false()
+	_steps(run, run.tuning.stun_time - 0.1, false, Vector2.LEFT)
+	assert_array(ends).is_empty()
+	_steps(run, 0.2, false)
 	assert_array(ends).is_equal([&"no_lives"])
 	var x := run.ufo_pos.x
 	var elapsed := run.elapsed
 	_steps(run, 1.0, false, Vector2.LEFT)
 	assert_float(run.ufo_pos.x).is_equal(x)
 	assert_float(run.elapsed).is_equal(elapsed)
+
+
+func test_dawn_during_the_last_tumble_does_not_save_the_night() -> void:
+	var run := _third_catch()
+	var ends := []
+	run.finished.connect(func(_score: int, cause: StringName) -> void: ends.append(cause))
+	run.elapsed = run.tuning.run_time_cap - 0.5
+	_steps(run, 1.2, false)
+	assert_array(ends).is_equal([&"no_lives"])
+
+
+func test_the_score_is_the_haul_plus_the_nerves_plus_the_double_moos() -> void:
+	var nerves := 0
+	var doubles := 0
+	for seed_value in 12:
+		var run := Run.new(Tuning.new(), seed_value)
+		var bot := HeroBot.new()
+		while not run.is_over:
+			var input := bot.decide(run, DT)
+			run.step(DT, input["move"], input["beam"])
+		var base := 0
+		for entry in run.haul:
+			base += run.tuning.kind_points[entry["kind"]]
+		assert_int(base + run.nerves_points + run.combo_points).is_equal(run.score)
+		nerves += run.nerves_points
+		doubles += run.combo_points
+	assert_int(nerves).is_greater(0)
+	assert_int(doubles).is_greater(0)
 
 
 func test_twenty_seconds_with_no_input_end_the_run() -> void:

@@ -43,6 +43,10 @@ var grace_left := 0.0
 ## How close the dog is to barking, in seconds of beam near the kennel.
 var bark_fill := 0.0
 var times_caught := 0
+## The parts of the score that are not the haul's own points: what lit windows
+## added (NERVES) and the bonuses for several cows in one hold (DOUBLE MOO).
+var nerves_points := 0
+var combo_points := 0
 
 var _pasture: Pasture
 var _rng := RandomNumberGenerator.new()
@@ -90,12 +94,14 @@ func step(dt: float, move: Vector2, beam_held: bool, button_down := false) -> vo
 	_update_dog(dt)
 	_lift(dt)
 	_check_catch()
-	if is_over:
-		return
 	if spawning:
 		liftables.append_array(_pasture.tick(dt, _hour, liftables))
 	_pasture.wander(dt, liftables, ufo_pos.x if beam.on else NAN)
-	if elapsed >= tuning.run_time_cap - _EPS:
+	if lives <= 0:
+		# The last catch is seen like the others: stamp, slipper, tumble.
+		if stun_left <= 0.0:
+			_finish(&"no_lives")
+	elif elapsed >= tuning.run_time_cap - _EPS:
 		# The rooster is not a catch: cows taken in this hold still count.
 		if beam.on:
 			_pay_combo()
@@ -148,6 +154,7 @@ func _update_beam(dt: float, held: bool, allowed: bool) -> void:
 func _pay_combo() -> void:
 	if _hold_cows >= tuning.combo_min:
 		score += _hold_cows
+		combo_points += _hold_cows
 		combo.emit(_hold_cows)
 	_hold_cows = 0
 
@@ -216,6 +223,7 @@ func _deliver(item: Liftable) -> void:
 	var lit := double_time()
 	var points := item.value * (tuning.lit_multiplier if lit else 1)
 	score += points
+	nerves_points += points - item.value
 	haul.append({"kind": item.kind, "lit": lit})
 	liftables.erase(item)
 	if item.is_cow():
@@ -251,8 +259,6 @@ func _caught_by(watcher: Watcher) -> void:
 	caught.emit(watcher.who, floori(highest * 100.0 + _EPS), kind)
 	life_lost.emit(watcher.who)
 	beam_lost.emit()
-	if lives <= 0:
-		_finish(&"no_lives")
 
 
 func _finish(cause: StringName) -> void:
