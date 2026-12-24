@@ -101,6 +101,7 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--sky); overfl
 	gap: calc(var(--s) * 6px);
 	transition: opacity .35s;
 }
+#boot > * { flex-shrink: 0; } /* a window too short makes the pixel smaller, it does not squash the picture */
 #boot.gone { opacity: 0; pointer-events: none; }
 #stars { position: absolute; inset: 0; pointer-events: none; }
 #stars i { position: absolute; width: var(--px); height: var(--px); background: var(--star); opacity: .7; }
@@ -324,13 +325,30 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 
 	// ---------- layout: whole-pixel scale ----------
 	let s = 2;
-	function layout() {
-		s = Math.max(1, Math.min(6, Math.floor(Math.min(innerWidth / 170, innerHeight / 205))));
-		const sWide = Math.min(6, Math.floor(Math.min(innerWidth / 282, innerHeight / 150)));
-		const wide = s < 2 && sWide > s;
+	function scale(k, wide) {
+		s = k;
 		boot.classList.toggle("wide", wide);
-		if (wide) s = sWide;
-		root.style.setProperty("--s", s);
+		root.style.setProperty("--s", k);
+	}
+	// Whether all of it is inside the window with a little air. The words wrap, and a failure adds
+	// lines of its own, so this is measured rather than worked out.
+	function fits() {
+		const AIR = 8; // the key caps and the logo's letters reach a little past their boxes
+		return [...boot.children, ...boot.querySelectorAll("kbd")].every((el) => {
+			if (el === stars || el.className === "moon") return true;
+			const r = el.getBoundingClientRect();
+			return !r.height || (r.top >= AIR && r.bottom <= innerHeight - AIR);
+		});
+	}
+	function layout() {
+		const tall = Math.max(1, Math.min(6, Math.floor(Math.min(innerWidth / 170, innerHeight / 205))));
+		const sWide = Math.min(6, Math.floor(Math.min(innerWidth / 282, innerHeight / 150)));
+		const wide = tall < 2 && sWide > tall;
+		scale(wide ? sWide : tall, wide);
+		for (let k = s; k >= 1 && !fits(); k--) {
+			scale(k, false);
+			if (!fits()) scale(k, true);
+		}
 		let html = "";
 		let a = 11;
 		const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
@@ -468,8 +486,8 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	advice.className = "sub";
 	function advise(text) {
 		if (advice.textContent !== text) advice.textContent = text;
-		if (text && !advice.parentNode) boot.insertBefore(advice, start);
-		if (!text && advice.parentNode) advice.remove();
+		if (text && !advice.parentNode) { boot.insertBefore(advice, start); layout(); }
+		if (!text && advice.parentNode) { advice.remove(); layout(); }
 	}
 	// The download or the browser let the game down: say so, and what to do. The first reason stays.
 	function fail(err, what) {
@@ -482,6 +500,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		setPhase("the beam flickered out: " + msg);
 		pct.textContent = "";
 		advise(what || "reload the page to try again");
+		layout(); // the reason is a longer line than the one it replaces
 	}
 
 	// ---------- the game's canvas ----------
@@ -678,6 +697,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	});
 
 	layout();
+	document.fonts.ready.then(() => { if (!st.gone) layout(); }); // the real letters are another size
 	const onResize = () => { if (st.gone) { removeEventListener("resize", onResize); return; } layout(); };
 	addEventListener("resize", onResize);
 	requestAnimationFrame(frame);

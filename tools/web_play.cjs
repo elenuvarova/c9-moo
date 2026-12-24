@@ -251,6 +251,27 @@ const listen = (s) => s.page.evaluate(() => {
 	c.addEventListener("keyup", (e) => window.__got.push("-" + e.code));
 });
 const got = (s) => s.page.evaluate(() => window.__got.splice(0));
+// What of the loading screen does not fit the window with a little air around it (`side` px at the
+// sides), and whether the picture had to be squashed to get it in.
+const outside = (s, side = 0) => s.page.evaluate((pad) => {
+	const out = [], boot = document.getElementById("boot"), AIR = 6;
+	for (const el of [...boot.children, ...boot.querySelectorAll("kbd")]) {
+		if (el.id === "stars" || el.className === "moon" || getComputedStyle(el).visibility === "hidden") continue;
+		const r = el.getBoundingClientRect(), words = el.className !== "scene";
+		if (!r.width || !r.height) continue;
+		if (r.top < AIR || r.bottom > innerHeight - AIR || r.left < (words ? pad : 0) - 0.5 || r.right > innerWidth - (words ? pad : 0) + 0.5) {
+			out.push(`${el.tagName.toLowerCase()}.${el.className} ${Math.round(r.left)},${Math.round(r.top)}..${Math.round(r.right)},${Math.round(r.bottom)}`);
+		}
+	}
+	const scene = boot.querySelector(".scene"), want = 132 * Number(document.documentElement.style.getPropertyValue("--s"));
+	if (scene.offsetHeight < want) out.push(`the scene is squashed to ${scene.offsetHeight} of ${want} px`);
+	return out;
+}, side);
+const NO_WEBGL2 = () => {
+	const real = HTMLCanvasElement.prototype.getContext;
+	HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return kind === "webgl2" ? null : real.call(this, kind, ...a); };
+};
+
 const SCENARIOS = {
 	// A computer with a touch screen: one touch brings the pad up, and the mouse goes on being the button.
 	async mouse_hybrid(open) {
@@ -314,6 +335,24 @@ const SCENARIOS = {
 		}
 		await s.press("Space", 200);
 		await s.close();
+	},
+
+	// The loading screen, failed or slow, fits every window it can meet.
+	async loader_fit(open) {
+		for (const why of ["a file is missing", "no WebGL2"]) {
+			const s = await open({ unready: true, size: "1920x1080", init: why === "no WebGL2" ? [[NO_WEBGL2]] : [],
+				before: why === "no WebGL2" ? null : (page) => page.route("**/index.pck", (r) => r.fulfill({ status: 404, body: "" })) });
+			await s.page.waitForSelector("#boot.failed", { timeout: 30000 });
+			await s.page.evaluate(() => document.fonts.ready);
+			for (const size of ["1920x1080", "1280x720", "1366x768", "2560x1440", "1024x768", "390x844", "844x390", "667x375", "568x320", "480x320", "320x480"]) {
+				const [w, h] = size.split("x").map(Number);
+				await s.page.setViewportSize({ width: w, height: h }); await sleep(150);
+				const bad = await outside(s);
+				s.check(bad.length === 0, `${why}: all of it fits ${size}`, bad.length ? bad : undefined);
+				if (["1920x1080", "390x844", "568x320"].includes(size)) await s.shot(`${why.replace(/ /g, "-")}-${size}`);
+			}
+			await s.context.close(); // the missing file and the missing WebGL are errors by design
+		}
 	},
 
 	// Someone hammers the button without looking: nothing sticks, and the report still shows.
