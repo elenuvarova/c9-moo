@@ -10,6 +10,7 @@ func before_test() -> void:
 	_remove(TEMP_PATH)
 	_remove(PATH + ".bak")
 	_remove(PATH + ".new")
+	_remove(PATH + ".reset")
 	_clean_aside()
 
 
@@ -422,3 +423,46 @@ func test_a_save_cut_off_before_it_became_the_tmp_is_recovered() -> void:
 	_saved(["ABC", "DEF"])
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(PATH), ProjectSettings.globalize_path(PATH + ".new"))
 	assert_array(_names()).is_equal(["DEF", "ABC"])
+
+
+func test_a_second_power_cut_does_not_undo_a_reset_that_got_no_further_than_the_new() -> void:
+	_saved(["ABC", "DEF"])
+	_held().reset()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(PATH + ".tmp"), ProjectSettings.globalize_path(PATH + ".new"))
+	var killed := KilledScores.new()
+	killed.path = PATH
+	killed.load_table()
+	killed.submit("JKL", 40)
+	assert_array(_names()).is_empty()
+
+
+## The file is held and the disk is full: nothing can be written, and the old file can be neither
+## replaced nor removed. A small file can still be given another name.
+class HeldFullScores extends HeldScores:
+	func _write(_file_path: String, _text: String) -> bool:
+		return false
+	func _remove(file_path: String) -> void:
+		if file_path != path:
+			super(file_path)
+
+
+func test_a_reset_stays_a_reset_with_the_file_held_and_the_disk_full() -> void:
+	for reset_before: bool in [false, true]:
+		before_test()
+		_saved(["ABC", "DEF"])
+		if reset_before:
+			_held().reset()
+			_held().submit("GHI", 30)
+		var stuck := HeldFullScores.new()
+		stuck.path = PATH
+		stuck.load_table()
+		stuck.reset()
+		assert_array(_names()).override_failure_message("reset before: %s" % reset_before).is_empty()
+		assert_array(_names()).is_empty() # and after one more restart
+		var next := Scores.new()
+		next.path = PATH
+		next.load_table()
+		next.submit("NEW", 5)
+		assert_array(_names()).is_equal(["NEW"])
+		assert_array(_names()).is_equal(["NEW"])
+	before_test()

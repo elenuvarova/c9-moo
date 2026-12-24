@@ -2,7 +2,8 @@ class_name Scores
 extends RefCounted
 ## Loads and saves the score table while keeping the booth usable on I/O errors.
 ## Beside scores.json live .bak (the save before the last) and, only after a
-## save that could not finish, .tmp (or .new, one step earlier).
+## save that could not finish, .tmp (or .new, one step earlier). .reset is left
+## by a reset that could write nothing.
 
 signal changed
 
@@ -19,6 +20,10 @@ var _today_until_msec := 0
 func load_table() -> void:
 	table = ScoreTable.new()
 	_unread = false
+	if FileAccess.file_exists(path + ".reset"):
+		# The last reset could not write a word; everything here is from before it.
+		table.clear()
+		return
 	var newer_path := path + ".new"
 	var newer := _read(newer_path)
 	if not ScoreTable.is_table(newer):
@@ -108,7 +113,12 @@ func reset() -> void:
 	# A disk too full to say so must not leave the old scores to come back.
 	# Removing needs no room.
 	if not _save():
-		for old: String in [path, path + ".bak", path + ".tmp", path + ".new"]:
+		_remove(path)
+		# Held by another program, it stays. Giving a file another name needs no room
+		# either: .reset says that whatever is still there was wiped.
+		for old: String in [path + ".bak", path + ".tmp", path + ".new"]:
+			if FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".reset"):
+				_rename(old, path + ".reset")
 			_remove(old)
 	changed.emit()
 
@@ -127,6 +137,9 @@ func _save() -> bool:
 	# Not straight into .tmp: while the file is held, .tmp is the only whole copy
 	# of what was saved since, and a write that fails or is cut off would empty it.
 	var new_path := path + ".new"
+	# A power cut can have left the only whole copy one step earlier, in .new.
+	if ScoreTable.is_table(_read(new_path)):
+		_rename(new_path, path + ".tmp")
 	var text := table.to_json()
 	if not _write(new_path, text):
 		return false
@@ -139,6 +152,7 @@ func _save() -> bool:
 	var temp_path := path + ".tmp"
 	if _rename(new_path, temp_path) != OK:
 		temp_path = new_path
+	_remove(path + ".reset") # the table just written says so itself
 	# A copy from before a reset must never be there to fall back on.
 	var kept := _read(path + ".bak")
 	if ScoreTable.is_table(kept) and table.wiped(ScoreTable.from_json(kept)):

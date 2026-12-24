@@ -53,14 +53,20 @@ func save(path := PATH) -> Error:
 	# Last, so that a file cut off anywhere does not have it.
 	f.set_value("booth", "whole", true)
 	var text := f.encode_to_text()
-	var temp_path := path + ".tmp"
-	var temp := ProjectSettings.globalize_path(temp_path)
-	_write(temp_path, text)
+	# Not straight into .tmp: while another program holds the file, .tmp is the
+	# only copy of what was set since.
+	var new := ProjectSettings.globalize_path(path + ".new")
+	var temp := ProjectSettings.globalize_path(path + ".tmp")
+	_write(path + ".new", text)
 	# A full disk takes the bytes without a word: only a file that reads back
 	# whole replaces the old one.
-	if FileAccess.get_file_as_string(temp_path) != text:
-		DirAccess.remove_absolute(temp)
+	if FileAccess.get_file_as_string(path + ".new") != text:
+		DirAccess.remove_absolute(new)
 		return ERR_FILE_CANT_WRITE
+	var error := DirAccess.rename_absolute(new, temp)
+	if error != OK:
+		DirAccess.remove_absolute(new)
+		return error
 	return DirAccess.rename_absolute(temp, ProjectSettings.globalize_path(path))
 
 

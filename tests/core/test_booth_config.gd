@@ -157,3 +157,15 @@ func test_half_a_temporary_file_is_ignored() -> void:
 		var half := whole.left(length).replace("120.0", "60.0")
 		_write(PATH + ".tmp", half)
 		assert_float(BoothConfig.load_from(PATH).run_cap).override_failure_message("after %d" % length).is_equal(120.0)
+
+
+func test_a_full_disk_keeps_the_settings_a_held_file_never_got() -> void:
+	# booth.cfg was held by another program, so the last save lives in .tmp only.
+	BoothConfig.new().save(PATH)
+	_quiet().save(PATH + "2")
+	_write(PATH + ".tmp", FileAccess.get_file_as_string(PATH + "2"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH + "2"))
+	assert_int(FullDiskConfig.new().save(PATH)).is_not_equal(OK)
+	assert_float(BoothConfig.load_from(PATH).volume).is_equal_approx(0.3, 0.0001)
+	assert_bool(FileAccess.file_exists(PATH + ".new")).is_false()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH + ".tmp"))
