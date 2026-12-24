@@ -45,3 +45,13 @@ func test_a_score_outside_the_ten_is_told_so() -> void:
 func test_an_empty_board_does_not_ask_who_has_just_played_to_be_the_first() -> void:
 	assert_str(Leaderboard.empty_text(-1)).is_equal("no scores yet. be the first")
 	assert_str(Leaderboard.empty_text(0)).is_equal("no cows home yet")
+
+
+func test_the_dots_start_after_the_widest_name() -> void:
+	for name in ["WWW", "WOW", "WMW", "MMM", "III", "ABC"]:
+		var end := Leaderboard.NAME_X + Style.BODY.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x
+		var from := Leaderboard.dots_from(name)
+		assert_float(from).override_failure_message("%s ends at %.1f, dots start at %.1f" % [name, end, from]).is_greater_equal(end + 2.0)
+		# The dots of all rows stand in one set of columns.
+		assert_float(fmod(from - Leaderboard.DOTS_X, 4.0)).is_equal_approx(0.0, 0.001)
+	assert_float(Leaderboard.dots_from("III")).is_equal(Leaderboard.DOTS_X)

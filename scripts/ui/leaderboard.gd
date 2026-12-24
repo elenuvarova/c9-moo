@@ -14,6 +14,17 @@ static func leader_dots(from: float, to: float) -> Array[float]:
 	return out
 
 
+## Where a name starts, and the first column of dots.
+const NAME_X := 96.0
+const DOTS_X := 122.0
+
+
+## The first column of dots clear of `name`: WWW and MMM reach past the first.
+static func dots_from(name: String) -> float:
+	var end := NAME_X + Style.BODY.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x
+	return DOTS_X + 4.0 * ceilf(maxf(0.0, end + 2.0 - DOTS_X) / 4.0)
+
+
 ## What goes under the table: nothing, the start prompt (attract), the score
 ## of the run in progress (second-monitor window), or the way on (after a night).
 enum Footer { NONE, PROMPT, LIVE, CONTINUE }
@@ -63,12 +74,12 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 		var head: Texture2D = ScreenKit.sprites().get(String(Pilots.key(&"head", row.get("pilot", Pilots.DEFAULT))))
 		if head != null:
 			ci.draw_texture_rect(head, Rect2(Vector2(84, y - 8.0), Vector2(9, 9)), false)
-		ScreenKit.text(ci, String(row["name"]), Vector2(96, y), Style.SIZE, Style.TEXT)
+		ScreenKit.text(ci, String(row["name"]), Vector2(NAME_X, y), Style.SIZE, Style.TEXT)
 		var score := str(row["score"])
 		ci.draw_string(Style.BODY, Vector2(150, y), score, HORIZONTAL_ALIGNMENT_RIGHT, 106, Style.SIZE, Style.GOLD)
 		# Dot leaders carry the eye from the name across to its score.
 		var dots_to := 256.0 - Style.BODY.get_string_size(score, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x - 5.0
-		for x in leader_dots(122.0, dots_to):
+		for x in leader_dots(dots_from(String(row["name"])), dots_to):
 			ci.draw_rect(Rect2(x, y - 2.0, 1.0, 1.0), Color(Style.MUTED, 0.9 if mine else 0.7))
 	# With a footer the all-time line moves up to make room for it.
 	var best_y := 165.0 if footer == Footer.NONE else 153.0
