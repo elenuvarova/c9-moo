@@ -167,6 +167,12 @@ func run_finished(score: int, cause: StringName, today_start: int) -> void:
 		_show(Screen.RESULT)
 
 
+## The start of today: midnight may pass while a report is up, and the name is
+## then saved in the new day.
+func set_today(today_start: int) -> void:
+	_today_start = today_start
+
+
 ## Treat the button as held until it is let go, so a press used up elsewhere
 ## (closing the operator menu) does not also start a run or skip a screen.
 func swallow_press() -> void:

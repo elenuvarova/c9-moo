@@ -312,6 +312,7 @@ func _process(delta: float) -> void:
 	if _operator_tick(delta, input):
 		return
 	var was_screen := flow.screen
+	flow.set_today(scores.today_start())
 	flow.tick(delta, input)
 	# A new pilot on the title: the demo saucer changes crew at once.
 	if is_instance_valid(arena) and arena.pilot != flow.pilot:

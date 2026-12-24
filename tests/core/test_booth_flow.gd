@@ -490,3 +490,16 @@ func test_the_board_says_when_it_takes_the_button() -> void:
 	assert_bool(flow.board_takes_press()).is_false()
 	flow.tick(0.6, _flow_input())
 	assert_bool(flow.board_takes_press()).is_true()
+
+
+func test_a_report_that_is_up_at_midnight_counts_for_the_new_day() -> void:
+	var table := ScoreTable.new()
+	for i in 10:
+		table.submit("ABC", 50, 200)
+	var flow := BoothFlow.new(Tuning.new(), table)
+	_start(flow)
+	flow.run_finished(5, &"dawn", 100)
+	flow.set_today(1000) # midnight
+	flow.tick(6.1, _flow_input())
+	assert_int(flow.screen).is_equal(BoothFlow.Screen.NAME)
+	assert_int(flow.place).is_equal(1)

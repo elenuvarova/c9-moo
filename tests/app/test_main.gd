@@ -999,3 +999,11 @@ func test_only_the_visitors_night_gives_hints() -> void:
 	assert_bool(m.arena.hints).is_false()
 	_tap(m)
 	assert_bool(m.arena.hints).is_true()
+
+
+func test_the_screens_hear_of_midnight() -> void:
+	var m := _main()
+	m.scores.set("_today", 123456)
+	m.scores.set("_today_until_msec", Time.get_ticks_msec() + 60000)
+	m._process(DT)
+	assert_int(_flow(m).get("_today_start")).is_equal(123456)
