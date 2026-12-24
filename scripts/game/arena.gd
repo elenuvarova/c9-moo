@@ -27,6 +27,8 @@ const BUBBLE_H := 13.0
 const BUBBLE_PAD := 4.0
 const BUBBLE_OUT := 0.2
 const CAUGHT_TIME := 1.2
+## The first stamp of a night says why, in five words: they take longer to read.
+const LESSON_TIME := 2.0
 ## The middle of the CAUGHT stamp: under the saucer, over the pasture.
 const STAMP_AT := Vector2(160, 74)
 ## The slipper's flight to the saucer, then its fall (s).
@@ -229,10 +231,12 @@ func _on_caught(who: StringName, percent: int, kind: int) -> void:
 	var w: Watcher = run.farmer if who == &"farmer" else run.grandma
 	_slipper = {"from": _window_rect(w).get_center(), "to": run.ufo_pos, "at": _time + SLIPPER_WINDUP}
 	var line := "%s AT %d%%" % [cargo_word(kind), percent] if kind >= 0 else "EMPTY BEAM"
+	var life := CAUGHT_TIME
 	if run.times_caught <= 1:
 		# The first catch of a night is the lesson: it says why.
 		line = "HE SAW THE BEAM" if who == &"farmer" else "SHE SAW THE BEAM"
-	_popup(STAMP_AT, "CAUGHT – " + line, Style.DANGER, CAUGHT_TIME, &"stamp")
+		life = LESSON_TIME
+	_popup(STAMP_AT, "CAUGHT – " + line, Style.DANGER, life, &"stamp")
 	_trauma = 0.8
 	_sfx(&"slipper")
 

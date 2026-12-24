@@ -474,3 +474,17 @@ func test_hold_is_said_again_only_after_three_more_taps() -> void:
 		arena._physics_process(DT)
 	_tap_beam(arena, 1)
 	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+
+
+func test_the_lesson_of_the_first_catch_stays_long_enough_to_read() -> void:
+	# Five words; the later stamps keep their shorter time.
+	for c: Array in [[1, Arena.LESSON_TIME], [2, Arena.CAUGHT_TIME]]:
+		var arena := _arena()
+		arena.run.times_caught = c[0]
+		arena.run.caught.emit(&"farmer", 40, Liftable.Kind.COW)
+		assert_float(float(arena._popups[0]["life"])).is_equal(float(c[1]))
+	assert_float(Arena.LESSON_TIME).is_equal_approx(2.0, 0.21)
+	assert_float(Arena.CAUGHT_TIME).is_equal(1.2)
+	# And it is gone before the watcher who caught you can warn again.
+	var t := Tuning.new()
+	assert_float(Arena.LESSON_TIME).is_less(t.stun_time + t.grace_time)
