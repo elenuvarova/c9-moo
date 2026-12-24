@@ -20,6 +20,11 @@ GODOT="${GODOT_BIN:-godot}"
 SEED="${1:?seed}"; FIRST="${2:?first frame}"; BOT=""
 case "$SEED" in *:reckless*) BOT=":${SEED#*:}"; SEED="${SEED%%:*}" ;; esac; FRAMES="${3:?frames}"; OUT="${4:?out dir}"
 shift 4
+# Only a folder that holds an earlier take and nothing else is emptied.
+if [ -e "$OUT" ] && [ -n "$(find "$OUT" -mindepth 1 ! -name 'f[0-9]*.png' ! -name sounds.csv ! -name ufo.csv ! -name take.wav ! -name .DS_Store | head -1)" ]; then
+	echo "$OUT holds something that is not a take: choose another folder" >&2
+	exit 1
+fi
 rm -rf "$OUT"
 mkdir -p "$OUT"
 "$GODOT" --path . --resolution 1920x1080 --fixed-fps 60 --disable-vsync --quit-after "$FRAMES" \

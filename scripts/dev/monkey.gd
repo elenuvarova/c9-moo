@@ -180,7 +180,9 @@ func _check_run() -> void:
 	_check(run.score >= _score, "score fell from %d to %d" % [_score, run.score])
 	_check(run.haul.size() >= _haul, "the hold went from %d to %d" % [_haul, run.haul.size()])
 	_check(run.hour() >= _hour and run.hour() < t.hours, "the clock went from hour %d to %d" % [_hour, run.hour()])
-	_check(run.elapsed <= t.run_time_cap + DT + _EPS, "a night went on to %.2f s with dawn at %.0f" % [run.elapsed, t.run_time_cap])
+	# A last catch just before dawn plays its tumble out: up to stun_time longer.
+	var latest := t.run_time_cap + (t.stun_time if run.lives <= 0 else 0.0)
+	_check(run.elapsed <= latest + DT + _EPS, "a night went on to %.2f s with dawn at %.0f" % [run.elapsed, t.run_time_cap])
 	_check(run.liftables.size() < MAX_ITEMS, "%d things on the field" % run.liftables.size())
 	for item in run.liftables:
 		_check(is_finite(item.x) and item.progress >= 0.0 and item.progress < 1.0, "%s at x %s, %.2f of the way up" % [Arena.cargo_word(item.kind), item.x, item.progress])
