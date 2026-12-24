@@ -391,18 +391,27 @@ func _popup(at: Vector2, text: String, color: Color, life := POPUP_TIME, kind :=
 ## nearest clear one beside it, else a line or more up or down. (Two cows under
 ## a lit window in one hold put five words in one place.)
 func _free_spot(at: Vector2, text: String, life: float) -> Vector2:
-	if _word_fits(at, text, life):
-		return at
-	var best := at
-	var best_cost := INF
-	for dy: float in WORD_LINES:
-		for i in range(-WORD_SIDE_STEPS, WORD_SIDE_STEPS + 1):
-			# Sideways first: a step down the screen costs as much as four to the side.
-			var cost := absf(i) * WORD_SIDE + absf(dy) * 4.0
-			if cost < best_cost and _word_fits(at + Vector2(i * WORD_SIDE, dy), text, life):
-				best = at + Vector2(i * WORD_SIDE, dy)
-				best_cost = cost
-	return best
+	for step in _steps_aside():
+		if _word_fits(at + step, text, life):
+			return at + step
+	return at
+
+
+static var _aside: Array[Vector2] = []
+
+
+## Every step aside a word may take, the nearest first. Sideways before up or
+## down: a unit down the screen costs as much as four to the side.
+static func _steps_aside() -> Array[Vector2]:
+	if _aside.is_empty():
+		var found: Array = []
+		for dy: float in WORD_LINES:
+			for i in range(-WORD_SIDE_STEPS, WORD_SIDE_STEPS + 1):
+				found.append([absf(i) * WORD_SIDE + absf(dy) * 4.0, found.size(), Vector2(i * WORD_SIDE, dy)])
+		found.sort() # by cost, then in the order they were listed
+		for f: Array in found:
+			_aside.append(f[2])
+	return _aside
 
 
 ## Where a window's "!" stands.
@@ -567,8 +576,13 @@ static func word_box(pos: Vector2, text: String, age: float) -> Rect2:
 	return Rect2(word_spot(pos, text, age) - Vector2(w / 2.0, Style.DISPLAY_SIZE - 2.0), Vector2(w, Style.DISPLAY_SIZE))
 
 
+static var _widths := {}
+
+
 static func _word_width(text: String) -> float:
-	return Style.DISPLAY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_SIZE).x
+	if not _widths.has(text):
+		_widths[text] = Style.DISPLAY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_SIZE).x
+	return _widths[text]
 
 
 ## Every pop-up on screen with the box it takes on the field, for checks from
