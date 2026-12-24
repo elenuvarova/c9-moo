@@ -9,7 +9,8 @@
 //   WEB_ROOT=<folder> plays another export than build/web
 // Writes <out-dir>/<scenario>/NN-<label>.png, prints PASS/FAIL per check, exits 1 on any failure.
 // The scenarios here are the booth's hard cases. A visitor's paths through the screens are in
-// tools/web_flows.cjs, whole nights by a player who sees in tools/web_player.cjs; all run from here.
+// tools/web_flows.cjs, whole nights by a player who sees in tools/web_player.cjs, whole visits by
+// people who do not know the rule in tools/web_humans.cjs (by name only); all run from here.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -85,8 +86,9 @@ async function session(browser, port, out, name, opts = {}) {
 	const touch = !!opts.touch;
 	const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch,
 		...(BROWSER === "firefox" ? {} : { isMobile: touch }), deviceScaleFactor: opts.dpr || (touch ? 3 : 1),
-		...(opts.video ? { recordVideo: { dir, size: { width: w, height: h } } } : {}), ...(opts.context || {}) });
+		...(opts.video ? { recordVideo: { dir, size: opts.film || { width: w, height: h } } } : {}), ...(opts.context || {}) });
 	const page = await context.newPage();
+	page.setDefaultNavigationTimeout(90000); // several pages of 40 MB start at once
 	// Lets a scenario ask what every AudioContext is doing. The page's own script wraps the class
 	// too (it wakes the sound on a tap), so this one goes underneath it.
 	// And no sound, whatever the browser: Chromium and Firefox are muted when they start, WebKit
@@ -514,7 +516,7 @@ const SCENARIOS = {
 };
 const LONG = ["many_nights", "long_title"];
 module.exports = { session, serve, sleep, ROOT, BROWSER, boothCfg, scoresJson, fail: () => { failures += 1; } };
-for (const file of ["./web_player.cjs", "./web_flows.cjs"]) {
+for (const file of ["./web_player.cjs", "./web_flows.cjs", "./web_humans.cjs"]) {
 	if (!fs.existsSync(path.join(__dirname, file))) continue;
 	const more = require(file);
 	Object.assign(SCENARIOS, more.SCENARIOS);

@@ -51,7 +51,8 @@ class Referee {
 		const dt = c.elapsed - p.elapsed, tol = TICK + EPS;
 		// The calf a night starts with stands under the saucer's first place until the beam first
 		// lights, so that a first hold takes it however long the visitor looks first.
-		this.lit = this.lit || c.beam || p.beam;
+		// (A beam lit in front of a face is caught within the same frame: the catch says it was on.)
+		this.lit = this.lit || c.beam || p.beam || c.caught > 0;
 		if (!this.lit) { this.count("the first calf waits for the first beam"); if (!c.items.some((d) => d.kind === "calf" && Math.abs(d.x - D.startX) <= 0.01)) this.bad("start", "the first calf left its place before the beam first lit", c); }
 		this.maxDt = Math.max(this.maxDt, dt);
 		this.fps.push(c.fps);
@@ -140,7 +141,7 @@ class Referee {
 		if (c.bark > p.bark + EPS) {
 			this.count("bark fills only by a lit beam near a sleeping dog");
 			const dog = c.items.find((d) => d.kind === "dog");
-			if (!(p.beam || c.beam) || Math.abs(c.x - D.dogX) >= D.dogRadius + EPS || !dog) this.bad("dog", "the bark filled with no lit beam by the kennel", c);
+			if (!(p.beam || c.beam || c.caught > p.caught) || Math.abs(c.x - D.dogX) >= D.dogRadius + EPS || !dog) this.bad("dog", "the bark filled with no lit beam by the kennel", c);
 		}
 
 		// ---- the words: on the screen, under the top strip; which ones cover each other
@@ -527,6 +528,10 @@ function padHands(s, how = "stick", button = 0, index = 0) {
 // lets_go: at the "lamp", at the "shadow", "late" (rides the shadow as long as the reaction
 // allows), or "never". after_catch: ms the button stays down after a catch before the player
 // understands "LET GO". wants: what the beam is for. slip: share of warnings the player misses.
+// The people of tools/humans.json (web_humans.cjs) add: knows_after, catches before the player
+// connects the window with them; slip_far, how much more is missed at the far end of the field;
+// "by_eye", rides the seen shadow for `ride` ms and never looks at the game's own countdown;
+// taps, [down, up] ms of one who never holds. direct(state) presses by a scenario's own script.
 const MANNERS = {
 	novice: { react: 500, think: 600, lets_go: "shadow", after_catch: 2500, wants: "nearest", slip: 0.25 },
 	casual: { react: 350, think: 350, lets_go: "shadow", after_catch: 900, wants: "cows", slip: 0.08 },
@@ -554,7 +559,7 @@ async function play(s, manner, opts = {}) {
 	const past = [];
 	referee.kept = [];
 	const take = (f) => { referee.feed(f); if (process.env.FRAMES) referee.kept.push(f); };
-	let dir = 0, beam = false, thinkAt = 0, told = 0, drainAt = 0, target = null, blind = false, warnedBy = "", holdUntil = 0, caughtSeen = first.caught || 0, mash = [0, false];
+	let dir = 0, beam = false, thinkAt = 0, told = 0, drainAt = 0, target = null, blind = false, warnedBy = "", holdUntil = 0, caughtSeen = first.caught || 0, mash = [0, false], wasLit = false, rideUntil = 0, tapAt = 0, tapDown = false;
 	const t0 = Date.now(), endAt = t0 + (opts.seconds || 200) * 1000;
 	await s.record(true);
 	if (k !== 1) await s.speed(k);
@@ -573,6 +578,7 @@ async function play(s, manner, opts = {}) {
 			for (; told < referee.events.length; told++) if (opts.onEvent) await opts.onEvent(referee.events[told], st);
 		}
 		if (now < t0 + (opts.reads || 0) / k) { await hands.hold(0, false); await sleep(22); continue; }
+		if (m.direct) { const c = m.direct(st); await hands.hold(c.dir, c.beam); await sleep(22); continue; }
 		if (m.random) {
 			if (now >= thinkAt) { thinkAt = now + m.think * (0.3 + 1.4 * rng()) / k; mash = [Math.floor(rng() * 3) - 1, rng() < 0.6]; }
 			await hands.hold(mash[0], mash[1]);
@@ -583,16 +589,21 @@ async function play(s, manner, opts = {}) {
 		const warn = [seen.farmer, seen.grandma];
 		const lit = warn.some((w) => w === "lamp" || w === "shadow" || w === "look");
 		const key = warn.join();
-		if (key !== warnedBy) { warnedBy = key; if (lit) blind = rng() < m.slip; } // each new warning is noticed or missed once
-		let danger = false;
-		if (!blind) {
+		if (key !== warnedBy) { // each new warning is noticed or missed once
+			if (lit && (m.slip_far === undefined || !wasLit)) blind = rng() < m.slip + (m.slip_far || 0) * Math.min(Math.abs(seen.x - 45) / 255, 1);
+			if (m.ride && key.includes("shadow") && !warnedBy.includes("shadow")) rideUntil = now + (m.ride[0] + (m.ride[1] - m.ride[0]) * rng()) / k;
+			warnedBy = key; wasLit = lit;
+		}
+		const knows = (seen.caught || 0) >= (m.knows_after || 0);
+		let danger = m.knows_after < 99 && knows && warn.includes("look"); // nobody who knows lights up in front of a face
+		if (!blind && knows) {
 			if (m.lets_go === "lamp") danger = lit;
 			else if (m.lets_go === "shadow") danger = warn.some((w) => w === "shadow" || w === "look");
 			else if (m.lets_go === "late") {
 				// Hold on through the shadow until the look is one reaction (and a little) away.
 				const margin = (m.react + 120) / 1000;
 				danger = warn.includes("look") || (seen.farmer === "shadow" && seen.farmer_left < margin) || (seen.grandma === "shadow" && seen.grandma_left < margin);
-			}
+			} else if (m.lets_go === "by_eye") danger = warn.includes("look") || (warn.includes("shadow") && now >= rideUntil);
 		}
 		// ---- a catch: the button stays down until "LET GO" sinks in
 		if (seen.caught > caughtSeen) { caughtSeen = seen.caught; holdUntil = now + m.after_catch / k; }
@@ -610,6 +621,10 @@ async function play(s, manner, opts = {}) {
 		else if (over) { beam = true; dir = 0; }
 		else if (t) { beam = (st.items || []).some((d) => d.held && d.p > 0.5 && isCow(d.kind)); dir = beam ? 0 : Math.sign(t.x - st.x); }
 		else { beam = false; dir = 0; }
+		if (m.taps && beam) {
+			if (now >= tapAt) { tapDown = !tapDown; tapAt = now + m.taps[tapDown ? 0 : 1] / k; }
+			beam = tapDown;
+		}
 		await hands.hold(dir, beam);
 		await sleep(22);
 	}

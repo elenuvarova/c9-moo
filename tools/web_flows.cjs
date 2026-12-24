@@ -186,7 +186,8 @@ Object.assign(SCENARIOS, {
 			if ((await s.state()).phase !== phase) { s.info(`${phase} passed before the press; trying again`); continue; }
 			await s.press("Space");
 			const st = await s.until((x) => x.screen === "play", 2, `a press on the ${phase} part starts a night`);
-			s.check(st.elapsed < 1 && st.lives === 3 && st.run_score === 0 && !st.demo, `from the ${phase} part: a fresh night, not the bot's`, { elapsed: st.elapsed, lives: st.lives });
+			// The bot's night is older than this at any part of the title; a slow machine may need a second to see the new one.
+			s.check(st.elapsed < 3 && st.lives === 3 && st.run_score === 0 && !st.demo, `from the ${phase} part: a fresh night, not the bot's`, { elapsed: st.elapsed, lives: st.lives });
 			await walkAway(s);
 		}
 		await s.close();
@@ -610,6 +611,9 @@ Object.assign(SCENARIOS, {
 		// Anywhere on the right half is the beam, anywhere on the left the stick.
 		await tap({ x: 700, y: 80, id: 1 });
 		await s.until((x) => x.screen === "play", 3, "a tap anywhere on the right starts a night");
+		// The first calf first: a night without points goes past the name screen.
+		await sleep(300); await s.touches("touchStart", [right]);
+		await s.until((x) => x.run_score > 0, 6, "a thumb on BEAM takes the first calf"); await s.touches("touchEnd", []); await sleep(100);
 		await s.touches("touchStart", [{ x: 200, y: 120, id: 2 }]); await s.touches("touchMove", [{ x: 150, y: 120, id: 2 }]);
 		await s.until((x) => x.move_x < -0.5, 2, "a thumb anywhere on the left flies");
 		await s.touches("touchEnd", []);
