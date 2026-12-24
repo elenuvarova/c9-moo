@@ -4,7 +4,7 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 
 | Claim | Value (23 Dec unless dated) | Source |
 |---|---|---|
-| Automated tests | 407, 0 failing (12 Dec: 307; 23 Dec: 395) | `tools/test.sh`, three times on a fresh clone of `5a4c7e0` on 24 Dec, the Mac busy with other work; the same 407 on GitHub's Windows machine at `968fe1f` |
+| Automated tests | 410, 0 failing (12 Dec: 307; 23 Dec: 395; 24 Dec, morning: 407) | `tools/test.sh` on a fresh copy of `9ed0eeb` on 24 Dec; on GitHub's Windows machine at `7958f43`: 410 and 0 |
 | Test files | 34 | `ls tests/*/test_*.gd \| wc -l` |
 | Commits | 133 at `7154914` (24 Dec) | `git rev-list --count HEAD` |
 | Built from 8 to 24 December 2026 | empty project `af79f30` on 8 Dec; commits per day on 8, 9, 10, 11, 12, 13, 23 and 24 Dec: 1 / 13 / 42 / 5 / 25 / 2 / 28 / 17 at `7154914` (the game's own code last changed on 24 Dec, in `eab7a16`; one comment after it, in `6aa0685`) | `git log --format=%ad --date=short \| sort \| uniq -c` |
