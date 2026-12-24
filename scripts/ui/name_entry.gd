@@ -23,6 +23,11 @@ static func place_text(score: int, place: int) -> String:
 	return "MOOS %d, #%d TODAY" % [score, place]
 
 
+## What follows "PRESS (o)".
+static func after_word(last: bool) -> String:
+	return "TO SAVE" if last else "FOR NEXT LETTER"
+
+
 func _draw() -> void:
 	ScreenKit.backdrop(self)
 	ScreenKit.panel(self, BOX, heading(flow.place if flow != null else 1))
@@ -44,7 +49,7 @@ func _draw() -> void:
 	if left > 0 and left <= COUNTDOWN_FROM:
 		ScreenKit.text(self, "auto-save in %d" % left, Vector2(0, 131), Style.SIZE, Style.LAMP, ScreenKit.W)
 	var last := picker == null or picker.last_slot()
-	ScreenKit.prompt(self, "PRESS", "TO SAVE" if last else "NEXT LETTER", 142, last)
+	ScreenKit.prompt(self, "PRESS", after_word(last), 142, last)
 
 
 func _arrow(tip: Vector2, down: float) -> void:

@@ -16,3 +16,12 @@ func test_the_score_and_the_place_are_said() -> void:
 func test_every_line_fits_the_panel() -> void:
 	for line in [NameEntry.HINT, NameEntry.place_text(188, 10)]:
 		assert_float(Style.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x).is_less(NameEntry.BOX.size.x - 12.0)
+
+
+func test_the_prompt_reads_as_a_sentence_and_fits_the_panel() -> void:
+	assert_str(NameEntry.after_word(false)).is_equal("FOR NEXT LETTER")
+	assert_str(NameEntry.after_word(true)).is_equal("TO SAVE")
+	# "PRESS SPACE FOR NEXT LETTER" at a computer, the round button (12 units) elsewhere.
+	var wide := func(s: String) -> float: return Style.DISPLAY.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_SIZE).x
+	for gap: float in [12.0, wide.call("SPACE") + 8.0]:
+		assert_float(wide.call("PRESS") + gap + wide.call(NameEntry.after_word(false))).is_less(NameEntry.BOX.size.x - 12.0)
