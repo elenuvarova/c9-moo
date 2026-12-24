@@ -117,3 +117,26 @@ func test_the_other_way_works_while_one_direction_is_still_held_from_before() ->
 	picker.tick(1.0 / 60.0, Vector2.LEFT, false)
 	picker.tick(1.0 / 60.0, Vector2.RIGHT, false)
 	assert_int(picker.slot).is_equal(1)
+
+
+func test_a_trembling_stick_is_one_push() -> void:
+	var picker := NamePicker.new()
+	for i in 60:
+		picker.tick(1.0 / 60.0, Vector2(0.48 if i % 2 == 0 else 0.52, 0.0), false)
+	assert_int(picker.slot).is_equal(1)
+	# Up and down repeat while held, at the pace of a steady stick.
+	var steady := NamePicker.new()
+	var worn := NamePicker.new()
+	steady.tick(1.0 / 60.0, Vector2(0.0, -0.52), false)
+	worn.tick(1.0 / 60.0, Vector2(0.0, -0.52), false)
+	for i in 60:
+		steady.tick(1.0 / 60.0, Vector2(0.0, -0.52), false)
+		worn.tick(1.0 / 60.0, Vector2(0.0, -0.48 if i % 2 == 0 else -0.52), false)
+	assert_str(worn.name()).is_equal(steady.name())
+
+
+func test_a_trembling_stick_held_as_the_screen_opens_is_not_a_push() -> void:
+	var picker := NamePicker.new(Vector2(0.52, 0.0))
+	for i in 60:
+		picker.tick(1.0 / 60.0, Vector2(0.48 if i % 2 == 0 else 0.52, 0.0), false)
+	assert_int(picker.slot).is_equal(0)

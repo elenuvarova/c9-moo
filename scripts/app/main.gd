@@ -60,6 +60,7 @@ var _esc_held := 0.0
 var _menu_idle := 0.0
 var _menu_unpressed := 0.0
 var _menu_input := []
+var _menu_way := Vector2i.ZERO
 var _esc_was_down := false
 ## --grab=<dir>: the game saves every frame it draws as a PNG there, plus
 ## sounds.csv and ufo.csv, with its window minimised. macOS skips drawing a
@@ -372,7 +373,8 @@ func _operator_tick(delta: float, input: Dictionary) -> bool:
 		return false
 	var move: Vector2 = input.get("move", Vector2.ZERO)
 	var pressed := bool(input.get("beam", false))
-	var now := [roundi(move.x), roundi(move.y), pressed, esc]
+	_menu_way = Stick.ways(move, _menu_way)
+	var now := [_menu_way, pressed, esc]
 	_menu_idle = _menu_idle + delta if now == _menu_input else 0.0
 	_menu_input = now
 	_menu_unpressed = 0.0 if pressed else _menu_unpressed + delta

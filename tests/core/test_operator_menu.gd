@@ -100,3 +100,16 @@ func test_the_build_line_names_the_commit_or_says_there_is_no_stamp() -> void:
 	assert_str(OperatorMenu.build_label("17c257a 2026-12-12\n")).is_equal("build 17c257a 2026-12-12")
 	# The editor, the tests, and an export made from the Godot editor: none has a stamp.
 	assert_str(OperatorMenu.build_label("")).is_equal("no build stamp: not made by tools/export.sh")
+
+
+func test_a_trembling_stick_is_one_push() -> void:
+	var menu := OperatorMenu.new(BoothConfig.new())
+	menu.config.volume = 0.5
+	for i in 60:
+		menu.tick(Vector2(-0.48 if i % 2 == 0 else -0.52, 0.0), false)
+	assert_float(menu.config.volume).is_equal_approx(0.4, 0.001)
+	menu.tick(Vector2.ZERO, false)
+	var before := menu.selected
+	for i in 60:
+		menu.tick(Vector2(0.0, 0.48 if i % 2 == 0 else 0.52), false)
+	assert_int(menu.selected).is_equal(before + 1)

@@ -1007,3 +1007,15 @@ func test_the_screens_hear_of_midnight() -> void:
 	m.scores.set("_today_until_msec", Time.get_ticks_msec() + 60000)
 	m._process(DT)
 	assert_int(_flow(m).get("_today_start")).is_equal(123456)
+
+
+func test_a_forgotten_menu_closes_under_a_trembling_stick() -> void:
+	var m := _main()
+	var tick := [0]
+	m.input_source = func() -> Dictionary:
+		tick[0] += 1
+		return {"move": Vector2(0.0, 0.48 if tick[0] % 2 == 0 else 0.52), "beam": false}
+	m.open_operator_menu()
+	for i in roundi(Main.OPERATOR_IDLE) + 2:
+		m._process(1.0)
+	assert_bool(m.is_operator_menu_open()).is_false()

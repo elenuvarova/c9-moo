@@ -31,8 +31,8 @@ var _tuning: Tuning
 var _table: ScoreTable
 var _today_start := 0
 var _idle_time := 0.0
-## The direction last seen on the name screen, rounded so a worn stick that
-## trembles does not look like a player.
+## The way the stick is pushed on the name screen: a worn one that trembles does
+## not look like a player.
 var _name_dir := Vector2i.ZERO
 ## Somebody has moved or pressed on this name screen.
 var _name_touched := false
@@ -41,11 +41,6 @@ var _was_pressed := true
 ## the stick was centred: PILOT_WAIT on arrival, so a stick still pushed from
 ## the night does not pick a pilot on the way back.
 const PILOT_WAIT := 2
-## A push counts from half of what the controls report (about two thirds of a
-## real stick's travel, past its dead zone), and the stick counts as let go
-## only below this: one that trembles around that point is one push, not a
-## new pilot and a blip thirty times a second.
-const PILOT_REST := 0.25
 var _pilot_dir := 0
 ## The stick as of the last tick: what is held when a screen opens.
 var _move := Vector2.ZERO
@@ -81,9 +76,9 @@ func tick(dt: float, input: Dictionary) -> void:
 		Screen.ATTRACT:
 			# One pilot per push, so holding a direction does not spin the list.
 			var dir := _pilot_dir
-			if absf(move.x) >= 0.5:
-				dir = signi(roundi(move.x))
-			elif absf(move.x) < PILOT_REST:
+			if _pilot_dir != PILOT_WAIT:
+				dir = Stick.way(move.x, _pilot_dir)
+			elif absf(move.x) < Stick.REST:
 				dir = 0
 			if dir != 0 and _pilot_dir == 0:
 				pilot = Pilots.step(pilot, dir)
@@ -98,7 +93,7 @@ func tick(dt: float, input: Dictionary) -> void:
 			# A change of direction or a press is a player. A stick stuck in one
 			# direction (or a child leaning on it) is not, so it cannot hold the
 			# booth here; name_time_max ends even one that flickers.
-			var name_dir := Vector2i(roundi(move.x), roundi(move.y))
+			var name_dir := Stick.ways(move, _name_dir)
 			if name_dir != _name_dir or press:
 				_idle_time = 0.0
 				_name_touched = true
@@ -215,7 +210,7 @@ func _show(next: Screen) -> void:
 	screen = next
 	screen_time = 0.0
 	_idle_time = 0.0
-	_name_dir = Vector2i(roundi(_move.x), roundi(_move.y))
+	_name_dir = Stick.ways(_move, Vector2i.ZERO)
 	_name_touched = false
 	_pilot_dir = PILOT_WAIT
 	_rest = 0.0

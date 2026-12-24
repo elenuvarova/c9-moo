@@ -13,7 +13,7 @@ var reset_armed := false
 ## Items left out of the menu: in a browser the window is the page's, so
 ## Display and Fullscreen would do nothing.
 var hidden: Array[Item] = []
-var _previous_move := Vector2.ZERO
+var _way := Vector2i.ZERO
 var _was_pressed := false
 
 
@@ -24,7 +24,7 @@ func _init(booth_config: BoothConfig, screens := 1) -> void:
 
 ## What is already held as the menu opens is not a choice in it.
 func ignore_held(move: Vector2, pressed: bool) -> void:
-	_previous_move = move
+	_way = Stick.ways(move, Vector2i.ZERO)
 	_was_pressed = pressed
 
 
@@ -48,9 +48,9 @@ func tick(move: Vector2, pressed: bool) -> StringName:
 
 ## Only fresh arrow presses count, so holding an arrow moves one step.
 func _step(move: Vector2) -> Vector2i:
-	var now := Vector2i(signi(roundi(move.x)), signi(roundi(move.y)))
-	var before := Vector2i(signi(roundi(_previous_move.x)), signi(roundi(_previous_move.y)))
-	_previous_move = move
+	var before := _way
+	var now := Stick.ways(move, before)
+	_way = now
 	return Vector2i(now.x if now.x != before.x else 0, now.y if now.y != before.y else 0)
 
 

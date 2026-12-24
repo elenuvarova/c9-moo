@@ -20,43 +20,40 @@ const REPEAT_EVERY := 0.12
 
 var slot := 0
 var _letters: Array[String] = ["A", "A", "A"]
-var _previous_move := Vector2.ZERO
+## The way the stick is pushed, per axis (-1, 0 or 1).
+var _way := Vector2i.ZERO
 var _repeat_left := 0.0
 ## The way the stick was already pushed as the screen opened, per axis (-1, 0
 ## or 1): not a push of this screen, so it does nothing until it is let go.
-var _held_before := Vector2.ZERO
+var _held_before := Vector2i.ZERO
 
 
 func _init(held := Vector2.ZERO) -> void:
-	_held_before = Vector2(signf(held.x) if absf(held.x) > 0.5 else 0.0, signf(held.y) if absf(held.y) > 0.5 else 0.0)
+	_held_before = Stick.ways(held, Vector2i.ZERO)
+	_way = _held_before
 
 
 ## True when the button was pressed on the last letter: the name is done.
 func tick(dt: float, move: Vector2, pressed: bool) -> bool:
-	if _held_before.x != 0.0:
-		if absf(move.x) > 0.5 and signf(move.x) == _held_before.x:
-			move.x = 0.0
+	var was := _way
+	_way = Stick.ways(move, was)
+	if _way.x != _held_before.x:
+		_held_before.x = 0
+	if _way.y != _held_before.y:
+		_held_before.y = 0
+	if _way.x != 0 and _way.x != was.x:
+		slot = posmod(slot + _way.x, 3)
+	if _way.y != 0 and _held_before.y == 0:
+		if _way.y != was.y:
+			_step_letter(_way.y)
+			_repeat_left = REPEAT_AFTER
 		else:
-			_held_before.x = 0.0
-	if _held_before.y != 0.0:
-		if absf(move.y) > 0.5 and signf(move.y) == _held_before.y:
-			move.y = 0.0
-		else:
-			_held_before.y = 0.0
-	if absf(move.x) > 0.5 and absf(_previous_move.x) <= 0.5:
-		slot = posmod(slot + (1 if move.x > 0.0 else -1), 3)
-	var vertical := absf(move.y) > 0.5
-	if vertical and absf(_previous_move.y) <= 0.5:
-		_step_letter(move.y)
-		_repeat_left = REPEAT_AFTER
-	elif vertical and signf(move.y) == signf(_previous_move.y):
-		_repeat_left -= dt
-		if _repeat_left <= 0.0:
-			_step_letter(move.y)
-			_repeat_left += REPEAT_EVERY
-			if _repeat_left <= 0.0: # after a hitch the letters do not race to catch up
-				_repeat_left = REPEAT_EVERY
-	_previous_move = move
+			_repeat_left -= dt
+			if _repeat_left <= 0.0:
+				_step_letter(_way.y)
+				_repeat_left += REPEAT_EVERY
+				if _repeat_left <= 0.0: # after a hitch the letters do not race to catch up
+					_repeat_left = REPEAT_EVERY
 	if not pressed:
 		return false
 	if last_slot():
@@ -78,7 +75,7 @@ static func clean(letters: String) -> String:
 	return MOO_NAME if letters in BLOCKED else letters
 
 
-func _step_letter(dir_y: float) -> void:
+func _step_letter(dir_y: int) -> void:
 	var current := ALPHABET.find(_letters[slot])
-	var change := 1 if dir_y < 0.0 else -1
+	var change := 1 if dir_y < 0 else -1
 	_letters[slot] = ALPHABET.substr(posmod(current + change, ALPHABET.length()), 1)
