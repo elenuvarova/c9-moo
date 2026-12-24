@@ -14,7 +14,7 @@ func _sample(run: int, nodes: int, objects: int, orphans := 0) -> Dictionary:
 
 func after_test() -> void:
 	get_tree().paused = false
-	for path in [LOG, SCORES, SCORES + ".tmp", SESSIONS, BOOTH]:
+	for path in [LOG, SCORES, SCORES + ".tmp", SCORES + ".bak", SESSIONS, BOOTH]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
