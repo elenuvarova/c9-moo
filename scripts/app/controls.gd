@@ -12,6 +12,14 @@ const ALL_DEVICES := -1
 ## During a night holding the button is the game, so nothing held there is
 ## stuck, however long; only what was stuck before the night stays ignored.
 const STUCK_MSEC := 8000
+## A stuck stick has let go once it has stayed in the middle this long: a push
+## from one side to the other only passes it.
+const LET_GO_MSEC := 100
+## How far a stick must be pushed to count; a push that has begun ends below the second.
+const DEAD_ZONE := 0.3
+const DEAD_ZONE_REST := 0.2
+## A stuck stick this far from where it rests is being pushed on purpose.
+const OFF_REST := 0.5
 const MAX_PADS := 8
 
 const KEYS := {
@@ -41,11 +49,12 @@ const PAD_AXES := {
 static var _down_since := {}
 ## The beam keys and buttons judged stuck, until they are let go.
 static var _stuck := {}
-## The same for a pad's stick and d-pad: the way each pad pushes ([direction,
-## since msec]) and the pads judged stuck. A spare pad lying on its stick would
+## The same for a pad's stick and d-pad: the way each pushes ([direction, since
+## msec]) and where the stuck ones rest. A spare pad lying on its stick would
 ## fly the saucer by itself and cancel the player's push the other way.
 static var _push_since := {}
 static var _push_stuck := {}
+static var _let_go_since := {}
 
 
 ## Safe to call more than once: rebuilds each action from scratch.
@@ -54,7 +63,7 @@ static func ensure() -> void:
 		if InputMap.has_action(action):
 			InputMap.action_erase_events(action)
 		else:
-			InputMap.add_action(action, 0.3)
+			InputMap.add_action(action, DEAD_ZONE)
 		for key: Key in KEYS[action]:
 			var e := InputEventKey.new()
 			e.physical_keycode = key
@@ -126,46 +135,23 @@ static func read(now := Time.get_ticks_msec(), night := false) -> Dictionary:
 	}
 
 
-## One pad's stick and d-pad, each way from -1 to 1.
-static func _pad_move(pad: int) -> Vector2:
-	var v := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
-	if absf(v.x) < 0.3: # the actions' dead zone
-		v.x = 0.0
-	if absf(v.y) < 0.3:
-		v.y = 0.0
-	v.x += float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_LEFT))
-	v.y += float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(pad, JOY_BUTTON_DPAD_UP))
-	return v.clamp(-Vector2.ONE, Vector2.ONE)
-
-
-## A pad that has pushed one way without change for STUCK_MSEC on a screen that
-## waits is not a player: its stick and d-pad are ignored until it lets go.
-## During a night a long push is flying, so nothing is judged there; what was
-## stuck before stays ignored. Returns the move of everything else, or
-## Vector2.INF while no pad is stuck (the usual case: the actions decide).
+## A pad has three things that push: the stick sideways, the stick up and down,
+## and the d-pad. Each is judged by itself, so a worn stick does not take the
+## d-pad with it. One that has pushed one way without change for STUCK_MSEC on a
+## screen that waits is not a player: it is ignored until it lets go. During a
+## night a long push is flying, so nothing is judged there; what was stuck before
+## stays ignored. Returns the move of everything else, or Vector2.INF while
+## nothing is stuck (the usual case: the actions decide).
 static func _move_without_stuck_pads(now: int, night: bool) -> Vector2:
 	var rest := Vector2.ZERO
-	var any_stuck := false
 	for pad in MAX_PADS:
-		var v := _pad_move(pad)
-		# Any push past the dead zone flies the saucer, so any such push may be a stuck one.
-		var way := Vector2i(int(signf(v.x)), int(signf(v.y)))
-		if way == Vector2i.ZERO:
-			_push_since.erase(pad)
-			_push_stuck.erase(pad)
-			rest += v
-			continue
-		if not _push_stuck.has(pad):
-			var seen: Array = _push_since.get(pad, [])
-			if seen.is_empty() or seen[0] != way or night:
-				_push_since[pad] = [way, now]
-			if now - int(_push_since[pad][1]) >= STUCK_MSEC:
-				_push_stuck[pad] = true
-		if _push_stuck.has(pad):
-			any_stuck = true
-		else:
-			rest += v
-	if not any_stuck:
+		var v := Vector2(
+			_push([pad, "x"], Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), now, night),
+			_push([pad, "y"], Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y), now, night))
+		v.x += _push([pad, "dpad x"], _dpad(pad, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT), now, night)
+		v.y += _push([pad, "dpad y"], _dpad(pad, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN), now, night)
+		rest += v.clamp(-Vector2.ONE, Vector2.ONE)
+	if _push_stuck.is_empty():
 		return Vector2.INF
 	for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
 		for key: Key in KEYS[action]:
@@ -173,6 +159,41 @@ static func _move_without_stuck_pads(now: int, night: bool) -> Vector2:
 				rest += {&"move_left": Vector2.LEFT, &"move_right": Vector2.RIGHT, &"move_up": Vector2.UP, &"move_down": Vector2.DOWN}[action]
 				break
 	return rest.clamp(-Vector2.ONE, Vector2.ONE).limit_length(1.0)
+
+
+static func _dpad(pad: int, back: JoyButton, forth: JoyButton) -> float:
+	return float(Input.is_joy_button_pressed(pad, forth)) - float(Input.is_joy_button_pressed(pad, back))
+
+
+## What one of those pushes says, 0 while it is stuck. A worn stick can still be
+## pushed on purpose: far enough from where it rests, it counts.
+static func _push(source: Array, value: float, now: int, night: bool) -> float:
+	var seen: Array = _push_since.get(source, [0, now])
+	var side := int(signf(value))
+	# Any push past the dead zone flies the saucer, so any such push may be a stuck
+	# one. It ends only well inside the zone: a trembling stick is still leaning.
+	var way := side if absf(value) >= DEAD_ZONE or (side == seen[0] and absf(value) >= DEAD_ZONE_REST) else 0
+	if _push_stuck.has(source):
+		if way == 0 and (not _let_go_since.has(source) or now - int(_let_go_since[source]) < LET_GO_MSEC):
+			if not _let_go_since.has(source):
+				_let_go_since[source] = now
+			return 0.0
+		# A stick pushed over passes the middle; only one that stays there has let go.
+		if way != 0 and (not _let_go_since.has(source) or now - int(_let_go_since[source]) < LET_GO_MSEC):
+			_let_go_since.erase(source)
+			return value if absf(value - float(_push_stuck[source])) > OFF_REST else 0.0
+		_push_stuck.erase(source)
+		_let_go_since.erase(source)
+		_push_since.erase(source)
+	if way == 0:
+		_push_since.erase(source)
+		return 0.0
+	if not _push_since.has(source) or seen[0] != way or night:
+		_push_since[source] = [way, now]
+	if now - int(_push_since[source][1]) >= STUCK_MSEC:
+		_push_stuck[source] = value
+		return 0.0
+	return value if absf(value) >= DEAD_ZONE else 0.0
 
 
 ## The same during a night: for an arena played on its own.
@@ -198,6 +219,6 @@ static func _pad_holds(action: StringName) -> bool:
 		for button: JoyButton in PAD_BUTTONS[action]:
 			if Input.is_joy_button_pressed(pad, button):
 				return true
-		if PAD_AXES.has(action) and Input.get_joy_axis(pad, PAD_AXES[action][0]) * PAD_AXES[action][1] > 0.3:
+		if PAD_AXES.has(action) and Input.get_joy_axis(pad, PAD_AXES[action][0]) * PAD_AXES[action][1] > DEAD_ZONE:
 			return true
 	return false

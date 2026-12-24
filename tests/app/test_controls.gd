@@ -8,6 +8,7 @@ func before_test() -> void:
 	Controls._stuck.clear()
 	Controls._push_since.clear()
 	Controls._push_stuck.clear()
+	Controls._let_go_since.clear()
 
 
 func test_all_actions_exist() -> void:
@@ -369,6 +370,7 @@ func test_a_pad_leaning_a_little_is_given_up_on_like_one_lying_on_its_stick() ->
 	# Just past the dead zone the saucer already flies at full speed, so a worn or
 	# leaning stick there spoils every night as surely as one pushed all the way.
 	for lean: float in [0.35, 0.45, -0.4]:
+		before_test()
 		_stick(2, lean)
 		await _frames()
 		var first: Vector2 = Controls.read(0)["move"]
@@ -415,3 +417,87 @@ func test_a_click_after_focus_was_lost_on_a_stuck_mouse_counts() -> void:
 	assert_bool(Controls.read(Controls.STUCK_MSEC + 1000)["beam"]).is_true()
 	_send(_click(false))
 	Controls.read(Controls.STUCK_MSEC + 1001)
+
+
+## A pad whose stick rests at `lean`, given up on while the title waited.
+func _worn(lean: float) -> void:
+	_stick(0, lean)
+	await _frames()
+	Controls.read(0)
+	Controls.read(Controls.STUCK_MSEC)
+
+
+func _dpad(button: JoyButton, down: bool) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = 0
+	e.button_index = button
+	e.pressed = down
+	_send(e)
+
+
+func test_a_pad_with_a_worn_stick_still_flies_by_its_dpad() -> void:
+	await _worn(0.35)
+	var t := Controls.STUCK_MSEC + 100
+	assert_float(Controls.read(t, true)["move"].x).is_equal(0.0)
+	for way: Array in [[JOY_BUTTON_DPAD_LEFT, -1.0], [JOY_BUTTON_DPAD_RIGHT, 1.0]]:
+		_dpad(way[0], true)
+		await _frames()
+		assert_float(Controls.read(t, true)["move"].x).is_equal(way[1])
+		_dpad(way[0], false)
+		await _frames()
+		assert_float(Controls.read(t, true)["move"].x).is_equal(0.0)
+	_stick(0, 0.0)
+	await _frames()
+
+
+func test_a_worn_stick_pushed_on_purpose_still_flies_and_rests_again() -> void:
+	await _worn(0.35)
+	var t := Controls.STUCK_MSEC + 100
+	for push: Vector2 in [Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.35, -1.0)]:
+		# On its way over it passes the middle; that is not letting go.
+		_stick(0, 0.0)
+		await _frames()
+		Controls.read(t + 16, true)
+		_stick(0, push.x, push.y)
+		await _frames()
+		var move: Vector2 = Controls.read(t + 32, true)["move"]
+		if push.y == 0.0:
+			assert_float(signf(move.x)).override_failure_message(str(push)).is_equal(push.x)
+		else:
+			assert_float(move.x).override_failure_message(str(push)).is_equal(0.0)
+			assert_float(move.y).override_failure_message(str(push)).is_less(-0.5)
+		_stick(0, 0.35)
+		await _frames()
+		assert_float(Controls.read(t + 48, true)["move"].x).override_failure_message("back from %s" % push).is_equal(0.0)
+		t += 1000
+	_stick(0, 0.0)
+	await _frames()
+
+
+func test_a_stick_let_go_for_a_moment_counts_again() -> void:
+	await _worn(1.0)
+	var t := Controls.STUCK_MSEC + 100
+	_stick(0, 0.0)
+	await _frames()
+	Controls.read(t)
+	Controls.read(t + Controls.LET_GO_MSEC)
+	_stick(0, 1.0)
+	await _frames()
+	assert_float(Controls.read(t + Controls.LET_GO_MSEC + 16)["move"].x).is_greater(0.5)
+	_stick(0, 0.0)
+	await _frames()
+
+
+func test_a_stick_trembling_at_the_edge_of_its_dead_zone_is_given_up_on() -> void:
+	# x lies on its side and y trembles, then x itself trembles.
+	for both: Array in [[Vector2(1.0, 0.29), Vector2(1.0, 0.31)], [Vector2(0.29, 0.0), Vector2(0.31, 0.0)]]:
+		before_test()
+		for i in 100:
+			_stick(0, both[i % 2].x, both[i % 2].y)
+			await _frames()
+			Controls.read(i * 100)
+		_stick(0, both[1].x, both[1].y)
+		await _frames()
+		assert_float(Controls.read(10000)["move"].x).override_failure_message(str(both)).is_equal(0.0)
+		_stick(0, 0.0)
+		await _frames()
