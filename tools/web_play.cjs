@@ -237,7 +237,43 @@ const PEAK_TAP = () => {
 	};
 };
 
+// For the page's own scenarios: a computer with a mouse that also has a touch screen.
+const FINE_POINTER = () => {
+	const real = window.matchMedia.bind(window);
+	window.matchMedia = (q) => (q === "(pointer: coarse)" ? { matches: false } : q === "(any-pointer: fine)" ? { matches: true } : real(q));
+};
+// What reaches the engine's canvas from now on: presses of the mouse button and keys, in order.
+const listen = (s) => s.page.evaluate(() => {
+	window.__got = [];
+	const c = document.getElementById("canvas");
+	c.addEventListener("mousedown", (e) => window.__got.push("mouse" + e.button));
+	c.addEventListener("keydown", (e) => window.__got.push("+" + e.code));
+	c.addEventListener("keyup", (e) => window.__got.push("-" + e.code));
+});
+const got = (s) => s.page.evaluate(() => window.__got.splice(0));
 const SCENARIOS = {
+	// A computer with a touch screen: one touch brings the pad up, and the mouse goes on being the button.
+	async mouse_hybrid(open) {
+		const s = await open({ context: { hasTouch: true, isMobile: false }, init: [[FINE_POINTER]] });
+		const m = s.page.mouse;
+		await sleep(700); await listen(s);
+		for (const [x, y] of [[640, 360], [640, 5]]) await s.page.touchscreen.tap(x, y); // on the field, then on the pad it brought up
+		await sleep(700);
+		s.check(await s.page.evaluate(() => document.getElementById("pad").classList.contains("on")), "one touch brings the pad up");
+		s.check((await got(s)).filter((e) => e.startsWith("mouse")).length === 0, "and the mouse events a browser makes up after a touch are not a press");
+		for (const [x, y, where] of [[900, 300, "over the right of the pad"], [200, 300, "over the left of the pad"]]) {
+			await m.move(x, y); await m.down(); await sleep(500);
+			s.check((await s.state()).button, `a held mouse button holds the beam ${where}`);
+			await m.up(); await sleep(250);
+			s.check(!(await s.state()).button, "and lets go with it");
+			s.check((await got(s)).join() === "mouse0", "one click is one press");
+		}
+		await s.page.touchscreen.tap(900, 300); await sleep(300);
+		const tap = await got(s);
+		s.check(tap.join() === "+Space,-Space", "a tap on the pad is still one press", tap);
+		await s.close();
+	},
+
 	// Someone hammers the button without looking: nothing sticks, and the report still shows.
 	async mash(open) {
 		const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: 60 }) } });

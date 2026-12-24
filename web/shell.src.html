@@ -611,6 +611,28 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	pad.addEventListener("touchmove", onMove, { passive: false });
 	pad.addEventListener("touchend", onEnd, { passive: false });
 	pad.addEventListener("touchcancel", onEnd, { passive: false });
+	// ---------- the mouse ----------
+	// The game hears the mouse button on its canvas only, and the pad lies over the canvas. A left
+	// press on the pad is handed on to the canvas; the release reaches the engine by itself (it
+	// listens on the window). Pointer events tell a real mouse from the mouse events a browser makes
+	// up after a touch, so a tap on the pad stays one press.
+	let clicked = false;
+	const hand = (type) => canvas.dispatchEvent(new MouseEvent(type, { button: 0, buttons: type === "mousedown" ? 1 : 0, bubbles: true, cancelable: true }));
+	const letGo = () => { if (clicked) { clicked = false; hand("mouseup"); } };
+	const onMouse = (e) => {
+		if (e.pointerType !== "mouse") return;
+		if (!(e.buttons & 1)) { letGo(); return; }
+		// button 0: this event is the left button going down (with another one held it is a "move").
+		if (e.button !== 0 || !st.gone || !pad.contains(e.target)) return;
+		clicked = true;
+		hand("mousedown");
+	};
+	addEventListener("pointerdown", onMouse, true);
+	addEventListener("pointermove", onMouse, true);
+	addEventListener("pointerup", (e) => { if (e.pointerType === "mouse" && e.button === 0) clicked = false; }, true);
+	// The press must not take the keys away from the canvas.
+	addEventListener("mousedown", (e) => { if (e.isTrusted && clicked) e.preventDefault(); }, true);
+
 	function showPad() {
 		if (pad.classList.contains("on")) return;
 		pad.classList.add("on");
@@ -642,7 +664,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		}
 		keyboard.clear();
 	};
-	const releaseAll = () => { swallowed = null; releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
+	const releaseAll = () => { swallowed = null; letGo(); releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
 	addEventListener("blur", releaseAll);
 	addEventListener("pagehide", releaseAll);
 	// The game stands still in a hidden tab, so its sound does too: the music would play on over a
