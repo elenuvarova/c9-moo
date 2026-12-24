@@ -55,3 +55,15 @@ func test_the_dots_start_after_the_widest_name() -> void:
 		# The dots of all rows stand in one set of columns.
 		assert_float(fmod(from - Leaderboard.DOTS_X, 4.0)).is_equal_approx(0.0, 0.001)
 	assert_float(Leaderboard.dots_from("III")).is_equal(Leaderboard.DOTS_X)
+
+
+func test_a_night_of_no_points_still_gets_its_own_line() -> void:
+	assert_str(Leaderboard.own_line(false, 0)).is_equal("you: MOOS 0")
+	assert_str(Leaderboard.own_line(false, -1)).is_equal("")
+	assert_str(Leaderboard.own_line(true, 0)).is_equal("")
+
+
+func test_the_way_on_shows_only_once_the_button_counts() -> void:
+	assert_str(String(Leaderboard.footer_shown(Leaderboard.Footer.CONTINUE, -1, false))).is_equal("")
+	assert_str(String(Leaderboard.footer_shown(Leaderboard.Footer.CONTINUE, -1, true))).is_equal("continue")
+	assert_str(String(Leaderboard.footer_shown(Leaderboard.Footer.PROMPT, -1, false))).is_equal("prompt")

@@ -567,3 +567,33 @@ func test_the_warning_on_the_saucer_has_a_clear_rim() -> void:
 	for x: float in [run.tuning.ufo_min_x, run.tuning.ufo_max_x]:
 		for rect: Rect2 in [Arena.WINDOW, Arena.ATTIC]:
 			assert_bool(Rect2(x - ring.size.x / 2.0, ring.position.y, ring.size.x, ring.size.y).intersects(rect.merge(Arena.bang_box(rect)))).is_false()
+
+
+func test_times_two_is_not_offered_while_somebody_looks() -> void:
+	var arena := _arena()
+	var run := arena.run
+	var cow := Liftable.make(Liftable.Kind.COW, 160.0, run.tuning)
+	cow.held = true
+	run.liftables.assign([cow])
+	run.farmer.state = Watcher.State.LOOK
+	run.grandma.state = Watcher.State.LAMP
+	assert_bool(arena.offers_double(run.grandma)).is_false()
+
+
+func test_times_two_is_drawn_beside_the_window_that_offers_it() -> void:
+	var arena := _arena()
+	var run := arena.run
+	assert_array(arena.times_two_spots()).is_empty()
+	var cow := Liftable.make(Liftable.Kind.COW, 160.0, run.tuning)
+	cow.held = true
+	run.liftables.assign([cow])
+	run.farmer.state = Watcher.State.SHADOW
+	assert_array(arena.times_two_spots()).is_equal([Vector2(Arena.WINDOW.end.x - 2.0, Arena.WINDOW.position.y - 2.0)])
+
+
+func test_the_saucer_is_lit_only_under_a_warning_with_the_beam_on() -> void:
+	var arena := _arena()
+	arena.run.farmer.state = Watcher.State.LAMP
+	assert_array(arena.saucer_rings()).is_empty()
+	arena.run.beam.on = true
+	assert_array(arena.saucer_rings()).is_equal([27.0, 24.0, 21.0])

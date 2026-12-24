@@ -47,3 +47,19 @@ func test_the_demo_strip_leaves_the_saucer_its_words_and_the_farm_in_view() -> v
 	assert_float(lines.x - 7.5).is_greater_equal(strip.position.y)
 	assert_float(lines.y - 9.0).is_greater_equal(lines.x)
 	assert_float(lines.y).is_less_equal(strip.end.y)
+
+
+func test_the_demo_caption_of_a_press_to_hold_booth_says_press() -> void:
+	var a: Attract = auto_free(Attract.new())
+	var run := Run.new(Tuning.new(), 1)
+	a.run_source = func() -> Run: return run
+	a.toggle_hold = true
+	run.beam.on = true
+	assert_str(a.caption()).is_equal("PRESS TO BEAM UP")
+
+
+func test_the_title_of_a_press_to_hold_booth_says_press() -> void:
+	var a: Attract = auto_free(Attract.new())
+	assert_str(a.title_rules()[0]).is_equal("HOLD: beam a cow up")
+	a.toggle_hold = true
+	assert_str(a.title_rules()[0]).is_equal("PRESS: beam a cow up")

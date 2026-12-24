@@ -25,3 +25,23 @@ func test_the_prompt_reads_as_a_sentence_and_fits_the_panel() -> void:
 	var wide := func(s: String) -> float: return Style.DISPLAY.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_SIZE).x
 	for gap: float in [12.0, wide.call("SPACE") + 8.0]:
 		assert_float(wide.call("PRESS") + gap + wide.call(NameEntry.after_word(false))).is_less(NameEntry.BOX.size.x - 12.0)
+
+
+func test_the_heading_is_that_of_the_place_being_named() -> void:
+	var entry: NameEntry = auto_free(NameEntry.new())
+	entry.flow = BoothFlow.new(Tuning.new(), ScoreTable.new())
+	entry.flow.place = 4
+	assert_str(entry.title()).is_equal("TOP TEN")
+
+
+func test_the_prompt_names_the_key_or_leaves_room_for_the_round_button() -> void:
+	var word := ScreenKit.button_word
+	ScreenKit.button_word = ""
+	var round_one := ScreenKit.prompt_layout("PRESS", "TO SAVE")
+	ScreenKit.button_word = "SPACE"
+	var key := ScreenKit.prompt_layout("PRESS", "TO SAVE")
+	ScreenKit.button_word = word
+	assert_str(round_one.word).is_empty()
+	assert_float(round_one.gap).is_equal(12.0)
+	assert_str(key.word).is_equal("SPACE")
+	assert_float(key.gap).is_greater(Style.DISPLAY.get_string_size("SPACE", HORIZONTAL_ALIGNMENT_LEFT, -1, Style.DISPLAY_SIZE).x)

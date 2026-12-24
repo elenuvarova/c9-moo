@@ -84,21 +84,32 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 	# With a footer the all-time line moves up to make room for it.
 	var best_y := 165.0 if footer == Footer.NONE else 153.0
 	var best := table.top(1)
-	if not rows.is_empty() and yours_ >= 0:
+	var own := own_line(rows.is_empty(), yours_)
+	if own != "":
 		# Your own score matters more to you than the best of all time.
 		ci.draw_rect(Rect2(box.position.x + 4, best_y - 8.5, box.size.x - 8, 11), Color(Style.GOOD, 0.16))
-		ScreenKit.text(ci, yours_text(yours_), Vector2(0, best_y), Style.SIZE, Style.TEXT, ScreenKit.W)
+		ScreenKit.text(ci, own, Vector2(0, best_y), Style.SIZE, Style.TEXT, ScreenKit.W)
 	elif not best.is_empty():
 		ci.draw_line(Vector2(56, best_y - 11), Vector2(264, best_y - 11), Style.BAR_EDGE, 1.0)
 		ScreenKit.text(ci, "all-time best: %s  %d" % [best[0]["name"], best[0]["score"]], Vector2(0, best_y), Style.SIZE, Style.MUTED, ScreenKit.W)
-	match footer_kind(footer, live_score):
+	match footer_shown(footer, live_score, ready_):
 		&"prompt":
 			ScreenKit.prompt(ci, "PRESS", "TO PLAY", 167)
 		&"continue":
-			if ready_:
-				ScreenKit.prompt(ci, "PRESS", "TO CONTINUE", 167)
+			ScreenKit.prompt(ci, "PRESS", "TO CONTINUE", 167)
 		&"score":
 			ScreenKit.text(ci, live_text(live_score), Vector2(0, 167), Style.SIZE, Style.GOLD, ScreenKit.W)
+
+
+## Your own line under a table with names in it, or "" for the all-time best.
+static func own_line(rows_empty: bool, yours_: int) -> String:
+	return "" if rows_empty else yours_text(yours_)
+
+
+## What is drawn under the table now: the way on waits until the button counts.
+static func footer_shown(footer: Footer, live_score: int, ready_: bool) -> StringName:
+	var kind := footer_kind(footer, live_score)
+	return &"" if kind == &"continue" and not ready_ else kind
 
 
 ## The line for a score that is not in the ten.

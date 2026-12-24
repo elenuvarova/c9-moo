@@ -138,6 +138,11 @@ func remark() -> String:
 	return MissionReport.remark(haul, score, times_caught, top_score, chicken_count)
 
 
+## The bonus line of this night, as drawn.
+func bonus_line() -> String:
+	return bonus_text(nerves, doubles)
+
+
 func _draw() -> void:
 	ScreenKit.backdrop(self)
 	var box := Rect2(16, 8, 288, 164)
@@ -163,7 +168,7 @@ func _draw() -> void:
 			ScreenKit.text(self, name, Vector2(at.x - STEP * 0.5, at.y + 35.0), Style.SIZE, Style.MUTED, STEP)
 	if lines.is_empty():
 		ScreenKit.text(self, "nothing came aboard", Vector2(0, ROW_Y + 4.0), Style.SIZE, Style.MUTED, ScreenKit.W)
-	ScreenKit.text(self, bonus_text(nerves, doubles), Vector2(0, 119), Style.SIZE, Style.GOLD, ScreenKit.W)
+	ScreenKit.text(self, bonus_line(), Vector2(0, 119), Style.SIZE, Style.GOLD, ScreenKit.W)
 	ScreenKit.title(self, "MOOS %d" % score, 133, Style.DISPLAY_SIZE, Style.GOLD)
 	ScreenKit.text(self, remark(), Vector2(0, 147), Style.SIZE, Style.MUTED, ScreenKit.W)
 	if words.size() == 2:

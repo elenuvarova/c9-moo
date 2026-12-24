@@ -83,3 +83,10 @@ func test_every_sound_is_ready_before_the_first_night() -> void:
 	assert_object(s._music.stream).is_not_null()
 	var files := Array(DirAccess.get_files_at(Sound.SFX_DIR)).filter(func(f: String) -> bool: return f.ends_with(".wav.import"))
 	assert_int(Sound.NAMES.size()).is_equal(files.size())
+
+
+func test_on_the_website_every_sound_is_copied_for_the_browser_in_advance() -> void:
+	var one := AudioStreamWAV.new()
+	var two := AudioStreamWAV.new()
+	assert_array(Sound.to_register([one, null, two], true)).is_equal([one, two])
+	assert_array(Sound.to_register([one, two], false)).is_empty()

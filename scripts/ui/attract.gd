@@ -53,6 +53,11 @@ func caption() -> String:
 	return demo_caption(run.beam.on, run.window_lit(), run.anyone_looking(), toggle_hold)
 
 
+## The rules as the title shows them on this booth.
+func title_rules() -> PackedStringArray:
+	return rules(toggle_hold)
+
+
 func _ready() -> void:
 	_logo = StickerLogo.new()
 	_logo.position = Vector2(160, 77)
@@ -105,7 +110,7 @@ func _draw_title() -> void:
 	for side in [-1.0, 1.0]:
 		var tip := Vector2(160 + side * 31, 34)
 		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-side * 6, -5), tip + Vector2(-side * 6, 5)]), Style.LAMP)
-	var lines := rules(toggle_hold)
+	var lines := title_rules()
 	ScreenKit.text(self, lines[0], Vector2(0, 108), Style.SIZE, Style.TEXT, ScreenKit.W)
 	ScreenKit.text(self, lines[1], Vector2(0, 122), Style.SIZE, Style.LAMP, ScreenKit.W)
 	ScreenKit.text(self, "LEFT / RIGHT: pick your pilot", Vector2(0, 136), Style.SIZE, Style.MUTED, ScreenKit.W)

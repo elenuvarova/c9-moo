@@ -28,9 +28,14 @@ static func after_word(last: bool) -> String:
 	return "TO SAVE" if last else "FOR NEXT LETTER"
 
 
+## The panel's heading for the place being named.
+func title() -> String:
+	return heading(flow.place if flow != null else 1)
+
+
 func _draw() -> void:
 	ScreenKit.backdrop(self)
-	ScreenKit.panel(self, BOX, heading(flow.place if flow != null else 1))
+	ScreenKit.panel(self, BOX, title())
 	if flow != null:
 		ScreenKit.text(self, place_text(flow.last_score, flow.place), Vector2(0, 51), Style.SIZE, Style.TEXT, ScreenKit.W)
 	if picker != null:

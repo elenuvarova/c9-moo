@@ -84,11 +84,18 @@ func _load_all() -> void:
 	var all: Array[AudioStream] = [_music.stream]
 	for sfx in NAMES:
 		all.append(_stream(sfx))
-	if OS.has_feature("web"):
-		# The browser plays its own copy of each sound; making the music's is the slow part.
-		for stream in all:
-			if stream != null and not AudioServer.is_stream_registered_as_sample(stream):
-				AudioServer.register_stream_as_sample(stream)
+	for stream in to_register(all, OS.has_feature("web")):
+		if not AudioServer.is_stream_registered_as_sample(stream):
+			AudioServer.register_stream_as_sample(stream)
+
+
+## The browser plays its own copy of each sound, made before the first night;
+## making the music's is the slow part. Elsewhere there is nothing to make.
+static func to_register(all: Array[AudioStream], web: bool) -> Array[AudioStream]:
+	var out: Array[AudioStream] = []
+	if web:
+		out.assign(all.filter(func(stream: AudioStream) -> bool: return stream != null))
+	return out
 
 
 ## Without it the loudest moments crackle on loud speakers. Bus effects do not

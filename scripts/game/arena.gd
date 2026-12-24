@@ -305,6 +305,15 @@ func lamp_on_saucer() -> bool:
 	return run.beam.on and run.window_lit()
 
 
+## The soft rings of that light, widest first; none while there is no light.
+func saucer_rings() -> Array[float]:
+	var out: Array[float] = []
+	if lamp_on_saucer():
+		for i in 3:
+			out.append(LAMP_RADIUS - 3.0 * i)
+	return out
+
+
 ## The clear edge of that light, a closed line in the lamp's colour: the soft
 ## rings alone are faint over clouds and the moon. No points while there is no
 ## light. It stands still and does not blink.
@@ -902,18 +911,29 @@ func _moon_face() -> bool:
 	return not run.beam.on and run.window_lit() and run.stun_left <= 0.0
 
 
-func _draw_times_two() -> void:
+## Where "×2" is drawn now: beside each window that offers it.
+func times_two_spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
 	for w: Watcher in [run.farmer, run.grandma]:
 		if offers_double(w):
 			var rect := _window_rect(w)
-			_outlined(Style.DISPLAY, Vector2(rect.end.x - 2.0, rect.position.y - 2.0), "×2", 20, Style.DISPLAY_SIZE, Style.GOLD)
+			out.append(Vector2(rect.end.x - 2.0, rect.position.y - 2.0))
+	return out
+
+
+func _draw_times_two() -> void:
+	for at in times_two_spots():
+		_outlined(Style.DISPLAY, at, "×2", 20, Style.DISPLAY_SIZE, Style.GOLD)
 
 
 ## Soft rings of lamp light around the saucer, as around the window.
 func _draw_lamp_on_saucer(at: Vector2) -> void:
+	var rings := saucer_rings()
+	if rings.is_empty():
+		return
 	draw_set_transform(at, 0.0, Vector2(1.0, LAMP_SQUASH))
-	for i in 3:
-		draw_circle(Vector2.ZERO, LAMP_RADIUS - 3.0 * i, Color(Style.LAMP, 0.2))
+	for radius in rings:
+		draw_circle(Vector2.ZERO, radius, Color(Style.LAMP, 0.2))
 	# The rim is placed from the saucer's own point, as the light is.
 	draw_set_transform(at - run.ufo_pos)
 	draw_polyline(saucer_rim(), Style.LAMP, RIM_WIDTH)
@@ -925,8 +945,7 @@ func _draw_ufo() -> void:
 	var at: Vector2 = run.ufo_pos + pose["offset"]
 	var tumble: float = pose["angle"]
 	var moon_face := _moon_face()
-	if lamp_on_saucer():
-		_draw_lamp_on_saucer(at)
+	_draw_lamp_on_saucer(at)
 	var swap := UfoMotion.swap(swap_look, _time - _swap_at)
 	var stretch: Vector2 = swap["scale"]
 	var still := String(Pilots.key(&"ufo", pilot))

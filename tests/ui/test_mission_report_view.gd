@@ -127,3 +127,10 @@ func test_counts_of_ninety_nine_do_not_collide() -> void:
 		assert_float(MissionReportView.count_width("×99", pay, size)).is_less_equal(MissionReportView.STEP - 2.0)
 	# The usual counts keep the usual size.
 	assert_int(MissionReportView.count_size("×12", "+24")).is_equal(Style.SIZE)
+
+
+func test_each_bonus_of_the_night_goes_under_its_own_name() -> void:
+	var page: MissionReportView = auto_free(MissionReportView.new())
+	page.nerves = 6
+	page.doubles = 2
+	assert_str(page.bonus_line()).is_equal("nerves +6, moo bonus +2")
