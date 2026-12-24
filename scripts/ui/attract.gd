@@ -16,6 +16,9 @@ var toggle_hold := false
 ## every cow, the dog, the house and the saucer with its words stay in view.
 ## At the top it covered the saucer's dome and pilot.
 const STRIP := Rect2(0, 161, 320, 19)
+## The strip is one line high: the caption stands on the left, the prompt on the right.
+const STRIP_LINE := 174.0
+const STRIP_SIDE := 8.0
 
 ## The title's logo, stuck on afresh each time the title comes round.
 var _logo: StickerLogo
@@ -41,9 +44,11 @@ static func rules(toggle: bool) -> PackedStringArray:
 	return PackedStringArray(["HOLD: beam a cow up", "LIT WINDOW: let go, be the moon"])
 
 
-## Baselines of the strip's caption and its prompt.
-static func strip_lines() -> Vector2:
-	return Vector2(STRIP.position.y + 8, STRIP.position.y + 17)
+## Where the strip's prompt goes: ScreenKit.prompt_layout, moved to the right.
+static func strip_prompt() -> Dictionary:
+	var at := ScreenKit.prompt_layout("PRESS", "TO PLAY")
+	at.x = ScreenKit.W - STRIP_SIDE - (at.w1 + at.gap + at.w2)
+	return at
 
 
 func caption() -> String:
@@ -96,8 +101,8 @@ func _draw_demo() -> void:
 	draw_line(Vector2(0, STRIP.position.y), Vector2(ScreenKit.W, STRIP.position.y), Style.BAR_EDGE, 1.0)
 	var run := run_source.call() as Run
 	var warn := run != null and run.window_lit()
-	ScreenKit.text(self, caption(), Vector2(0, strip_lines().x), Style.SIZE, Style.LAMP if warn else Style.TEXT, ScreenKit.W)
-	ScreenKit.prompt(self, "PRESS", "TO PLAY", strip_lines().y)
+	ScreenKit.text(self, caption(), Vector2(STRIP_SIDE, STRIP_LINE), Style.SIZE, Style.LAMP if warn else Style.TEXT)
+	ScreenKit.prompt(self, "PRESS", "TO PLAY", STRIP_LINE, true, strip_prompt())
 
 
 func _draw_title() -> void:

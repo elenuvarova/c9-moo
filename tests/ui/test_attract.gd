@@ -42,12 +42,24 @@ func test_the_demo_strip_leaves_the_saucer_its_words_and_the_farm_in_view() -> v
 	assert_bool(Rect2(0, 0, 320, 180).encloses(strip)).is_true()
 	# Cows, the dog and the junk stand on the ground line; the kennel reaches a unit below it.
 	assert_float(strip.position.y).is_greater_equal(tuning.ground_y + 1.0)
-	# Both lines of words lie inside the strip: the caption's capitals are 7 units, the prompt's button 8.
-	var lines := Attract.strip_lines()
-	assert_float(lines.x - 7.5).is_greater_equal(strip.position.y)
-	assert_float(lines.y - 9.0).is_greater_equal(lines.x)
-	# Two units clear of the screen's edge: a stand's TV may trim it.
-	assert_float(lines.y).is_less_equal(strip.end.y - 2.0)
+	# The words stand in it on one line, clear of the screen's edge: a stand's TV may trim it.
+	assert_float(Attract.STRIP_LINE - 8.0).is_greater_equal(strip.position.y + 2.0)
+	assert_float(Attract.STRIP_LINE).is_less_equal(strip.end.y - 4.0)
+
+
+func test_the_demo_caption_and_the_prompt_stand_side_by_side() -> void:
+	var widest := 0.0
+	for toggle: bool in [false, true]:
+		for bot: Array in [[false, false, false], [true, false, false], [false, true, false], [false, true, true]]:
+			var words := Attract.demo_caption(bot[0], bot[1], bot[2], toggle)
+			widest = maxf(widest, Style.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x)
+	for word: String in ["", "SPACE"]:
+		ScreenKit.button_word = word
+		var at := Attract.strip_prompt()
+		var end: float = at.x + at.w1 + at.gap + at.w2
+		assert_float(at.x).override_failure_message("button '%s'" % word).is_greater_equal(Attract.STRIP_SIDE + widest + 12.0)
+		assert_float(end).override_failure_message("button '%s'" % word).is_equal_approx(320.0 - Attract.STRIP_SIDE, 0.01)
+	ScreenKit.button_word = ""
 
 
 func test_the_demo_caption_of_a_press_to_hold_booth_says_press() -> void:
