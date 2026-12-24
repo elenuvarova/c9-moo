@@ -736,6 +736,33 @@ func test_qa_state_shows_the_bots_night_behind_the_title_as_a_demo() -> void:
 	assert_str(_json(m)["phase"]).is_equal("")
 
 
+func test_qa_state_tells_what_the_report_says() -> void:
+	var m := _main()
+	assert_str(_json(m)["remark"]).is_equal("") # no report on the title
+	_tap(m)
+	var run := m.arena.run
+	for kind in [Liftable.Kind.COW, Liftable.Kind.COW, Liftable.Kind.LAUNDRY]:
+		run.haul.append({"kind": kind, "lit": false})
+	run.times_caught = 3
+	m.arena.run_finished.emit(4, &"no_lives")
+	var state := _json(m)
+	assert_str(state["remark"]).is_equal("The crew thanks you for the trousers.")
+	assert_array(state["stamp"]).is_equal(["BUSTED", "caught 3 times"])
+	assert_dict(state["report"]).is_equal({"cow": 2.0, "laundry": 1.0})
+	_flow(m).tick(6.1, _idle(6.1))
+	assert_str(_json(m)["remark"]).is_equal("") # and none once it has gone
+
+
+func test_qa_state_tells_the_caption_over_the_bots_night() -> void:
+	var m := _main()
+	assert_str(_json(m)["caption"]).is_equal("") # the title has no caption
+	_flow(m).screen_time = 8.0
+	m.arena.run.beam.cut()
+	assert_str(_json(m)["caption"]).is_equal("FLY OVER A COW")
+	m.arena.run.farmer.state = Watcher.State.LAMP
+	assert_str(_json(m)["caption"]).is_equal("WINDOW LIT: LET GO")
+
+
 func test_qa_state_counts_the_sounds_played() -> void:
 	var m := _main()
 	var before := int(_json(m)["sfx_n"])

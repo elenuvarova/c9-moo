@@ -443,7 +443,15 @@ func qa_state() -> Dictionary:
 		caught_total = _last_run.times_caught if _last_run != null else 0,
 		haul_total = _last_run.haul.size() if _last_run != null else 0,
 		quit_asked = _quit_note != null and _quit_note.visible,
+		remark = "", stamp = [], report = {}, caption = "",
 	}
+	# The words a visitor reads on the report and over the bot's night.
+	if is_instance_valid(_view) and _view is MissionReportView:
+		var page := _view as MissionReportView
+		s.merge({remark = page.remark(), stamp = Array(MissionReport.stamp(page.cause, page.times_caught)),
+			report = _qa_haul(MissionReport.lines(page.haul))}, true)
+	elif is_instance_valid(_view) and _view is Attract and s["phase"] == "demo":
+		s["caption"] = (_view as Attract).caption()
 	if is_instance_valid(arena) and arena.run != null:
 		var run := arena.run
 		var left := func(w: Watcher) -> float: return w.time_left if is_finite(w.time_left) else -1.0
@@ -460,6 +468,13 @@ func qa_state() -> Dictionary:
 			items = run.liftables.map(_qa_item), popups = arena.qa_popups(),
 		})
 	return s
+
+
+static func _qa_haul(lines: Array[Dictionary]) -> Dictionary:
+	var counts := {}
+	for line in lines:
+		counts[String(Liftable.Kind.keys()[line["kind"]]).to_lower()] = line["count"]
+	return counts
 
 
 static func _qa_item(item: Liftable) -> Dictionary:

@@ -46,6 +46,11 @@ static func label(kind: Liftable.Kind) -> String:
 	return ""
 
 
+## Base's remark on this night, as drawn.
+func remark() -> String:
+	return MissionReport.remark(haul, score, times_caught, top_score, chicken_count)
+
+
 func _draw() -> void:
 	ScreenKit.backdrop(self)
 	var box := Rect2(16, 8, 288, 164)
@@ -64,7 +69,7 @@ func _draw() -> void:
 	if lines.is_empty():
 		ScreenKit.text(self, "nothing came aboard", Vector2(0, ROW_Y + 4.0), Style.SIZE, Style.MUTED, ScreenKit.W)
 	ScreenKit.title(self, "MOOS %d" % score, 126, Style.DISPLAY_SIZE, Style.GOLD)
-	ScreenKit.text(self, MissionReport.remark(haul, score, times_caught, top_score, chicken_count), Vector2(0, 144), Style.SIZE, Style.MUTED, ScreenKit.W)
+	ScreenKit.text(self, remark(), Vector2(0, 144), Style.SIZE, Style.MUTED, ScreenKit.W)
 	if words.size() == 2:
 		var age := flow.screen_time - STAMP_AT if flow != null else 1.0
 		ScreenKit.stamp(self, words[0], words[1], STAMP_CENTRE, Style.DANGER if cause == &"no_lives" else Style.GOLD, age, Style.SIZE)
