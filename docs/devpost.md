@@ -71,7 +71,7 @@ The booth shell (screens, leaderboard, operator menu, second-monitor window, soa
 
 - A complete booth loop, from attract to leaderboard and back, with no reset between players, playable in a browser and as a desktop build.
 - Warnings that work without colour and without sound: every one is also a shape and a movement, checked under simulated colour blindness; the beam cannot flash more than three times a second, and the whole picture passes the flash test of WCAG 2.3.1.
-- 539 automated tests, all green on macOS and on Linux; on Windows the 446 of the afternoon of 24 Dec were. On 12 Dec an agent broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
+- 539 automated tests, all green on macOS, Linux and Windows. On 12 Dec an agent broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
 - 3000 booth cycles in a row with flat node and object counts, on 12 Dec and again on 23 Dec.
 
 ## What we learned

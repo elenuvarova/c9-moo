@@ -68,7 +68,7 @@ Each fix has a test that failed first. The points, the lives and the timing of t
 | After the second reviewer's fixes | 56 checks in Chromium, 42 in WebKit, 300 nights in a row and 3 seeds of random presses: no failure |
 | Flashes, WCAG 2.3.1 | at most 10 of 66 parts of the picture flash more than three times a second (16 would fail) |
 | Live site | published from a fresh clone of `e430527` on Elena's word; the four main files are the same there and in the build. Headless and silent in Chromium, WebKit and an emulated phone: the page loads, a night starts, the first cow comes aboard, no errors. On the phone a finger closed the loader and a key played the night |
-| Mac and Windows builds | `build/`, stamp `acb1fc6`: the same game, only documents and a check changed after `e430527`. The Mac app built from `e430527` ran without a window and without an error. Nobody has run this `Moo.exe`: GitHub did not start the Windows stand-in (billing) |
+| Mac and Windows builds | `build/`, stamp `acb1fc6`: the same game, only documents and a check changed after `e430527`. The Mac app built from `e430527` ran without a window and without an error. Nobody ran that `Moo.exe`: GitHub did not start the Windows stand-in. It ran the same night once the repository was public, on version 1.0 (`f283a1a`): the full visit passed on Windows and on a Mac that did not build it, and all 539 tests passed on Windows |
 
 A last round took what the first had left: a word pushed aside no longer ends up over the saucer at the edge of the field, words in a crowd stand two units apart, the first tap on a computer with a touch screen is already a press, and zeros left by a power cut no longer end the report on the log (`cc221b0`).
 
