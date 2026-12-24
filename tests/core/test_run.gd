@@ -647,3 +647,21 @@ func test_changing_direction_keeps_the_night_going() -> void:
 	for i in roundi((run.tuning.idle_limit + 5.0) / DT):
 		run.step(DT, Vector2(1 if (i / 300) % 2 == 0 else -1, 0), false)
 	assert_bool(run.is_over).is_false()
+
+
+func test_the_beam_does_not_light_after_the_third_catch() -> void:
+	var run := _run()
+	run.spawning = false
+	run.lives = 1
+	run.step(DT, Vector2.ZERO, true)
+	run.farmer.state = S.LOOK
+	run.farmer.time_left = 60.0
+	for i in 12:
+		run.step(DT, Vector2.ZERO, true)
+	assert_int(run.lives).is_equal(0)
+	run.step(DT, Vector2.ZERO, false)
+	var lit := false
+	while not run.is_over:
+		run.step(DT, Vector2.ZERO, true) # pressed again while tumbling
+		lit = lit or run.beam.on
+	assert_bool(lit).is_false()

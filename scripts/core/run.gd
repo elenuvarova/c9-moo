@@ -86,7 +86,7 @@ func step(dt: float, move: Vector2, beam_held: bool, button_down := false) -> vo
 		hour_started.emit(h)
 	stun_left = maxf(stun_left - dt, 0.0)
 	grace_left = maxf(grace_left - dt, 0.0)
-	_update_beam(dt, beam_held, stun_left <= 0.0)
+	_update_beam(dt, beam_held, stun_left <= 0.0 and lives > 0)
 	if beam.on:
 		for item in liftables:
 			item.waits = false
