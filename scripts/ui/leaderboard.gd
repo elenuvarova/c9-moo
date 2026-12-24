@@ -81,7 +81,7 @@ static func paint(ci: CanvasItem, table: ScoreTable, today_start: int, last_rank
 
 ## The second-monitor window's line while someone plays.
 static func live_text(live_score: int) -> String:
-	return "now playing: %d MOOS" % live_score
+	return "now playing: MOOS %d" % live_score
 
 
 ## What goes under the table: &"prompt", &"score" or &"" (nothing). The

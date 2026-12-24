@@ -21,7 +21,9 @@ func test_leader_dots_stop_short_of_the_score() -> void:
 
 
 func test_live_score_speaks_of_moos() -> void:
-	assert_str(Leaderboard.live_text(14)).is_equal("now playing: 14 MOOS")
+	# The word first, as on the night's own screen ("MOOS 14"): "1 MOOS" would read wrong.
+	assert_str(Leaderboard.live_text(14)).is_equal("now playing: MOOS 14")
+	assert_str(Leaderboard.live_text(1)).is_equal("now playing: MOOS 1")
 
 
 func test_the_board_shows_today_s_top_ten_only() -> void:
