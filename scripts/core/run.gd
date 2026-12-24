@@ -52,7 +52,8 @@ var _pasture: Pasture
 var _rng := RandomNumberGenerator.new()
 var _hour := 0
 var _idle := 0.0
-var _last_move := Vector2.ZERO
+## The way the stick was last pushed: how far does not matter, a worn one trembles.
+var _last_way := Vector2i.ZERO
 var _last_held := false
 var _beam_was_on := false
 var _hold_cows := 0
@@ -134,11 +135,12 @@ func double_time() -> bool:
 ## not held. A held button is a player (often one who has not yet learnt to
 ## let go after a catch), so it never throws the night away.
 func _track_idle(dt: float, move: Vector2, held: bool) -> void:
-	if held or move != _last_move or held != _last_held:
+	var way := Vector2i(int(signf(move.x)), int(signf(move.y)))
+	if held or way != _last_way or held != _last_held:
 		_idle = 0.0
 	else:
 		_idle += dt
-	_last_move = move
+	_last_way = way
 	_last_held = held
 
 

@@ -631,3 +631,19 @@ func test_the_beam_cannot_light_while_the_saucer_tumbles() -> void:
 	while run.stun_left > DT:
 		run.step(DT, Vector2.ZERO, true)
 		assert_bool(run.beam.on).is_false()
+
+
+func test_a_stick_left_pushed_that_trembles_is_nobody() -> void:
+	var run := _run()
+	var ends := []
+	run.finished.connect(func(_score: int, cause: StringName) -> void: ends.append(cause))
+	for i in roundi((run.tuning.idle_limit + 1.0) / DT):
+		run.step(DT, Vector2(0.71 if i % 2 == 0 else 0.73, 0), false)
+	assert_array(ends).is_equal([&"idle"])
+
+
+func test_changing_direction_keeps_the_night_going() -> void:
+	var run := _run()
+	for i in roundi((run.tuning.idle_limit + 5.0) / DT):
+		run.step(DT, Vector2(1 if (i / 300) % 2 == 0 else -1, 0), false)
+	assert_bool(run.is_over).is_false()
