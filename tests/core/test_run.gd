@@ -373,7 +373,7 @@ func test_beam_far_from_the_kennel_keeps_the_dog_asleep() -> void:
 func test_the_dog_calms_down_when_the_beam_goes_off() -> void:
 	var run := _run()
 	_with_dog(run)
-	run.ufo_pos.x = 190.0
+	run.ufo_pos.x = 210.0
 	var barks := [0]
 	run.barked.connect(func() -> void: barks[0] += 1)
 	_steps(run, 0.4, true)
@@ -665,3 +665,45 @@ func test_the_beam_does_not_light_after_the_third_catch() -> void:
 		run.step(DT, Vector2.ZERO, true) # pressed again while tumbling
 		lit = lit or run.beam.on
 	assert_bool(lit).is_false()
+
+
+func test_the_dog_calms_down_as_fast_as_it_woke() -> void:
+	var run := _run()
+	_with_dog(run)
+	run.ufo_pos.x = 210.0
+	_steps(run, 0.4, true)
+	assert_float(run.bark_fill).is_equal_approx(0.4, 0.03)
+	_steps(run, 0.2, false)
+	assert_float(run.bark_fill).is_equal_approx(0.2, 0.03)
+
+
+func test_the_dog_can_bark_again_after_its_four_seconds() -> void:
+	var run := _run()
+	_with_dog(run)
+	run.ufo_pos.x = 210.0
+	run.grace_left = 60.0 # the farmer's looks are not what this is about
+	var at := []
+	run.barked.connect(func() -> void: at.append(run.elapsed))
+	_steps(run, 5.5, true)
+	assert_int(at.size()).is_equal(2)
+	assert_float(at[1] - at[0]).is_between(4.0, 4.8)
+	at.clear()
+	for c in run.barked.get_connections():
+		run.barked.disconnect(c["callable"])
+
+
+## The numbers docs/design.md promises, in the file the booth really plays from.
+func test_the_night_is_tuned_as_the_design_says() -> void:
+	var t: Tuning = load("res://data/tuning.tres")
+	assert_float(t.stun_time).is_equal(1.0)
+	assert_float(t.grace_time).is_equal(1.5)
+	assert_float(t.catch_grace).is_equal(0.1)
+	assert_array(t.farmer_gap_min).is_equal([5.0, 4.5, 4.0, 3.5, 3.0])
+	assert_array(t.farmer_gap_max).is_equal([7.0, 6.5, 6.0, 5.0, 4.5])
+	assert_float(t.look_min).is_equal(1.2)
+	assert_float(t.look_max).is_equal(1.8)
+	assert_float(t.min_warning).is_equal(0.6)
+	assert_float(t.dog_radius).is_equal(28.0)
+	assert_float(t.bark_time).is_equal(0.6)
+	assert_float(t.dog_rest).is_equal(4.0)
+	assert_float(t.prize_respawn).is_equal(12.0)

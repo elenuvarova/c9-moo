@@ -182,10 +182,12 @@ func test_the_reckless_bot_can_wait_for_a_late_hour_before_it_is_caught() -> voi
 		var bot := RecklessBot.new()
 		bot.from_time = 72.0 # 04:00 of a 90 s night
 		var run := Run.new(Tuning.new(), seed)
-		run.caught.connect(func(_who: StringName, _p: int, _k: int) -> void: caught_at.append(run.elapsed))
 		while not run.is_over:
+			var before := run.times_caught
 			var input := bot.decide(run)
 			run.step(1.0 / 60.0, input["move"], input["beam"])
+			if run.times_caught > before:
+				caught_at.append(run.elapsed)
 		# The beam is only on when there is something to lift, so a late look
 		# can pass with it off: at most one catch, never before 72 s.
 		assert_int(run.times_caught).is_less_equal(1)
