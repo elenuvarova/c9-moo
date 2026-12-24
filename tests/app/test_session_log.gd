@@ -2,6 +2,7 @@ extends GdUnitTestSuite
 ## One CSV line per run, for tuning from real play.
 
 const PATH := "user://test_sessions.csv"
+const SessionsReport = preload("res://scripts/app/sessions_report.gd")
 
 
 func before_test() -> void:
@@ -22,3 +23,30 @@ func test_first_append_writes_the_header() -> void:
 	SessionLog.append(PATH, "4,5.0,6,2,dawn,farmer")
 	var lines := FileAccess.get_file_as_string(PATH).strip_edges().split("\n")
 	assert_array(Array(lines)).is_equal([SessionLog.HEADER, "1,2.0,3,1,idle,", "4,5.0,6,2,dawn,farmer"])
+
+
+func _write(text: String) -> void:
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+func _lines() -> Array:
+	return Array(FileAccess.get_file_as_string(PATH).strip_edges().split("\n"))
+
+
+func test_a_row_cut_off_does_not_take_the_next_night_with_it() -> void:
+	_write(SessionLog.HEADER + "\n1,2.0,3,1,idle,\n4,5.0,6,2,no_lives,farm")
+	SessionLog.append(PATH, "7,8.0,9,2,dawn,farmer")
+	# The half row is closed with a mark that makes it one column too long for the report.
+	assert_array(_lines()).is_equal([SessionLog.HEADER, "1,2.0,3,1,idle,", "4,5.0,6,2,no_lives,farm,cut", "7,8.0,9,2,dawn,farmer"])
+	var report := SessionsReport.summarize(FileAccess.get_file_as_string(PATH))
+	assert_int(report["run_count"]).is_equal(2)
+	assert_dict(report["life_loss_causes"]).is_equal({"farmer": 1})
+
+
+func test_an_empty_file_or_half_a_header_gets_the_header() -> void:
+	for left in ["", "unix_time,dur", SessionLog.HEADER]:
+		_write(left)
+		SessionLog.append(PATH, "1,2.0,3,1,idle,")
+		assert_array(_lines()).override_failure_message("after '%s'" % left).is_equal([SessionLog.HEADER, "1,2.0,3,1,idle,"])

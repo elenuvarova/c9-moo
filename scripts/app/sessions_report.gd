@@ -12,6 +12,11 @@ static func summarize(csv_text: String) -> Dictionary:
 	if lines.is_empty():
 		return empty
 	var header := lines[0].strip_edges().split(",")
+	var first_row := 1
+	# A log that older builds began in an empty file has no header.
+	if header[0].is_valid_int():
+		header = SessionLog.HEADER.split(",")
+		first_row = 0
 	var duration_column := -1
 	var causes_column := -1
 	for i in header.size():
@@ -25,16 +30,15 @@ static func summarize(csv_text: String) -> Dictionary:
 
 	var durations: Array[float] = []
 	var causes: Dictionary = {}
-	for line in lines.slice(1):
+	for line in lines.slice(first_row):
 		var columns := line.strip_edges().split(",", true)
-		if duration_column >= columns.size() or not columns[duration_column].strip_edges().is_valid_float():
+		# A row cut off, or two run together, is not as wide as the header.
+		if columns.size() != header.size() or not columns[duration_column].strip_edges().is_valid_float():
 			continue
 		var duration := columns[duration_column].strip_edges().to_float()
 		if duration < 0.0 or not is_finite(duration):
 			continue
 		durations.append(duration)
-		if causes_column >= columns.size():
-			continue
 		for cause in columns[causes_column].split(";", false):
 			var key: String = cause.strip_edges()
 			if not key.is_empty():

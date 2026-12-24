@@ -18,8 +18,18 @@ static func append(path: String, row: String) -> void:
 	if f == null:
 		push_warning("session log not writable: %s" % path)
 		return
-	f.seek_end()
-	if is_new:
+	# Killed in mid-write, the file is empty or stops in the middle of a line.
+	var size := f.get_length()
+	if size <= HEADER.length() and HEADER.begins_with(f.get_buffer(size).get_string_from_utf8()):
+		f.seek(0)
 		f.store_line(HEADER)
+	else:
+		f.seek(size - 1)
+		if f.get_8() != "\n".unicode_at(0):
+			# The extra column makes the report skip the half row, whose last
+			# value may be cut short.
+			f.seek_end()
+			f.store_line(",cut")
+	f.seek_end()
 	f.store_line(row)
 	f.close()
