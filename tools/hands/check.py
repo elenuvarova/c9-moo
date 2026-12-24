@@ -205,9 +205,13 @@ def open_menu(item):
     key("esc", False)
     nap(0.3)
     for _ in range(12):
-        if state()["item"] == item:
+        at = state()["item"]
+        if at == item:
             return
         tap("down")
+        # The state file is a little behind the game, more so at a low frame rate: wait to see the
+        # step, or the next look reads the old row and the hands walk past the one they want.
+        until(lambda s: s["item"] != at, 3, "the menu to step down")
     check(False, "the menu reaches item", item)
 
 
