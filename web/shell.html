@@ -609,7 +609,8 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		if (!stickTouch) { stick.style.left = home.x + "px"; stick.style.top = home.y + "px"; }
 	}
 	const home = { x: 0, y: 0 };
-	let stickTouch = null, origin = { x: 0, y: 0 }, beamTouch = null;
+	let stickTouch = null, origin = { x: 0, y: 0 };
+	const beamFingers = new Set(); // on the right side: the beam is on until the last one lifts
 	let way = ""; // "x" or "y": what the stick is doing now
 	function steer(x, y) {
 		const r = parseFloat(stick.style.getPropertyValue("--r")) || 56;
@@ -648,8 +649,8 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 				stick.style.left = origin.x + "px"; stick.style.top = origin.y + "px";
 				stick.classList.add("live");
 				steer(t.clientX, t.clientY);
-			} else if (!fly && beamTouch === null) {
-				beamTouch = t.identifier;
+			} else if (!fly) {
+				beamFingers.add(t.identifier);
 				bbtn.classList.add("down");
 				key("beam", true);
 			}
@@ -664,7 +665,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		e.preventDefault();
 		for (const t of e.changedTouches) {
 			if (t.identifier === stickTouch) releaseStick();
-			if (t.identifier === beamTouch) { beamTouch = null; bbtn.classList.remove("down"); key("beam", false); }
+			if (beamFingers.delete(t.identifier) && !beamFingers.size) { bbtn.classList.remove("down"); key("beam", false); }
 		}
 	}
 	pad.addEventListener("touchstart", onStart, { passive: false });
@@ -725,7 +726,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		}
 		keyboard.clear();
 	};
-	const releaseAll = () => { swallowed = null; letGo(); releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); if (beamTouch !== null) { beamTouch = null; bbtn.classList.remove("down"); } };
+	const releaseAll = () => { swallowed = null; letGo(); releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); beamFingers.clear(); bbtn.classList.remove("down"); };
 	addEventListener("blur", releaseAll);
 	addEventListener("pagehide", releaseAll);
 	// The game stands still in a hidden tab, so its sound does too: the music would play on over a

@@ -430,6 +430,27 @@ const SCENARIOS = {
 		await s.close();
 	},
 
+	// Two fingers on the right side: the beam stays on until the last one lifts.
+	async beam_two_fingers(open) {
+		if (BROWSER !== "chromium") return;
+		const s = await open({ size: "844x390", touch: true });
+		await sleep(700);
+		for (const [first, second] of [[1, 2], [2, 1]]) {
+			const lift = (id, type) => s.page.evaluate(([i, t]) => {
+				const pad = document.getElementById("pad-act");
+				const touch = new Touch({ identifier: i, target: pad, clientX: 760 + i * 10, clientY: 200 + i * 20 });
+				pad.dispatchEvent(new TouchEvent(t, { changedTouches: [touch], bubbles: true, cancelable: true }));
+			}, [id, type]);
+			await lift(1, "touchstart"); await sleep(120); await lift(2, "touchstart"); await sleep(120);
+			await lift(first, "touchend"); await sleep(300);
+			s.check((await s.state()).button, `with finger ${first} lifted, finger ${second} still holds the beam`);
+			s.check(await s.page.evaluate(() => document.getElementById("bbtn").classList.contains("down")), "and BEAM stays pressed");
+			await lift(second, "touchend"); await sleep(300);
+			s.check(!(await s.state()).button, "the last finger lets go");
+		}
+		await s.close();
+	},
+
 	// Someone hammers the button without looking: nothing sticks, and the report still shows.
 	async mash(open) {
 		const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: 60 }) } });
