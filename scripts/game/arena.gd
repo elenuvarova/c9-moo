@@ -51,6 +51,11 @@ const TAPS := 3
 const TAP_MAX := 0.6
 ## Grandma leans out of the small attic window, so she is drawn smaller.
 const GRANDMA_TEXEL := 0.3
+## The lamp light around a saucer that still beams: its reach, how flat it is,
+## and the width of its edge.
+const LAMP_RADIUS := 27.0
+const LAMP_SQUASH := 0.62
+const RIM_WIDTH := 1.0
 ## The farmhouse: walls, the farmer's window and grandma's attic window.
 const HOUSE := Rect2(6, 104, 44, 46)
 const WINDOW := Rect2(35.75, 139, 19.5, 12)
@@ -298,6 +303,20 @@ func offers_double(w: Watcher) -> bool:
 ## where the player's eyes are.
 func lamp_on_saucer() -> bool:
 	return run.beam.on and run.window_lit()
+
+
+## The clear edge of that light, a closed line in the lamp's colour: the soft
+## rings alone are faint over clouds and the moon. No points while there is no
+## light. It stands still and does not blink.
+func saucer_rim() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if not lamp_on_saucer():
+		return out
+	for i in 48:
+		var a := TAU * i / 48.0
+		out.append(run.ufo_pos + Vector2(cos(a), sin(a) * LAMP_SQUASH) * LAMP_RADIUS)
+	out.append(out[0])
+	return out
 
 
 ## "Hm." when a look ends without a catch; the lamp click and the shutters.
@@ -892,9 +911,12 @@ func _draw_times_two() -> void:
 
 ## Soft rings of lamp light around the saucer, as around the window.
 func _draw_lamp_on_saucer(at: Vector2) -> void:
-	draw_set_transform(at, 0.0, Vector2(1.0, 0.62))
+	draw_set_transform(at, 0.0, Vector2(1.0, LAMP_SQUASH))
 	for i in 3:
-		draw_circle(Vector2.ZERO, 27.0 - 3.0 * i, Color(Style.LAMP, 0.2))
+		draw_circle(Vector2.ZERO, LAMP_RADIUS - 3.0 * i, Color(Style.LAMP, 0.2))
+	# The rim is placed from the saucer's own point, as the light is.
+	draw_set_transform(at - run.ufo_pos)
+	draw_polyline(saucer_rim(), Style.LAMP, RIM_WIDTH)
 	draw_set_transform(Vector2.ZERO)
 
 

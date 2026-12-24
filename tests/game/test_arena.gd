@@ -546,3 +546,24 @@ func test_a_word_keeps_off_the_catch_stamp() -> void:
 	var stamp := Rect2(w["x"], w["y"], w["w"], w["h"])
 	arena._popup(Vector2(160, 70), "+2", Style.GOLD)
 	assert_bool((_word_boxes(arena)[0]["box"] as Rect2).intersects(stamp)).is_false()
+
+
+func test_the_warning_on_the_saucer_has_a_clear_rim() -> void:
+	var arena := _arena()
+	var run := arena.run
+	assert_array(arena.saucer_rim()).is_empty()
+	run.beam.on = true
+	run.farmer.state = Watcher.State.LAMP
+	var rim := arena.saucer_rim()
+	assert_array(rim).is_not_empty()
+	assert_that(rim[0]).is_equal(rim[rim.size() - 1]) # closed
+	assert_float(Arena.RIM_WIDTH).is_equal(1.0)
+	var ring := Rect2(rim[0], Vector2.ZERO)
+	for point in rim:
+		ring = ring.expand(point)
+	# Around the saucer, under the top strip, and nowhere near a window or its "!".
+	assert_bool(ring.encloses(Arena.saucer_box(run.ufo_pos).grow(-4.0))).is_true()
+	assert_float(ring.position.y).is_greater(Hud.STRIP.end.y)
+	for x: float in [run.tuning.ufo_min_x, run.tuning.ufo_max_x]:
+		for rect: Rect2 in [Arena.WINDOW, Arena.ATTIC]:
+			assert_bool(Rect2(x - ring.size.x / 2.0, ring.position.y, ring.size.x, ring.size.y).intersects(rect.merge(Arena.bang_box(rect)))).is_false()
