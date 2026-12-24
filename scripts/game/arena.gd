@@ -27,6 +27,8 @@ const BUBBLE_H := 13.0
 const BUBBLE_PAD := 4.0
 const BUBBLE_OUT := 0.2
 const CAUGHT_TIME := 1.2
+## The middle of the CAUGHT stamp: under the saucer, over the pasture.
+const STAMP_AT := Vector2(160, 74)
 ## The slipper's flight to the saucer, then its fall (s).
 const SLIPPER_FLY := 0.45
 const SLIPPER_FALL := 0.5
@@ -40,6 +42,10 @@ const LET_GO_EVERY := 2.0
 ## The press that starts a night lasts a tenth of a second or two for most
 ## people: it is asked to let go only once it has plainly stayed down.
 const LET_GO_AFTER := 0.5
+## This many holds in a row, each shorter than TAP_MAX and with nothing aboard,
+## are somebody tapping: "HOLD" shows over the saucer.
+const TAPS := 3
+const TAP_MAX := 0.6
 ## Grandma leans out of the small attic window, so she is drawn smaller.
 const GRANDMA_TEXEL := 0.3
 ## The farmhouse: walls, the farmer's window and grandma's attic window.
@@ -59,6 +65,8 @@ var input_source: Callable = Controls.read_night
 var sound: Sound
 ## Off in the operator menu for players who find screen shake uncomfortable.
 var shake_enabled := true
+## The operator's "press to hold" mode, for the words over the saucer.
+var toggle_hold := false
 ## How the beam is drawn (`BeamLook.Look`); the art probe switches it.
 var beam_look := BeamLook.Look.SPARKLE
 ## How the saucer tumbles when caught and swaps to and from the moon face
@@ -94,6 +102,11 @@ var _swap_at := -10.0
 var _let_go_at := -INF
 ## How long the press that started the night (or closed the menu) has stayed down.
 var _blocked_for := 0.0
+## Short holds in a row with nothing aboard, when the beam last went on (-1
+## while it is off), and whether this hold brought anything up.
+var _taps := 0
+var _beam_since := -1.0
+var _hold_paid := false
 ## Loaded sprites and the part of each image that is not transparent.
 var _tex := {}
 var _used := {}
@@ -137,6 +150,8 @@ func start(tuning: Tuning, seed_value: int) -> void:
 	_popups.clear()
 	_was.clear()
 	_trauma = 0.0
+	_taps = 0
+	_beam_since = -1.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	_stars.clear()
@@ -165,8 +180,12 @@ func _physics_process(delta: float) -> void:
 		var blocked := bool(input.get("blocked", false))
 		run.step(delta, input["move"], input["beam"], blocked)
 		_watch_windows()
+		_watch_taps()
 		_blocked_for = _blocked_for + delta if blocked else 0.0
 		_ask_to_let_go(blocked and _blocked_for >= LET_GO_AFTER)
+		for p in _popups:
+			if p.has("over"):
+				p["pos"] = run.ufo_pos + (p["over"] as Vector2)
 	if sound != null:
 		sound.hum(run != null and not run.is_over and run.beam.on, _hum_pitch())
 	if run != null:
@@ -179,12 +198,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_beamed_up(item: Liftable, points: int, lit: bool) -> void:
+	_hold_paid = true
 	var at := Vector2(item.x, run.tuning.ufo_y - 20)
 	_popup(at, "+%d" % points if points > 0 else "?", Style.GOLD if points > 0 else Style.MUTED)
 	if lit and item.is_cow():
 		# Beside the saucer, towards the middle of the screen (above it is the top strip).
 		var side := -1.0 if item.x > 160.0 else 1.0
 		_popup(at + Vector2(side * 42.0, 10.0), "NERVES ×2", Style.LAMP)
+		_sfx(&"nerves")
 	_sfx(&"moo" if item.is_cow() else &"pop")
 
 
@@ -205,8 +226,11 @@ static func cargo_word(kind: int) -> String:
 func _on_caught(who: StringName, percent: int, kind: int) -> void:
 	var w: Watcher = run.farmer if who == &"farmer" else run.grandma
 	_slipper = {"from": _window_rect(w).get_center(), "to": run.ufo_pos, "at": _time + SLIPPER_WINDUP}
-	var cargo := "%s AT %d%%" % [cargo_word(kind), percent] if kind >= 0 else "EMPTY BEAM"
-	_popup(Vector2(160, 70), "CAUGHT – " + cargo, Style.DANGER, CAUGHT_TIME, &"stamp")
+	var line := "%s AT %d%%" % [cargo_word(kind), percent] if kind >= 0 else "EMPTY BEAM"
+	if run.times_caught <= 1:
+		# The first catch of a night is the lesson: it says why.
+		line = "HE SAW THE BEAM" if who == &"farmer" else "SHE SAW THE BEAM"
+	_popup(STAMP_AT, "CAUGHT – " + line, Style.DANGER, CAUGHT_TIME, &"stamp")
 	_trauma = 0.8
 	_sfx(&"slipper")
 
@@ -221,7 +245,46 @@ func _ask_to_let_go(blocked := false) -> void:
 		return
 	if _time - _let_go_at >= LET_GO_EVERY:
 		_let_go_at = _time
-		_popup(run.ufo_pos + Vector2(0, -14), "LET GO", Style.LAMP)
+		_popup_over_saucer("LET GO")
+
+
+## Somebody who taps gets nothing (a calf needs over a second of beam) and
+## nothing else says so. A hold cut short by a catch or let go for a lit window
+## is no tap.
+func _watch_taps() -> void:
+	if run.beam.on:
+		if _beam_since < 0.0:
+			_beam_since = _time
+			_hold_paid = false
+		return
+	if _beam_since < 0.0:
+		return
+	var short := _time - _beam_since <= TAP_MAX and not _hold_paid
+	_beam_since = -1.0
+	if run.stun_left > 0.0 or run.window_lit():
+		return
+	_taps = _taps + 1 if short else 0
+	if _taps >= TAPS:
+		_taps = 0
+		_popup_over_saucer("PRESS ONCE" if toggle_hold else "HOLD")
+
+
+## A word for the player's hand: it stays over the saucer as it flies.
+func _popup_over_saucer(text: String) -> void:
+	_popup(run.ufo_pos + Vector2(0, -14), text, Style.LAMP)
+	_popups[-1]["over"] = (_popups[-1]["pos"] as Vector2) - run.ufo_pos
+
+
+## "×2" stands by this window: a cow is on its way up while it warns, and
+## would score double.
+func offers_double(w: Watcher) -> bool:
+	return w.warns() and run.double_time() and run.liftables.any(func(item: Liftable) -> bool: return item.held and item.is_cow())
+
+
+## The window's light falls on a saucer whose beam is still on: the warning,
+## where the player's eyes are.
+func lamp_on_saucer() -> bool:
+	return run.beam.on and run.window_lit()
 
 
 ## "Hm." when a look ends without a catch; the lamp click and the shutters.
@@ -369,6 +432,7 @@ func _draw() -> void:
 	order.sort_custom(func(p: Liftable, q: Liftable) -> bool: return _depth(p) < _depth(q))
 	for item in order:
 		_draw_item(item)
+	_draw_times_two()
 	_draw_ufo()
 	_draw_slipper()
 	for p in _popups:
@@ -778,11 +842,28 @@ func _moon_face() -> bool:
 	return not run.beam.on and run.window_lit() and run.stun_left <= 0.0
 
 
+func _draw_times_two() -> void:
+	for w: Watcher in [run.farmer, run.grandma]:
+		if offers_double(w):
+			var rect := _window_rect(w)
+			_outlined(Style.DISPLAY, Vector2(rect.end.x - 2.0, rect.position.y - 2.0), "×2", 20, Style.DISPLAY_SIZE, Style.GOLD)
+
+
+## Soft rings of lamp light around the saucer, as around the window.
+func _draw_lamp_on_saucer(at: Vector2) -> void:
+	draw_set_transform(at, 0.0, Vector2(1.0, 0.62))
+	for i in 3:
+		draw_circle(Vector2.ZERO, 27.0 - 3.0 * i, Color(Style.LAMP, 0.2))
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw_ufo() -> void:
 	var pose := UfoMotion.tumble(tumble_look, run.stun_left, run.tuning.stun_time)
 	var at: Vector2 = run.ufo_pos + pose["offset"]
 	var tumble: float = pose["angle"]
 	var moon_face := _moon_face()
+	if lamp_on_saucer():
+		_draw_lamp_on_saucer(at)
 	var swap := UfoMotion.swap(swap_look, _time - _swap_at)
 	var stretch: Vector2 = swap["scale"]
 	var still := String(Pilots.key(&"ufo", pilot))

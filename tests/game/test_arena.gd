@@ -43,14 +43,27 @@ func test_a_cow_aboard_pops_its_points() -> void:
 	assert_array(arena.popup_texts()).contains(["+4", "NERVES ×2"])
 
 
-func test_a_catch_shows_how_far_the_cow_got() -> void:
+func test_the_first_catch_of_a_night_says_why() -> void:
 	var arena := _arena()
+	arena.run.times_caught = 1
+	arena.run.caught.emit(&"farmer", 6, Liftable.Kind.COW)
+	assert_array(arena.popup_texts()).is_equal(["CAUGHT – HE SAW THE BEAM"])
+	arena = _arena()
+	arena.run.times_caught = 1
+	arena.run.caught.emit(&"grandma", 6, Liftable.Kind.COW)
+	assert_array(arena.popup_texts()).is_equal(["CAUGHT – SHE SAW THE BEAM"])
+
+
+func test_a_later_catch_shows_how_far_the_cow_got() -> void:
+	var arena := _arena()
+	arena.run.times_caught = 2
 	arena.run.caught.emit(&"farmer", 89, Liftable.Kind.COW)
 	assert_array(arena.popup_texts()).contains(["CAUGHT – COW AT 89%"])
 
 
 func test_a_catch_stamp_names_what_was_in_the_beam() -> void:
 	var arena := _arena()
+	arena.run.times_caught = 2
 	arena.run.caught.emit(&"farmer", 64, Liftable.Kind.CHICKEN)
 	arena.run.caught.emit(&"grandma", 30, Liftable.Kind.LAUNDRY)
 	arena.run.caught.emit(&"farmer", 0, Liftable.Kind.CALF)
@@ -67,6 +80,7 @@ func test_start_again_clears_the_previous_run() -> void:
 
 func test_words_have_their_look() -> void:
 	var arena := _arena()
+	arena.run.times_caught = 2
 	arena.run.caught.emit(&"farmer", 89, Liftable.Kind.COW)
 	arena.run.barked.emit()
 	var cow := Liftable.make(Liftable.Kind.COW, 100.0, arena.run.tuning)
@@ -253,3 +267,138 @@ func test_a_word_takes_its_own_spot_again_once_the_old_one_is_gone() -> void:
 	var box: Rect2 = _word_boxes(arena)[0]["box"]
 	assert_float(box.get_center().x).is_equal_approx(160.0, 0.6)
 	assert_float(box.end.y).is_equal_approx(32.0, 0.6)
+
+
+## Plays `arena` with the button down for `down` seconds and up for `up`, `times` over.
+func _tap_beam(arena: Arena, times: int, down := 0.1, up := 0.4) -> void:
+	var held := [false]
+	arena.input_source = func() -> Dictionary: return {"move": Vector2.ZERO, "beam": held[0]}
+	for n in times:
+		held[0] = true
+		for i in roundi(down / DT):
+			arena._physics_process(DT)
+		held[0] = false
+		for i in roundi(up / DT):
+			arena._physics_process(DT)
+
+
+func test_three_short_taps_with_nothing_aboard_are_told_to_hold() -> void:
+	var arena := _arena()
+	_tap_beam(arena, 2)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+	_tap_beam(arena, 1)
+	assert_array(arena.popup_texts()).contains(["HOLD"])
+
+
+func test_a_tapper_is_told_again_until_they_hold() -> void:
+	var arena := _arena()
+	arena.run.farmer.time_left = 60.0
+	_tap_beam(arena, 3)
+	for i in 70:
+		arena._physics_process(DT)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+	_tap_beam(arena, 3)
+	assert_array(arena.popup_texts()).contains(["HOLD"])
+
+
+func test_a_long_hold_or_something_aboard_starts_the_count_over() -> void:
+	var arena := _arena()
+	arena.run.farmer.time_left = 60.0
+	_tap_beam(arena, 2)
+	_tap_beam(arena, 1, 0.8)
+	_tap_beam(arena, 2)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+	arena = _arena()
+	arena.run.farmer.time_left = 60.0
+	_tap_beam(arena, 2)
+	var hen := Liftable.make(Liftable.Kind.CHICKEN, 160.0, arena.run.tuning)
+	hen.progress = 0.95
+	arena.run.liftables.assign([hen])
+	_tap_beam(arena, 1)
+	assert_int(arena.run.haul.size()).is_equal(1)
+	_tap_beam(arena, 2)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+
+
+func test_letting_go_for_a_lit_window_is_no_tap() -> void:
+	var arena := _arena()
+	arena.run.farmer.state = Watcher.State.LAMP
+	arena.run.farmer.time_left = 60.0
+	_tap_beam(arena, 4)
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+
+
+func test_in_press_to_hold_mode_a_tapper_is_told_to_press_once() -> void:
+	var arena := _arena()
+	arena.toggle_hold = true
+	_tap_beam(arena, 3)
+	assert_array(arena.popup_texts()).contains(["PRESS ONCE"])
+	assert_array(arena.popup_texts()).not_contains(["HOLD"])
+
+
+func test_let_go_travels_with_the_saucer() -> void:
+	var arena := _arena()
+	arena.input_source = func() -> Dictionary: return {"move": Vector2.RIGHT, "beam": false, "blocked": true}
+	for i in roundi((Arena.LET_GO_AFTER + 0.1) / DT):
+		arena._physics_process(DT)
+	assert_array(arena.popup_texts()).contains(["LET GO"])
+	for i in 40:
+		arena._physics_process(DT)
+	var box: Rect2 = _word_boxes(arena)[0]["box"]
+	assert_float(box.get_center().x).is_equal_approx(arena.run.ufo_pos.x, 1.5)
+
+
+func test_times_two_stands_by_the_window_only_while_a_cow_is_on_its_way() -> void:
+	var arena := _arena()
+	var run := arena.run
+	run.liftables.clear()
+	run.farmer.state = Watcher.State.LAMP
+	assert_bool(arena.offers_double(run.farmer)).is_false()
+	var hen := Liftable.make(Liftable.Kind.CHICKEN, 160.0, run.tuning)
+	hen.held = true
+	run.liftables.append(hen)
+	assert_bool(arena.offers_double(run.farmer)).is_false()
+	var cow := Liftable.make(Liftable.Kind.COW, 160.0, run.tuning)
+	cow.held = true
+	run.liftables.append(cow)
+	assert_bool(arena.offers_double(run.farmer)).is_true()
+	assert_bool(arena.offers_double(run.grandma)).is_false()
+	run.farmer.state = Watcher.State.SHADOW
+	assert_bool(arena.offers_double(run.farmer)).is_true()
+	run.farmer.state = Watcher.State.LOOK
+	assert_bool(arena.offers_double(run.farmer)).is_false()
+
+
+func test_the_lamp_falls_on_a_saucer_that_still_beams() -> void:
+	var arena := _arena()
+	var run := arena.run
+	run.farmer.state = Watcher.State.LAMP
+	assert_bool(arena.lamp_on_saucer()).is_false()
+	run.beam.on = true
+	assert_bool(arena.lamp_on_saucer()).is_true()
+	run.farmer.state = Watcher.State.SLEEP
+	assert_bool(arena.lamp_on_saucer()).is_false()
+
+
+func test_nerves_have_a_sound_of_their_own() -> void:
+	var arena := _arena()
+	var sound: Sound = auto_free(Sound.new())
+	arena.sound = sound
+	var t := arena.run.tuning
+	arena.run.beamed_up.emit(Liftable.make(Liftable.Kind.COW, 100.0, t), 2, false)
+	arena.run.beamed_up.emit(Liftable.make(Liftable.Kind.CHICKEN, 100.0, t), 0, true)
+	assert_array(sound.played).not_contains([&"nerves"])
+	arena.run.beamed_up.emit(Liftable.make(Liftable.Kind.COW, 100.0, t), 4, true)
+	assert_array(sound.played).contains([&"nerves", &"moo"])
+	assert_bool(ResourceLoader.exists(Sound.SFX_DIR + "nerves.wav")).is_true()
+
+
+func test_the_catch_stamp_stays_on_the_field_with_its_widest_line() -> void:
+	var arena := _arena()
+	for line in ["LONG JOHNS AT 100%", "SCARECROW AT 100%", "SHE SAW THE BEAM"]:
+		arena._popups.clear()
+		arena._popup(Arena.STAMP_AT, "CAUGHT – " + line, Style.DANGER, 1.2, &"stamp")
+		var w: Dictionary = arena.qa_popups()[0]
+		var box := Rect2(w["x"], w["y"], w["w"], w["h"])
+		assert_bool(Rect2(0, 12, 320, 120).encloses(box)).is_true()
+		assert_float(box.size.x).is_greater(Style.BODY.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x)

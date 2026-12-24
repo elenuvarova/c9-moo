@@ -94,7 +94,7 @@ static func title(ci: CanvasItem, s: String, y: float, size: int, color: Color) 
 ## a turned pixel font loses its letters (H reads as A).
 const STAMP_DROP := 0.12
 
-static func stamp(ci: CanvasItem, word: String, line: String, centre: Vector2, color: Color, age: float, line_size := Style.SIZE_SMALL) -> void:
+static func stamp(ci: CanvasItem, word: String, line: String, centre: Vector2, color: Color, age: float, line_size := Style.SIZE) -> void:
 	if age < 0.0:
 		return
 	var drop := 1.0 + 0.6 * maxf(0.0, 1.0 - age / STAMP_DROP)
@@ -118,7 +118,7 @@ static func _stamp_rect(word: String, line: String, line_size: int) -> Rect2:
 
 ## Where a landed stamp sits on the field; `text` is "WORD – line" as the
 ## arena keeps it.
-static func stamp_box(text: String, centre: Vector2, line_size := Style.SIZE_SMALL) -> Rect2:
+static func stamp_box(text: String, centre: Vector2, line_size := Style.SIZE) -> Rect2:
 	var parts := text.split(" – ")
 	var box := _stamp_rect(parts[0], parts[1] if parts.size() > 1 else "", line_size)
 	return Rect2(centre.round() + box.position, box.size)
