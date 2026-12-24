@@ -840,9 +840,18 @@ func test_quit_keys_held_down_do_not_quit() -> void:
 	var m := _main()
 	var quits := 0
 	# One press held, which the keyboard repeats; then a second, fresh press, held as well.
-	for at: int in [1000, 1500, 1530, 1560, 1590, 2200, 2230, 2260]:
+	for at: int in [1000, 1500, 1530, 1560, 1590, 2900, 2930, 2960]:
 		quits += int(m.close_asked(at))
 	assert_int(quits).is_equal(1)
+
+
+func test_quit_keys_held_on_a_slow_keyboard_do_not_quit() -> void:
+	# Windows lets a held key wait up to a second before it repeats.
+	var m := _main()
+	var quits := 0
+	for at: int in [1000, 2000, 2400, 2800, 3200]:
+		quits += int(m.close_asked(at))
+	assert_int(quits).is_equal(0)
 
 
 func test_the_quit_question_goes_away_by_itself() -> void:

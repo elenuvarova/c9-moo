@@ -82,8 +82,9 @@ var _frame_dt := 1.0 / 60.0
 ## Cmd+Q and Alt+F4 ask first; the same keys again within this many
 ## milliseconds close the game. A visitor's stray keys cannot close a booth.
 const QUIT_WINDOW := 5000
-## Close requests closer together than this are one held key repeating.
-const QUIT_FRESH := 600
+## Close requests closer together than this are one held key repeating: the
+## slowest keyboard setting on Windows waits a second before the first repeat.
+const QUIT_FRESH := 1100
 var _close_at := -1
 var _quit_note: Node2D
 
@@ -290,7 +291,7 @@ func close_asked(now := Time.get_ticks_msec()) -> bool:
 func _draw_quit_note() -> void:
 	var box := Rect2(70, 62, 180, 50)
 	ScreenKit.panel(_quit_note, box, "QUIT?", 1.0)
-	ScreenKit.text(_quit_note, "do it again to close the game", Vector2(box.position.x, box.position.y + 37), Style.SIZE, Style.TEXT, box.size.x)
+	ScreenKit.text(_quit_note, "wait a second, then do it again", Vector2(box.position.x, box.position.y + 37), Style.SIZE, Style.TEXT, box.size.x)
 
 
 ## The careful bot plays the player's part (--demo, soak).
