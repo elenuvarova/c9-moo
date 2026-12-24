@@ -493,7 +493,10 @@ async function touchHands(s) {
 			}
 			if (beam !== button) { button = beam; await s.touches(beam ? "touchStart" : "touchEnd", points()); }
 		},
-		async letGo() { stick = false; button = false; dir = 0; await s.touches("touchEnd", []); },
+		async letGo() {
+			const down = stick || button; stick = false; button = false; dir = 0;
+			if (down) await s.touches("touchEnd", []); // no finger down: Chromium calls lifting one an error
+		},
 	};
 }
 
