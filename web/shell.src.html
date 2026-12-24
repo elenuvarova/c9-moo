@@ -281,8 +281,8 @@ $GODOT_HEAD_INCLUDE
 	<p class="start" id="start"><span>PRESS</span><span class="dot"></span><span class="key">SPACE</span><span>TO CONTINUE</span></p>
 	<div class="keys" aria-label="Controls">
 		<span><kbd>←</kbd><kbd>→</kbd>fly</span>
-		<span><kbd>space</kbd>hold: beam a cow up</span>
-		<span>lit window: let go</span>
+		<span><kbd>space</kbd><span id="rule-beam">hold: beam a cow up</span></span>
+		<span id="rule-window">lit window: let go</span>
 	</div>
 	<div class="touch-note">On a phone: left thumb flies, right thumb beams. Turn it sideways for a bigger farm.</div>
 </div>
@@ -323,6 +323,28 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches) {
 		boot.classList.add("touch");
 	}
+
+	// ---------- the stand's setting ----------
+	// The operator can set the beam to press once and press again. The game keeps that in
+	// booth.cfg, in the browser's store; read it, so the loader does not teach the other rule.
+	try {
+		const open = indexedDB.open("/userfs");
+		open.onupgradeneeded = () => open.transaction.abort(); // no store yet: making it is the engine's job
+		open.onerror = (e) => e.preventDefault();
+		open.onsuccess = () => {
+			const db = open.result;
+			if (db.objectStoreNames.contains("FILE_DATA")) {
+				const get = db.transaction("FILE_DATA").objectStore("FILE_DATA").get("/userfs/godot/app_userdata/$GODOT_PROJECT_NAME/booth.cfg");
+				get.onsuccess = () => {
+					if (!get.result || !/^toggle_hold=true$/m.test(new TextDecoder().decode(get.result.contents))) return;
+					$("rule-beam").textContent = "press: beam a cow up";
+					$("rule-window").textContent = "lit window: press again";
+					if (!st.gone) layout();
+				};
+			}
+			db.close();
+		};
+	} catch (e) { /* no store to read: the loader keeps the usual rule */ }
 
 	// ---------- layout: whole-pixel scale ----------
 	let s = 2;

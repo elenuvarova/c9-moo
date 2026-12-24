@@ -357,6 +357,23 @@ const SCENARIOS = {
 		}
 	},
 
+	// The loader's rules are the stand's: held, or pressed once and again.
+	async loader_hold(open) {
+		for (const [toggle, want] of [[false, ["hold: beam a cow up", "lit window: let go"]], [true, ["press: beam a cow up", "lit window: press again"]]]) {
+			const s = await open({ unready: true, files: { "booth.cfg": boothCfg({ toggle_hold: toggle, run_cap: 60 }) } });
+			await s.loaded(); await sleep(300);
+			const keys = await s.page.evaluate(() => document.querySelector("#boot .keys").textContent);
+			s.check(want.every((w) => keys.includes(w)), `toggle_hold=${toggle}: the loader says so`, keys.replace(/\s+/g, " ").trim());
+			await s.ready();
+			s.check((await s.state()).run_cap === 60, "and the game still reads its settings");
+			await s.close();
+		}
+		const s = await open(); // no store yet: the page must not make one the engine cannot use
+		await s.menu(); await s.press("ArrowRight"); await sleep(200); await s.press("Escape"); await sleep(1500);
+		s.check(Object.keys(await s.files()).includes("booth.cfg"), "on a first visit the game still saves its settings");
+		await s.close();
+	},
+
 	// Someone hammers the button without looking: nothing sticks, and the report still shows.
 	async mash(open) {
 		const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: 60 }) } });
