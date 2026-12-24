@@ -9,6 +9,9 @@ const SFX_DIR := "res://assets/audio/sfx/"
 ## intro) and the file ends exactly at the loop end, so there is no seam.
 const MUSIC_PATH := "res://assets/audio/music/night.wav"
 const POOL := 8
+## Every effect in SFX_DIR. They and the music are loaded with the game: loaded
+## at the first press, they froze the first night for a third of a second.
+const NAMES: Array[StringName] = [&"bark", &"blip", &"combo", &"confirm", &"hm", &"hour", &"hum", &"lamp", &"moo", &"nerves", &"pop", &"reset", &"rooster", &"shutters", &"slipper"]
 ## Effects and music sit a little below full scale; dawn over a full beam still
 ## stacks to 1.5 times full scale, so a limiter on the Master bus holds the peaks.
 const SFX_DB := -4.0
@@ -72,6 +75,20 @@ func _ready() -> void:
 	add_child(_music)
 	_hum = AudioStreamPlayer.new()
 	add_child(_hum)
+	_load_all()
+
+
+func _load_all() -> void:
+	if ResourceLoader.exists(MUSIC_PATH):
+		_music.stream = load(MUSIC_PATH)
+	var all: Array[AudioStream] = [_music.stream]
+	for sfx in NAMES:
+		all.append(_stream(sfx))
+	if OS.has_feature("web"):
+		# The browser plays its own copy of each sound; making the music's is the slow part.
+		for stream in all:
+			if stream != null and not AudioServer.is_stream_registered_as_sample(stream):
+				AudioServer.register_stream_as_sample(stream)
 
 
 ## Without it the loudest moments crackle on loud speakers. Bus effects do not
@@ -140,8 +157,6 @@ func music(on: bool) -> void:
 		return
 	if _music.playing:
 		return
-	if _music.stream == null and ResourceLoader.exists(MUSIC_PATH):
-		_music.stream = load(MUSIC_PATH)
 	if _music.stream != null:
 		_music.play()
 		_music.stream_paused = hushed # started under the menu, it waits for it to close

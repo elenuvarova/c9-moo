@@ -73,3 +73,13 @@ func test_the_operator_menu_holds_the_music_and_gives_it_back() -> void:
 	assert_bool(s.music_playing()).is_false()
 	s.hushed = false
 	assert_bool(s.music_playing()).is_true()
+
+
+func test_every_sound_is_ready_before_the_first_night() -> void:
+	# Loading them at the first press froze the first night for a third of a second.
+	var s := _sound()
+	for sfx: StringName in Sound.NAMES:
+		assert_object(s._streams.get(sfx)).override_failure_message(String(sfx)).is_not_null()
+	assert_object(s._music.stream).is_not_null()
+	var files := Array(DirAccess.get_files_at(Sound.SFX_DIR)).filter(func(f: String) -> bool: return f.ends_with(".wav.import"))
+	assert_int(Sound.NAMES.size()).is_equal(files.size())
