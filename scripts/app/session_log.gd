@@ -20,6 +20,14 @@ static func append(path: String, row: String) -> void:
 		return
 	# Killed in mid-write, the file is empty or stops in the middle of a line.
 	var size := f.get_length()
+	# A power cut can leave zeros for the last bytes, and text stops at the first.
+	while size > 0:
+		f.seek(size - 1)
+		if f.get_8() != 0:
+			break
+		size -= 1
+	f.resize(size)
+	f.seek(0)
 	if size <= HEADER.length() and HEADER.begins_with(f.get_buffer(size).get_string_from_utf8()):
 		f.seek(0)
 		f.store_line(HEADER)

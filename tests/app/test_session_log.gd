@@ -50,3 +50,17 @@ func test_an_empty_file_or_half_a_header_gets_the_header() -> void:
 		_write(left)
 		SessionLog.append(PATH, "1,2.0,3,1,idle,")
 		assert_array(_lines()).override_failure_message("after '%s'" % left).is_equal([SessionLog.HEADER, "1,2.0,3,1,idle,"])
+
+
+func test_zeros_left_by_a_power_cut_do_not_hide_the_nights_after_them() -> void:
+	# A disk can come back with the new length and zeros for the bytes; reading
+	# the file as text stops at the first one.
+	for tail: int in [1, 40, 5000]:
+		var file := FileAccess.open(PATH, FileAccess.WRITE)
+		file.store_string(SessionLog.HEADER + "\n1,2.0,3,1,idle,\n")
+		var zeros := PackedByteArray()
+		zeros.resize(tail)
+		file.store_buffer(zeros)
+		file.close()
+		SessionLog.append(PATH, "7,8.0,9,2,dawn,farmer")
+		assert_array(_lines()).override_failure_message("%d zeros" % tail).is_equal([SessionLog.HEADER, "1,2.0,3,1,idle,", "7,8.0,9,2,dawn,farmer"])
