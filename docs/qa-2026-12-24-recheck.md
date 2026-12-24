@@ -62,6 +62,8 @@ Each fix has a test that failed first. The points, the lives and the timing of t
 | Random presses | 60 seeds of 40 visits each on Linux, all clean |
 | Chromium | every ordinary scenario passed. One check of the title's timing failed on a busy Mac: the check's own clock was wrong, not the game's (7 s each time); corrected |
 | WebKit, the engine of Safari | 331 checks, no failure |
+| Firefox, on Linux | 18 scenarios, no failure left. Two checks of the sound failed on a machine without a sound card and passed once it had a virtual one |
+| After the second reviewer's fixes | 56 checks in Chromium, 42 in WebKit, 300 nights in a row and 3 seeds of random presses: no failure |
 | Flashes, WCAG 2.3.1 | at most 10 of 66 parts of the picture flash more than three times a second (16 would fail) |
 
 A last round took what the first had left: a word pushed aside no longer ends up over the saucer at the edge of the field, words in a crowd stand two units apart, the first tap on a computer with a touch screen is already a press, and zeros left by a power cut no longer end the report on the log (`cc221b0`).
