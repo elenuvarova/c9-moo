@@ -11,6 +11,14 @@ func _haul(kinds: Array) -> Array[Dictionary]:
 	return out
 
 
+## Two cows and so many chickens.
+func _with_chickens(count: int) -> Array[Dictionary]:
+	var kinds: Array = [K.COW, K.COW]
+	for i in count:
+		kinds.append(K.CHICKEN)
+	return _haul(kinds)
+
+
 func test_lines_count_each_kind_in_kind_order() -> void:
 	var lines := MissionReport.lines(_haul([K.COW, K.CALF, K.COW, K.SCARECROW]))
 	assert_array(lines).is_equal([
@@ -30,7 +38,6 @@ func test_remark_rules_in_order() -> void:
 		[[K.PRIZE], 5, 0, "The one with the ribbon outranks you now."],
 		[[K.COW, K.LAUNDRY], 2, 0, "The crew thanks you for the trousers."],
 		[[K.COW, K.SCARECROW], 2, 0, "It does not moo. We checked."],
-		[[K.COW, K.CHICKEN, K.CHICKEN, K.CHICKEN], 2, 0, "Wrong animal. Please re-read the briefing."],
 		[[K.COW], 2, 2, "The slipper has been filed as evidence."],
 		[[K.COW, K.CALF], 3, 1, "Acceptable. The cows seem unbothered."],
 	]
@@ -46,8 +53,24 @@ func test_nothing_taken_outranks_everything() -> void:
 	assert_str(MissionReport.remark(_haul([]), 0, 3)).is_equal("You had one job.")
 
 
-func test_two_chickens_are_not_enough_for_the_chicken_remark() -> void:
-	assert_str(MissionReport.remark(_haul([K.COW, K.CHICKEN, K.CHICKEN]), 2, 0)).is_equal("Acceptable. The cows seem unbothered.")
+func test_the_chicken_remark_needs_a_fifth_of_a_chicken_a_second_of_night() -> void:
+	var tuning := Tuning.new()
+	for c: Array in [[60.0, 12], [90.0, 18], [120.0, 24], [150.0, 30]]:
+		tuning.run_time_cap = c[0]
+		assert_int(MissionReport.chicken_count(tuning)).is_equal(c[1])
+
+
+func test_the_chicken_remark_follows_its_count() -> void:
+	assert_str(MissionReport.remark(_with_chickens(18), 2, 0)).is_equal("Wrong animal. Please re-read the briefing.")
+	assert_str(MissionReport.remark(_with_chickens(11), 2, 0, 30, 12)).is_equal("Acceptable. The cows seem unbothered.")
+	assert_str(MissionReport.remark(_with_chickens(12), 2, 0, 30, 12)).is_equal("Wrong animal. Please re-read the briefing.")
+
+
+func test_a_night_with_its_usual_chickens_is_not_the_wrong_animal() -> void:
+	# Chickens run into the beam by themselves, ten to twelve a minute whoever
+	# plays. That is no remark; the two rules below it get their turn.
+	assert_str(MissionReport.remark(_with_chickens(16), 2, 0)).is_equal("Acceptable. The cows seem unbothered.")
+	assert_str(MissionReport.remark(_with_chickens(16), 2, 2)).is_equal("The slipper has been filed as evidence.")
 
 
 func test_the_stamp_says_how_the_night_ended() -> void:

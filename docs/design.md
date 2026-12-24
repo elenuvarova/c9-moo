@@ -92,7 +92,7 @@ After the run: a "MISSION REPORT" sheet with the haul as pictures and counts, th
 | 5 | The prize cow is aboard | The one with the ribbon outranks you now. |
 | 6 | Long johns aboard | The crew thanks you for the trousers. |
 | 7 | The scarecrow is aboard | It does not moo. We checked. |
-| 8 | Three chickens or more | Wrong animal. Please re-read the briefing. |
+| 8 | A chicken for every five seconds of night or more (12 at 60 s, 18 at 90 s, 30 at 150 s; `chicken_remark_rate`). Chickens run into the beam by themselves, ten to twelve a minute, so this is a night that took more than its share | Wrong animal. Please re-read the briefing. |
 | 9 | Caught twice or more | The slipper has been filed as evidence. |
 | 10 | Anything else | Acceptable. The cows seem unbothered. |
 

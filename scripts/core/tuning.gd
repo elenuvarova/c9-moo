@@ -44,6 +44,12 @@ extends Resource
 ## (45 at 90 s). Points grow with the night, so a fixed number fit only one
 ## length. Bots: a flawless greedy night makes about 0.5. Set from playtest data.
 @export var top_remark_rate: float = 0.5
+## Base says "Wrong animal" from this many chickens per second of night (12
+## at 60 s, 18 at 90 s). Chickens run into the beam by themselves, ten to
+## twelve a minute whoever plays, so a fixed three was true of every night
+## and the two remarks ranked below it were never seen. The remark is for the
+## night that took more of them than a night brings by itself.
+@export var chicken_remark_rate: float = 0.2
 ## After the beam goes off it cannot relight for this long (no more than
 ## three flashes a second, WCAG 2.3.1).
 @export var beam_relight: float = 0.35

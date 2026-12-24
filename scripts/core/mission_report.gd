@@ -22,9 +22,16 @@ static func top_score(tuning: Tuning) -> int:
 	return roundi(tuning.top_remark_rate * tuning.run_time_cap)
 
 
+## Chickens that earn "Wrong animal": a share of the night's length, as they
+## come with it (chicken_remark_rate chickens a second of night).
+static func chicken_count(tuning: Tuning) -> int:
+	return roundi(tuning.chicken_remark_rate * tuning.run_time_cap)
+
+
 ## Base's remark: the first matching rule in docs/design.md wins. `top`: the
-## score for rule 4, from top_score().
-static func remark(haul: Array[Dictionary], score: int, times_caught: int, top := 45) -> String:
+## score for rule 4, from top_score(). `chickens`: the count for rule 8, from
+## chicken_count().
+static func remark(haul: Array[Dictionary], score: int, times_caught: int, top := 45, chickens := 18) -> String:
 	var c := _counts(haul)
 	var cows: int = c[K.CALF] + c[K.COW] + c[K.PRIZE]
 	if haul.is_empty():
@@ -41,7 +48,7 @@ static func remark(haul: Array[Dictionary], score: int, times_caught: int, top :
 		return "The crew thanks you for the trousers."
 	if c[K.SCARECROW] > 0:
 		return "It does not moo. We checked."
-	if c[K.CHICKEN] >= 3:
+	if c[K.CHICKEN] >= chickens:
 		return "Wrong animal. Please re-read the briefing."
 	if times_caught >= 2:
 		return "The slipper has been filed as evidence."

@@ -269,6 +269,18 @@ func test_the_report_judges_a_night_by_its_own_length() -> void:
 	m.arena.run_finished.emit(40, &"dawn")
 	var report: MissionReportView = m.get("_view")
 	assert_int(report.top_score).is_equal(45)
+	assert_int(report.chicken_count).is_equal(18)
+
+
+func test_a_short_night_needs_fewer_chickens_for_the_chicken_remark() -> void:
+	var m := _main()
+	m.tuning.run_time_cap = 60.0
+	_tap(m)
+	m.tuning.run_time_cap = 90.0 # changed in the menu during the night
+	m.arena.run_finished.emit(10, &"dawn")
+	var report: MissionReportView = m.get("_view")
+	assert_int(report.top_score).is_equal(30)
+	assert_int(report.chicken_count).is_equal(12)
 
 
 func test_operator_menu_pauses_the_game_and_saves_changes() -> void:

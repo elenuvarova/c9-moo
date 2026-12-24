@@ -48,8 +48,9 @@ func _table(cap: int, nights: int) -> void:
 	var tuning: Tuning = (load("res://data/tuning.tres") as Tuning).duplicate(true)
 	tuning.run_time_cap = float(cap)
 	var top := MissionReport.top_score(tuning)
-	print("\n## Night of %d s, %d nights each (\"Earth is out of cows\" from %d points)\n" % [cap, nights, top])
-	print("| player | score mean | p10 | median | p90 | max | busted | catches/night | by hour 0-4 | cows | under a lit window | DOUBLE MOO | chickens | 3+ chickens | barks | junk nights |")
+	var wrong_animal := MissionReport.chicken_count(tuning)
+	print("\n## Night of %d s, %d nights each (\"Earth is out of cows\" from %d points, \"Wrong animal\" from %d chickens)\n" % [cap, nights, top, wrong_animal])
+	print("| player | score mean | p10 | median | p90 | max | busted | catches/night | by hour 0-4 | cows | under a lit window | DOUBLE MOO | chickens | %d+ chickens | barks | junk nights |" % wrong_animal)
 	print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 	var remarks_by := {}
 	for p: Dictionary in PERSONAS:
@@ -76,7 +77,7 @@ func _table(cap: int, nights: int) -> void:
 			lit += n["lit"]
 			combos += n["combos"]
 			chickens += n["chickens"]
-			chicken_nights += int(n["chickens"] >= 3)
+			chicken_nights += int(n["chickens"] >= wrong_animal)
 			barks += n["barks"]
 			junk_nights += int(n["junk"] > 0)
 			remarks[n["remark"]] = int(remarks.get(n["remark"], 0)) + 1
@@ -178,7 +179,7 @@ func _night(tuning: Tuning, seed_value: int, p: Dictionary, index: int) -> Dicti
 			junk += 1
 	var cause := &"dawn" if run.lives > 0 else &"no_lives"
 	out.merge({"score": run.score, "cause": cause, "caught": run.times_caught, "cows": cows, "lit": lit_count,
-		"chickens": chickens, "junk": junk, "remark": MissionReport.remark(run.haul, run.score, run.times_caught, MissionReport.top_score(tuning))})
+		"chickens": chickens, "junk": junk, "remark": MissionReport.remark(run.haul, run.score, run.times_caught, MissionReport.top_score(tuning), MissionReport.chicken_count(tuning))})
 	return out
 
 

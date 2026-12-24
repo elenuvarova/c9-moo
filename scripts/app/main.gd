@@ -544,7 +544,9 @@ func _show_screen(next: BoothFlow.Screen) -> void:
 				report.times_caught = _last_run.times_caught
 			report.score = flow.last_score
 			# The night just played, not the length the menu says now.
-			report.top_score = MissionReport.top_score(_last_run.tuning if _last_run != null else tuning)
+			var played: Tuning = _last_run.tuning if _last_run != null else tuning
+			report.top_score = MissionReport.top_score(played)
+			report.chicken_count = MissionReport.chicken_count(played)
 			report.cause = flow.last_cause
 			report.flow = flow
 			_set_view(report)

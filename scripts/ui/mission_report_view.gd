@@ -18,6 +18,8 @@ var cause := &""
 var times_caught := 0
 ## Score for base's top remark (MissionReport.top_score).
 var top_score := 45
+## Chickens for base's chicken remark (MissionReport.chicken_count).
+var chicken_count := 18
 ## Shows the prompt only once the button counts; null shows it at once.
 var flow: BoothFlow
 
@@ -62,7 +64,7 @@ func _draw() -> void:
 	if lines.is_empty():
 		ScreenKit.text(self, "nothing came aboard", Vector2(0, ROW_Y + 4.0), Style.SIZE, Style.MUTED, ScreenKit.W)
 	ScreenKit.title(self, "MOOS %d" % score, 126, Style.DISPLAY_SIZE, Style.GOLD)
-	ScreenKit.text(self, MissionReport.remark(haul, score, times_caught, top_score), Vector2(0, 144), Style.SIZE, Style.MUTED, ScreenKit.W)
+	ScreenKit.text(self, MissionReport.remark(haul, score, times_caught, top_score, chicken_count), Vector2(0, 144), Style.SIZE, Style.MUTED, ScreenKit.W)
 	if words.size() == 2:
 		var age := flow.screen_time - STAMP_AT if flow != null else 1.0
 		ScreenKit.stamp(self, words[0], words[1], STAMP_CENTRE, Style.DANGER if cause == &"no_lives" else Style.GOLD, age, Style.SIZE)
