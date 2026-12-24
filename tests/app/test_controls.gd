@@ -363,3 +363,18 @@ func test_losing_focus_lets_go_of_the_mouse() -> void:
 func test_a_finger_is_not_a_mouse() -> void:
 	# The page's own pad turns fingers into keys; a second press from the same finger would double it.
 	assert_bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")).is_false()
+
+
+func test_a_pad_leaning_a_little_is_given_up_on_like_one_lying_on_its_stick() -> void:
+	# Just past the dead zone the saucer already flies at full speed, so a worn or
+	# leaning stick there spoils every night as surely as one pushed all the way.
+	for lean: float in [0.35, 0.45, -0.4]:
+		_stick(2, lean)
+		await _frames()
+		var first: Vector2 = Controls.read(0)["move"]
+		var later: Vector2 = Controls.read(Controls.STUCK_MSEC)["move"]
+		_stick(2, 0.0)
+		await _frames()
+		Controls.read(Controls.STUCK_MSEC + 1000)
+		assert_float(first.x).override_failure_message("lean %s" % lean).is_not_equal(0.0)
+		assert_float(later.x).override_failure_message("lean %s" % lean).is_equal(0.0)

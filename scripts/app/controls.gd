@@ -146,7 +146,8 @@ static func _move_without_stuck_pads(now: int, night: bool) -> Vector2:
 	var any_stuck := false
 	for pad in MAX_PADS:
 		var v := _pad_move(pad)
-		var way := Vector2i(roundi(v.x), roundi(v.y))
+		# Any push past the dead zone flies the saucer, so any such push may be a stuck one.
+		var way := Vector2i(int(signf(v.x)), int(signf(v.y)))
 		if way == Vector2i.ZERO:
 			_push_since.erase(pad)
 			_push_stuck.erase(pad)
