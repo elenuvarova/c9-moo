@@ -7,6 +7,8 @@ extends Node2D
 ## Centre of the row of haul pictures, and the step between them.
 const ROW_Y := 72.0
 const STEP := 40.0
+## The width a name under a picture is centred in.
+const LABEL_ROOM := STEP + 12.0
 ## Haul pictures are this much bigger than on the field, unless that is taller
 ## than the room between the stamp and the counts.
 const GROWTH := 1.5
@@ -165,7 +167,7 @@ func _draw() -> void:
 			ScreenKit.text(self, pay, Vector2(left + count_width(count, "", size) + PAID_GAP, at.y + 26.0), size, Style.GOLD)
 		var name := label(kind)
 		if name != "":
-			ScreenKit.text(self, name, Vector2(at.x - STEP * 0.5, at.y + 35.0), Style.SIZE, Style.MUTED, STEP)
+			ScreenKit.text(self, name, Vector2(at.x - LABEL_ROOM * 0.5, at.y + 35.0), Style.SIZE, Style.MUTED, LABEL_ROOM)
 	if lines.is_empty():
 		ScreenKit.text(self, "nothing came aboard", Vector2(0, ROW_Y + 4.0), Style.SIZE, Style.MUTED, ScreenKit.W)
 	ScreenKit.text(self, bonus_line(), Vector2(0, 119), Style.SIZE, Style.GOLD, ScreenKit.W)

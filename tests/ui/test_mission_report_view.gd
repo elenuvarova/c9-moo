@@ -134,3 +134,11 @@ func test_each_bonus_of_the_night_goes_under_its_own_name() -> void:
 	page.nerves = 6
 	page.doubles = 2
 	assert_str(page.bonus_line()).is_equal("nerves +6, moo bonus +2")
+
+
+func test_no_name_under_a_picture_is_cut_off_or_runs_into_the_next() -> void:
+	var width := func(s: String) -> float: return Style.BODY.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, Style.SIZE).x
+	for kind: Liftable.Kind in [K.CALF, K.COW, K.PRIZE]:
+		assert_float(width.call(MissionReportView.label(kind))).is_less_equal(MissionReportView.LABEL_ROOM)
+	# "cow" stands beside "prize cow": their halves leave a gap.
+	assert_float((width.call("cow") + width.call("prize cow")) * 0.5).is_less(MissionReportView.STEP - 2.0)
