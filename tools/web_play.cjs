@@ -374,6 +374,23 @@ const SCENARIOS = {
 		await s.close();
 	},
 
+	// The game's prompts draw the round button; the pad's button carries the same sign.
+	async pad_sign(open) {
+		const s = await open({ size: "844x390", touch: true });
+		for (const size of ["844x390", "390x844", "568x320"]) {
+			const [w, h] = size.split("x").map(Number);
+			await s.page.setViewportSize({ width: w, height: h }); await sleep(300);
+			const sign = await s.page.evaluate(() => {
+				const b = document.getElementById("bbtn"), c = getComputedStyle(b, "::before");
+				return { colour: c.backgroundColor, w: parseFloat(c.width), h: parseFloat(c.height), word: b.textContent.trim(), over: b.scrollWidth > b.clientWidth + 10 };
+			});
+			s.check(sign.colour === "rgb(255, 211, 107)" && sign.w >= 14 && sign.w === sign.h && sign.word === "BEAM" && !sign.over,
+				`${size}: the BEAM button shows the round sign beside its word`, sign);
+			await s.shot(size);
+		}
+		await s.close();
+	},
+
 	// Someone hammers the button without looking: nothing sticks, and the report still shows.
 	async mash(open) {
 		const s = await open({ files: { "booth.cfg": boothCfg({ run_cap: 60 }) } });
