@@ -216,9 +216,10 @@ func _first_overlap(arena: Arena) -> String:
 
 func test_a_word_alone_floats_where_it_was_put() -> void:
 	var arena := _arena()
-	arena._popup(Vector2(160, 60), "DOUBLE MOO", Style.GOLD)
+	# Well clear of the saucer, which nothing covers.
+	arena._popup(Vector2(80, 60), "DOUBLE MOO", Style.GOLD)
 	var box: Rect2 = _word_boxes(arena)[0]["box"]
-	assert_float(box.get_center().x).is_equal_approx(160.0, 0.6)
+	assert_float(box.get_center().x).is_equal_approx(80.0, 0.6)
 	assert_float(box.end.y).is_equal_approx(62.0, 0.6)
 
 
@@ -259,13 +260,13 @@ func test_a_moved_word_stays_near_where_it_belongs() -> void:
 
 func test_a_word_takes_its_own_spot_again_once_the_old_one_is_gone() -> void:
 	var arena := _arena()
-	arena._popup(Vector2(160, 30), "LET GO", Style.LAMP)
+	arena._popup(Vector2(80, 30), "LET GO", Style.LAMP)
 	for p: Dictionary in arena._popups:
 		p["age"] = 2.0
 	arena._popups = arena._popups.filter(func(p: Dictionary) -> bool: return p["age"] < p["life"])
-	arena._popup(Vector2(160, 30), "LET GO", Style.LAMP)
+	arena._popup(Vector2(80, 30), "LET GO", Style.LAMP)
 	var box: Rect2 = _word_boxes(arena)[0]["box"]
-	assert_float(box.get_center().x).is_equal_approx(160.0, 0.6)
+	assert_float(box.get_center().x).is_equal_approx(80.0, 0.6)
 	assert_float(box.end.y).is_equal_approx(32.0, 0.6)
 
 
@@ -488,3 +489,60 @@ func test_the_lesson_of_the_first_catch_stays_long_enough_to_read() -> void:
 	# And it is gone before the watcher who caught you can warn again.
 	var t := Tuning.new()
 	assert_float(Arena.LESSON_TIME).is_less(t.stun_time + t.grace_time)
+
+
+## What a word must leave in view: the saucer with its pilot.
+func _covered_saucer(arena: Arena) -> String:
+	var at := arena.run.ufo_pos
+	# The saucer's painted pixels: 36 by 28.5 units, 14 under its point, bobbing 1.
+	var saucer := Rect2(at.x - 18.0, at.y - 15.5, 36.0, 30.5)
+	for step in 70:
+		for w: Dictionary in _word_boxes(arena):
+			if (w["box"] as Rect2).intersects(saucer):
+				return "%s over the saucer at %.2f s: %s" % [w["text"], step * DT, w["box"]]
+		for p: Dictionary in arena._popups:
+			p["age"] += DT
+		arena._popups = arena._popups.filter(func(p: Dictionary) -> bool: return p["age"] < p["life"])
+	return ""
+
+
+## Two cows under a lit window in one hold, and a thumb still on the button.
+func _many_words(x: float) -> Arena:
+	var arena := _arena()
+	arena.run.ufo_pos.x = x
+	var t := arena.run.tuning
+	for kind: int in [Liftable.Kind.CALF, Liftable.Kind.COW]:
+		arena._on_beamed_up(Liftable.make(kind, x, t), 4 if kind == Liftable.Kind.COW else 2, true)
+	arena.run.combo.emit(3)
+	arena._popup_over_saucer("LET GO")
+	return arena
+
+
+func test_words_never_lie_over_the_saucer_and_its_pilot() -> void:
+	for x: float in [20.0, 64.0, 130.0, 160.0, 240.0, 300.0]:
+		var arena := _many_words(x)
+		assert_int(_word_boxes(arena).size()).is_equal(6)
+		var covered := _covered_saucer(arena)
+		assert_str(covered).override_failure_message("saucer at %d: %s" % [x, covered]).is_equal("")
+		var touching := _first_overlap(_many_words(x))
+		assert_str(touching).override_failure_message("saucer at %d: %s" % [x, touching]).is_equal("")
+
+
+func test_words_never_lie_over_a_window_s_bang() -> void:
+	var arena := _arena()
+	for rect: Rect2 in [Arena.WINDOW, Arena.ATTIC]:
+		arena._popups.clear()
+		var bang := Arena.bang_box(rect)
+		arena._popup(Vector2(bang.get_center().x, bang.end.y - 2.0), "+2", Style.GOLD)
+		var box: Rect2 = _word_boxes(arena)[0]["box"]
+		assert_bool(box.intersects(bang)).override_failure_message("%s over %s" % [box, bang]).is_false()
+
+
+func test_a_word_keeps_off_the_catch_stamp() -> void:
+	var arena := _arena()
+	arena.run.times_caught = 1
+	arena.run.caught.emit(&"farmer", 40, Liftable.Kind.COW)
+	var w: Dictionary = arena.qa_popups()[0]
+	var stamp := Rect2(w["x"], w["y"], w["w"], w["h"])
+	arena._popup(Vector2(160, 70), "+2", Style.GOLD)
+	assert_bool((_word_boxes(arena)[0]["box"] as Rect2).intersects(stamp)).is_false()

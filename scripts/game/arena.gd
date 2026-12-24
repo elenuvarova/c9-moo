@@ -16,7 +16,8 @@ const WORD_RISE := 6.0
 const WORD_GAP := 1.0
 const WORD_SIDE := 4.0
 const WORD_SIDE_STEPS := 20
-const WORD_LINES: Array[float] = [0.0, 13.0, 19.0, 26.0, 32.0, 39.0]
+## Up first where there is room, then down: far enough to pass under the saucer.
+const WORD_LINES: Array[float] = [0.0, -6.0, -10.0, 13.0, 19.0, 26.0, 32.0, 39.0, 46.0, 52.0, 58.0]
 ## Speech bubbles. pos is the tail's tip, at the speaker: the dog's mouth (he
 ## faces left, from his spot at dog_x on the ground), or the window. One art
 ## texel is 0.5 units, so the line, the corners and the steps are 0.5.
@@ -282,7 +283,8 @@ func _watch_taps() -> void:
 
 ## A word for the player's hand: it stays over the saucer as it flies.
 func _popup_over_saucer(text: String) -> void:
-	_popup(run.ufo_pos + Vector2(0, -14), text, Style.LAMP)
+	# Above the dome: it keeps clear of it wherever the saucer flies.
+	_popup(run.ufo_pos + Vector2(0, -18), text, Style.LAMP)
 	_popups[-1]["over"] = (_popups[-1]["pos"] as Vector2) - run.ufo_pos
 
 
@@ -333,9 +335,10 @@ func _popup(at: Vector2, text: String, color: Color, life := POPUP_TIME, kind :=
 	_popups.append({"pos": at, "text": text, "color": color, "age": 0.0, "life": life, "kind": kind})
 
 
-## Where a new floating word goes so that it covers no word already there:
-## the spot asked for, else the nearest clear one beside it, else a line or two
-## lower. (Two cows under a lit window in one hold put five words in one place.)
+## Where a new floating word goes so that it covers no word already there, nor
+## the saucer, a window's "!" or the catch stamp: the spot asked for, else the
+## nearest clear one beside it, else a line or more up or down. (Two cows under
+## a lit window in one hold put five words in one place.)
 func _free_spot(at: Vector2, text: String, life: float) -> Vector2:
 	if _word_fits(at, text, life):
 		return at
@@ -344,16 +347,43 @@ func _free_spot(at: Vector2, text: String, life: float) -> Vector2:
 	for dy: float in WORD_LINES:
 		for i in range(-WORD_SIDE_STEPS, WORD_SIDE_STEPS + 1):
 			# Sideways first: a step down the screen costs as much as four to the side.
-			var cost := absf(i) * WORD_SIDE + dy * 4.0
+			var cost := absf(i) * WORD_SIDE + absf(dy) * 4.0
 			if cost < best_cost and _word_fits(at + Vector2(i * WORD_SIDE, dy), text, life):
 				best = at + Vector2(i * WORD_SIDE, dy)
 				best_cost = cost
 	return best
 
 
-## True if a word born at `at` keeps WORD_GAP away from every live word for as
-## long as both float.
+## Where a window's "!" stands.
+static func bang_box(window: Rect2) -> Rect2:
+	return Rect2(window.get_center().x - 3.0, window.position.y - 14.0, 6.0, 12.0)
+
+
+## The saucer with its dome and pilot, whichever face it wears.
+static func saucer_box(at: Vector2) -> Rect2:
+	return Rect2(at.x - 18.0, at.y - 15.5, 36.0, 30.5)
+
+
+## True if a word born at `at` would ever lie over something that must be seen.
+func _word_covers(at: Vector2, text: String, life: float) -> bool:
+	var keep: Array[Rect2] = [bang_box(WINDOW), bang_box(ATTIC)]
+	if run != null:
+		keep.append(saucer_box(run.ufo_pos))
+	for p in _popups:
+		if p["kind"] == &"stamp":
+			keep.append(ScreenKit.stamp_box(p["text"], p["pos"]))
+	for k: float in [0.0, 0.5, 1.0]:
+		var box := word_box(at, text, life * k)
+		if keep.any(func(r: Rect2) -> bool: return box.intersects(r)):
+			return true
+	return false
+
+
+## True if a word born at `at` covers nothing to be seen and keeps WORD_GAP
+## away from every live word for as long as both float.
 func _word_fits(at: Vector2, text: String, life: float) -> bool:
+	if _word_covers(at, text, life):
+		return false
 	for p in _popups:
 		if p["kind"] != &"word":
 			continue
