@@ -681,7 +681,13 @@ const SCENARIOS = {
 	// the beam, both at once.
 	async phone(open) {
 		if (BROWSER !== "chromium") return;
-		const s = await open({ size: "390x844", touch: true });
+		const s = await open({ size: "390x844", touch: true, unready: true });
+		const note = () => s.page.evaluate(() => document.querySelector("#boot .touch-note").innerText);
+		s.check((await note()).includes("sideways"), "held upright, the loader says to turn the phone", await note());
+		await s.page.setViewportSize({ width: 844, height: 390 }); await sleep(300);
+		s.check((await note()).includes("left thumb") && !(await note()).includes("sideways"), "held sideways, it does not", await note());
+		await s.page.setViewportSize({ width: 390, height: 844 });
+		await s.ready();
 		const hint = () => s.page.evaluate(() => { const c = getComputedStyle(document.getElementById("pad-hint")); return c.display !== "none" && Number(c.opacity) > 0.3; });
 		s.check(await hint(), "held upright, the page says to turn the phone");
 		let f = await s.canvasRect();

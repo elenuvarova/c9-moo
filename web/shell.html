@@ -253,7 +253,7 @@ h1 {
 	text-align: center; font-family: Nunito, sans-serif; font-weight: 800; font-size: 15px; color: rgba(232, 236, 248, .6);
 	pointer-events: none; transition: opacity .6s;
 }
-@media (orientation: landscape) { .pad-hint.portrait-only { display: none; } }
+@media (orientation: landscape) { .portrait-only { display: none; } }
 
 @keyframes blink { 71% { opacity: 0; } }
 @keyframes twinkle { 50% { opacity: .25; } }
@@ -289,7 +289,7 @@ $GODOT_HEAD_INCLUDE
 		<span><kbd>space</kbd><span id="rule-beam">hold: beam a cow up</span></span>
 		<span id="rule-window">lit window: let go</span>
 	</div>
-	<div class="touch-note">On a phone: left thumb flies, right thumb beams. Turn it sideways for a bigger farm.</div>
+	<div class="touch-note">On a phone: left thumb flies, right thumb beams.<span class="portrait-only"> Turn it sideways for a bigger farm.</span></div>
 </div>
 <div id="fx" aria-hidden="true"></div>
 <div id="pad" aria-hidden="true">
@@ -438,13 +438,19 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 			if (next >= 0.66) setPhase("lifting the cow", true);
 			else if (next >= 0.33) setPhase("warming up the beam", true);
 		}
-		if (st.resolved && next >= 1 && !st.finale && STILL === null) finale();
+		if (st.resolved && next >= 1 && !st.finale && STILL === null) finale(now);
+		// Counted in frames, not by a timer: on a slow computer a held key keeps timers waiting.
+		if (st.finale && !st.ready && now - st.aboard >= (reduced ? 0 : 450)) {
+			st.ready = true;
+			start.classList.add("on");
+		}
 		if (!st.gone) requestAnimationFrame(frame);
 	}
 
 	// ---------- the cow is aboard ----------
-	function finale() {
+	function finale(now) {
 		st.finale = true;
+		st.aboard = now;
 		boot.setAttribute("aria-busy", "false");
 		setPhase("cow aboard");
 		const r = cow.getBoundingClientRect();
@@ -452,10 +458,6 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		cow.animate([{ opacity: 1, transform: cow.style.transform }, { opacity: 0, transform: cow.style.transform + " scale(.2)" }],
 			{ duration: reduced ? 1 : 220, fill: "forwards", easing: "cubic-bezier(.5,0,.8,.4)" });
 		if (!reduced) pop(cx, cy);
-		setTimeout(() => {
-			st.ready = true;
-			start.classList.add("on");
-		}, reduced ? 0 : 450);
 	}
 	function pop(x, y) {
 		const colors = ["#ffd84a", "#f4efd0", "#73f2ff"];
@@ -491,23 +493,53 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		if (!st.ready || st.gone) return;
 		if (e && e.preventDefault) e.preventDefault();
 		st.gone = true;
+		// Notes the pads' buttons that are down now: the engine asks only once it knows of a pad.
+		try { navigator.getGamepads(); } catch (e) { /* no gamepads here */ }
 		boot.classList.add("gone");
 		setTimeout(() => { boot.remove(); fx.remove(); }, reduced ? 0 : 400);
 		if (wantsPad) showPad();
 		canvas.focus();
 	}
-	// The key that opens the game is for the loader only: the game must not see it (or its
-	// auto-repeat) until it is let go, or it would start a night past the title and its rules.
+	// Until the loader is gone the game hears no key: it runs a little before the loader lets go,
+	// and a press in that moment started a night nobody saw. A key that went down here stays the
+	// loader's until it is let go, whatever closed the loader: the game must not see its
+	// auto-repeat, or it would start a night past the title and its rules.
 	// Capture on window runs before the engine's listeners; the sound is woken earlier still.
-	let swallowed = null;
+	const early = new Set();
 	addEventListener("keydown", (e) => {
-		if (st.ready && !st.gone) { swallowed = e.code; dismiss(e); }
-		if (e.code === swallowed) { e.preventDefault(); e.stopImmediatePropagation(); }
+		if (!st.gone) early.add(e.code);
+		else if (!e.repeat) early.delete(e.code); // a new press: its release was lost with the focus
+		if (st.ready && !st.gone) dismiss(e);
+		if (!early.has(e.code)) return;
+		if (st.gone) e.preventDefault();
+		e.stopImmediatePropagation();
 	}, true);
-	// The key-up is let through: if the engine did see the press (during the loader's last
-	// moment) it must see the release too, and a release it never saw pressed does nothing.
-	addEventListener("keyup", (e) => { if (e.code === swallowed) swallowed = null; }, true);
+	// The key-up is let through: a release the game never saw pressed does nothing.
+	addEventListener("keyup", (e) => { early.delete(e.code); }, true);
 	addEventListener("pointerdown", dismiss);
+	// The same for gamepads: while the loader is up the engine sees them plugged in with nothing
+	// pressed, and a button that is down as the loader goes stays unseen until it is let go. A
+	// pad's button does not close the loader either, because a browser may let the sound start only
+	// after a key, a click or a tap.
+	try {
+		const real = navigator.getGamepads;
+		const rest = { pressed: false, touched: false, value: 0 };
+		const as = (p, axes, buttons) => ({ id: p.id, index: p.index, mapping: p.mapping, connected: p.connected, axes, buttons });
+		let waiting = null; // the buttons still to be let go, "pad:button"; null until the loader is gone
+		if (real) navigator.getGamepads = () => {
+			const all = Array.from(real.call(navigator));
+			if (!st.gone) return all.map((p) => p && as(p, Array.from(p.axes, () => 0), Array.from(p.buttons, () => rest)));
+			if (!waiting) {
+				waiting = new Set();
+				for (const p of all) if (p) Array.from(p.buttons).forEach((b, i) => { if (b.pressed) waiting.add(p.index + ":" + i); });
+			}
+			if (!waiting.size) return all;
+			return all.map((p) => p && as(p, p.axes, Array.from(p.buttons, (b, i) => {
+				if (!b.pressed) waiting.delete(p.index + ":" + i);
+				return waiting.has(p.index + ":" + i) ? rest : b;
+			})));
+		};
+	} catch (e) { /* a browser that will not have it: a pad's button may start the night early */ }
 
 	// One line under the status for what the visitor can do: after a failure, or while nothing arrives.
 	const advice = document.createElement("p");
@@ -737,7 +769,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		}
 		keyboard.clear();
 	};
-	const releaseAll = () => { swallowed = null; letGo(); releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); beamFingers.clear(); bbtn.classList.remove("down"); };
+	const releaseAll = () => { letGo(); releaseKeyboard(); for (const n of [...held]) send(n, false); if (stickTouch !== null) releaseStick(); beamFingers.clear(); bbtn.classList.remove("down"); };
 	addEventListener("blur", releaseAll);
 	addEventListener("pagehide", releaseAll);
 	// The game stands still in a hidden tab, so its sound does too: the music would play on over a

@@ -129,6 +129,79 @@ const SCENARIOS = {
 		await s.until((x) => x.screen === "play", 2, "the next press starts the night");
 		await s.close();
 	},
+
+	// The game runs a little before the loader lets go. A press in that moment starts no night behind
+	// the loader, and the same key or button works on the title.
+	async loading_early(open) {
+		for (const who of ["Space", "the pad's A"]) {
+			const s = await open({ unready: true, init: [[PAD_INIT]] });
+			await s.page.evaluate(() => window.__pad.plug(true));
+			const pad = (buttons) => s.page.evaluate((b) => window.__pad.set([0, 0], b), buttons);
+			const press = async () => { if (who === "Space") return s.press("Space", 120); await pad([0]); await sleep(120); await pad([]); };
+			const loader = (part) => s.page.evaluate((p) => !!document.querySelector(p), part);
+			await s.page.waitForFunction(() => window.__moo, null, { timeout: 120000, polling: 20 });
+			// A new screen takes no press for half a second, so they go on until the prompt is there.
+			let n = 0;
+			for (; await loader("#start:not(.on)"); n++) { await press(); await sleep(60); }
+			let at = (await s.state()).screen;
+			s.check(n > 2 && at === "attract", `${who}, pressed before the loader lets go, starts no night`, { presses: n, screen: at });
+			if (await loader("#boot:not(.gone)")) await s.press("Space"); // the last early press may have come as the prompt did
+			await s.page.waitForSelector("#boot", { timeout: 10000, state: "detached" });
+			await sleep(800);
+			at = (await s.state()).screen;
+			s.check(at === "attract", "and the loader opens on the title", at);
+			await press();
+			await s.until((x) => x.screen === "play", 2, `${who} starts a night there`);
+			await s.close();
+		}
+	},
+
+	// What is held down while something else closes the loader starts no night until it is let go
+	// and pressed again.
+	async loading_held(open) {
+		for (const who of ["Space", "the pad's A"]) {
+			const s = await open({ unready: true, init: [[PAD_INIT]] });
+			await s.page.evaluate(() => window.__pad.plug(true));
+			const pad = (buttons) => s.page.evaluate((b) => window.__pad.set([0, 0], b), buttons);
+			await s.page.waitForFunction(() => window.__moo, null, { timeout: 120000, polling: 20 });
+			if (who === "Space") await s.down("Space"); else await pad([0]);
+			await s.loaded();
+			if (who === "Space") await s.page.mouse.click(400, 300); else await s.press("Enter");
+			for (let i = 0; i < 30; i++) { if (who === "Space") await s.down("Space"); await sleep(50); } // a held key repeats
+			let at = (await s.state()).screen;
+			s.check(at === "attract", `${who}, held while the loader closes, starts no night`, at);
+			if (who === "Space") await s.up("Space"); else await pad([]);
+			await sleep(700);
+			at = (await s.state()).screen;
+			s.check(at === "attract", "nor does letting go", at);
+			if (who === "Space") await s.press("Space"); else { await pad([0]); await sleep(120); await pad([]); }
+			await s.until((x) => x.screen === "play", 2, `${who}, pressed again, starts one`);
+			await s.close();
+		}
+		for (const stuck of [false, true]) {
+			const s = await open({ unready: true, init: [[PAD_INIT]] });
+			if (stuck) await s.page.evaluate(() => { window.__pad.plug(true); window.__pad.set([0, 0], [3]); });
+			await s.ready(); await sleep(700);
+			await s.page.evaluate((yes) => { window.__pad.set([0, 0], yes ? [3, 0] : [0]); if (!yes) window.__pad.plug(true); }, stuck);
+			await s.until((x) => x.screen === "play", 2, stuck ? "with one button stuck since the loader, another starts a night" : "a pad that wakes on the title starts a night at its first press");
+			await s.close();
+		}
+	},
+
+	// On a slow computer a held key keeps the page's timers waiting while its frames go on. The
+	// prompt comes all the same.
+	async loading_timers(open) {
+		const s = await open({ unready: true, init: [[() => {
+			const real = window.setTimeout;
+			window.setTimeout = (f, ms, ...rest) => {
+				const phase = document.querySelector("#boot .phase");
+				return phase && phase.textContent === "cow aboard" && ms > 0 ? 0 : real(f, ms, ...rest);
+			};
+		}]] });
+		const came = await s.page.waitForSelector("#start.on", { timeout: 30000 }).then(() => true, () => false);
+		s.check(came, "the prompt comes while the timers stand still");
+		await s.close();
+	},
 };
 
 
