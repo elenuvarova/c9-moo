@@ -2,7 +2,7 @@
 
 Under 3 minutes, public on YouTube. Judges may score Moo from the video, the images and the text alone, so the video has to show the whole loop, say who it is for, and show how JetBrains tools were used. Story agreed with Elena on 12 Dec 2026: **one night by the clock**.
 
-**Status:** cut v1.0 (24 Dec 2026), `~/Movies/Moo video/renders/moo-v1.0.mp4`: every take filmed again from the published build `e430527`, see "Cut v1.0" below. Not uploaded. Before it, cut v0.3 (12 Dec 2026, evening): v0.2 after Elena's notes on v0.1 (no full stop before the caret, the real Rider window, more mysterious music, the new alien pilots), then the calf's tail fixed and every take re-filmed at commit `c678d19`. `~/Movies/Moo video/renders/moo-v0.3.mp4`, 2:34, 4K60, −14 LUFS.
+**Status:** cut v1.2 (25 Dec 2026), `~/Movies/Moo video/renders/moo-v1.2.mp4`: v1.1 with a closer frame on Rider and Air, see "Cut v1.2" below. Not uploaded. Cut v1.1 (25 Dec) was v1.0 with Rider and Air filmed at work. Cut v1.0 (24 Dec) filmed every game take again from the published build `e430527`. Before it, cut v0.3 (12 Dec 2026, evening): v0.2 after Elena's notes on v0.1 (no full stop before the caret, the real Rider window, more mysterious music, the new alien pilots), then the calf's tail fixed and every take re-filmed at commit `c678d19`. `~/Movies/Moo video/renders/moo-v0.3.mp4`, 2:34, 4K60, −14 LUFS.
 
 ## The story
 
@@ -20,8 +20,8 @@ The game already tells a story in five hours: almost every hour of the night add
 | 1:02–1:12 | 04:00 | Checks come faster; a greedy hold one beat too long: `CAUGHT`, the slipper flies, the saucer tumbles | `04:00 · the farmer cannot sleep` |
 | 1:12–1:16 | 05:00 | The rooster. `SHIFT OVER` | `05:00 · shift over` |
 | 1:16–1:36 | The booth | The mission report with its stamp and base's remark, three letters (a rude name is saved as MOO), today's top saucers, the board on a second screen, the operator menu, press-to-hold | `made for a queue: 90 s a night, no wi-fi, a second screen for the people waiting` |
-| 1:36–2:20 | How it was made | Rider with `Run.step()`, a session of Claude in JetBrains Air; the one-sentence brief → three ideas → "I am the moon"; five art styles → kawaii; tests, bot nights, a 1000-night soak; "the agent cannot hear": sound checked by spectrogram; an agent that broke rules on purpose to test the tests; booth code shared with Quack; the counters | one line per beat, see below |
-| 2:20–2:35 | End card | Best moments two beats each, dawn, MOO, moo.ontwrpn.com, the tools | `Acceptable. The cows seem unbothered.` |
+| 1:32–2:28 | How it was made | Rider on the shadow rule and its test, a session of Claude in JetBrains Air checking that rule, both filmed live (v1.1); the one-sentence brief → three ideas → "I am the moon"; five art styles → kawaii; tests, bot nights, a 1000-night soak; "the agent cannot hear": sound checked by spectrogram; an agent that broke rules on purpose to test the tests; booth code shared with Quack; the counters | one line per beat, see below |
+| 2:28–2:45 | End card | Best moments two beats each, dawn, MOO, moo.ontwrpn.com, the tools | `Acceptable. The cows seem unbothered.` |
 
 "How it was made" in beats (each line is a caption over real material):
 
@@ -70,6 +70,24 @@ Takes (`~/Movies/Moo video/footage-v1.0/`, filmed at `e430527`):
 The table is for the build of the evening of 24 Dec 2026. These clips are in `footage-v1.0/`; `footage/` keeps the clips of v0.3, with other seeds for 04 to 07 (04: 109 from 2150; 05: 6 from 3700; 06: 19:reckless@72 from 4200; 07: 45 from 5100). The seeds of 05 and 06 were chosen so that the score in the corner only grows from hour to hour.
 
 Booth stills: `--screens-preview --grab` (sample names and scores). Moo's spectrogram and waveform: ffmpeg `showspectrumpic` and `showwavespic` of `assets/audio/sfx/moo.wav`.
+
+## Cut v1.2 (25 Dec 2026)
+
+2:45, 3840×2160, 60 fps: v1.1 with another camera on the same Rider and Air takes. In v1.1 both shots opened wide, with the list of agent sessions and the tab of another project in view. Now the frame stays inside the editor and the session: Rider opens on its status bar and moves to the rule, Air opens on the session's header. Nothing was filmed again or painted over.
+
+- The camera is `scripts/ide_keys.jsx`; its comment names the borders that keep the panel and the tabs out. Project `moo-video-v1.2.aep`, scripts of v1.1 kept in `scripts-v1.1/`.
+- Frames 5150 to 6769 were rendered again in two parts; the other parts and the sound are v1.1's, joined without re-encoding (`scripts/join_v1.2.sh`): 9927 frames, no uneven step. Lengths, cuts and chapters did not move. Checked by comparing it with v1.1 and by looking at frames, not by ear.
+
+## Cut v1.1 (25 Dec 2026)
+
+2:45, 3840×2160, 60 fps. v1.0 had one still of Rider and, under the caption about Air, a typed git log: Air itself was never on screen. Now both are filmed, and the part is 18 beats longer; the rest of the film is v1.0's.
+
+- **Rider, 14 beats:** `scripts/core/watcher.gd` at `_enter_shadow`, then the test that plays 60 nights to prove the rule, `test_every_look_has_its_own_full_shadow_with_farmer_grandma_and_dog`. One unbroken take.
+- **Air, 22 beats:** a real session of Claude, started with `air-ide session start` and asked to check that every look comes after a shadow of at least 0.6 s. It read the rule and the test, ran 18 tests, all passed, and changed no file. The start and the answer are in the film, the waits are cut out.
+- **How it was filmed:** `footage-v1.1/ide/takes/recwin.swift <window id> <seconds> <out.mov>` records the Rider window alone, without sound or cursor, also behind other windows. A second recording of the same window ends the first one. A window hidden behind another project's tab is not drawn: open a file in it first. `axmenu.swift` changes the editor tab through Rider's own menu, without keys or mouse. `scripts/cut_ide.sh` cuts the takes, `scripts/ide_keys.jsx` holds the camera moves.
+- Project `moo-video-v1.1.aep`, scripts of v1.0 kept in `scripts-v1.0/`. Frames before 5150 are v1.0's, the rest rendered again in six parts and joined without re-encoding (`scripts/join_v1.1.sh`): 9927 frames, no uneven step, −13.9 LUFS, peak −1.3 dB. Checked by measurement and by looking at frames, not by ear.
+
+Cuts that moved, in seconds: Air 100.7, the brief 114.4, finale 148.0, end card 155.5.
 
 ## Cut v1.0 (24 Dec 2026)
 

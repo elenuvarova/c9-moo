@@ -1,6 +1,6 @@
 # Claims and their sources
 
-Every number and fact used in the submission (`docs/devpost.md`), the video (`docs/video-plan.md`), `README.md` and `AI_SHOWCASE.md`, with the command or file that proves it. First counted on 12 Dec 2026; the counts were redone on 23 Dec 2026 on branch `proto/greybox` at `6aa1808`, and the commits, the tests, the lines and the log's rows again on 24 Dec at `7154914`, after the fixes that followed the report (rows that report a run keep the date of that run). Re-count on submission day and update every place that quotes a number.
+Every number and fact used in the submission (`docs/devpost.md`), the video (`docs/video-plan.md`), `README.md` and `AI_SHOWCASE.md`, with the command or file that proves it. First counted on 12 Dec 2026; the counts were redone on 23 Dec 2026 on branch `proto/greybox` at `6aa1808`, and the commits, the tests, the lines and the log's rows again on 24 Dec at `7154914`, after the fixes that followed the report (rows that report a run keep the date of that run). Late on 24 Dec every sentence of these texts was held against the code once more, and the inexact ones were corrected. Re-count on submission day and update every place that quotes a number.
 
 | Claim | Value (23 Dec unless dated) | Source |
 |---|---|---|
@@ -16,15 +16,18 @@ Every number and fact used in the submission (`docs/devpost.md`), the video (`do
 | Two hours at normal speed | `RESULT clean after 72 runs` in 7306 s, objects 1849 on the first night and on the last, 38.7–38.8 MB, orphans 0 | `tools/soak.sh --hours 2` without a window on a fresh clone of `6aa1808`, 23 Dec 22:21 to 24 Dec 00:23, on a Mac busy with other work |
 | Bot nights checked | 7,200 in the 10 Dec re-check (6 strategies × 1000 at 90 s, 4 × 300 at 60 and 150 s); 400 more for video takes on 12 Dec | `docs/recheck-evidence.md`; `tools/find_takes.gd` runs |
 | Every look comes after a shadow of at least 0.6 s | 0 looks without a full shadow in 7,200 nights; pinned by `tests/core/test_safety.gd` (60 greedy nights, farmer, grandma and dog) | `docs/recheck-evidence.md`, `test_safety.gd` |
-| No more than three flashes a second | 0.35 s relight lock (`Tuning.beam_relight`, `tests/core/test_safety.gd`); measured 0.5–1.5 flashes/s on recorded takes | `tools/check_flashes.py` as it was on 12 Dec (its method changed on 23 Dec), `docs/recheck-evidence.md` |
+| The beam flashes no more than three times a second | 0.35 s relight lock (`Tuning.beam_relight`, `tests/core/test_safety.gd`); measured 0.5–1.5 flashes/s on recorded takes | `tools/check_flashes.py` as it was on 12 Dec (its method changed on 23 Dec), `docs/recheck-evidence.md` |
 | Rules broken on purpose to test the tests | 52; 39 caught at first, all 52 after new tests | mutation note below |
+| The third catch ends the night | `Tuning.lives = 3` | `scripts/core/tuning.gd`, `scripts/core/run.gd` |
+| The first hour holds calves, cows, a scarecrow, some washing and one farmer; he looks out no earlier than the sixth second | chickens and the prize cow come from 01:00, grandma from 02:00, the dog from 03:00; the farmer's window stays dark for 6 s (`first_look_after`), and in 1000 bot nights the earliest look came at 7.33 s | `scripts/core/pasture.gd`, `scripts/core/tuning.gd`; the 1000 nights were run on 24 Dec by a scratch script, not kept in the repo |
+| A player who lasts until dawn meets nearly every character | in 36 of the same 1000 nights grandma never looked out (the greedy bot; 49 with the careful one) | as above |
 | Night lasts 90 s by default, 1:00–2:30 by the operator | `Tuning.run_time_cap = 90.0`; menu steps 60/90/120/150 | `scripts/core/tuning.gd`, `scripts/core/booth_config.gd`, `test_safety.gd` |
 | Idle 20 s ends a night; name screen saves after 15 quiet seconds, 60 s at most; report and board 6 s each | `idle_limit`, `screen_idle_limit`, `name_time_max`, `result_time`, `board_time` | `scripts/core/tuning.gd` |
 | Scores work offline | no network code in `scripts/`; scores in `user://scores.json` written through a temp file, read back, and renamed into place; the save before it is kept as `.bak` | `grep -rn "HTTP\|http" scripts` (none); `scripts/app/scores.gd` |
 | Second-monitor leaderboard with the live score | `scripts/app/booth.gd`, `scripts/ui/leaderboard.gd` (`now playing: MOOS N`) | tests in `tests/app/test_booth.gd`, `tests/ui/test_leaderboard.gd`; not yet seen on a real second monitor |
 | JetBrains Rider was the IDE; Claude ran inside it through JetBrains Air | `.idea/` committed; the agent's session reports product RD (Rider) build 263 | `air-ide whoami` in the agent's session; `AI_SHOWCASE.md` |
 | Junie was not used for Moo | | no commit co-authored by Junie: `git log --format=%b \| grep -i "co-authored.*junie"` is empty |
-| Who decided | `AI_SHOWCASE.md`, 76 rows: 54 Agent, 15 Elena, 1 Agent with texts for Elena, 1 Elena (story) with Agent (shots), 4 where Elena asked for all of it and the agent chose how, 1 not recorded | `awk` over the log's last column |
+| Who decided | `AI_SHOWCASE.md`, 79 rows: 54 Agent, 16 Elena, 1 Agent with texts for Elena, 1 Elena (story) with Agent (shots), 6 where Elena asked for it and the agent chose how, 1 not recorded | `awk` over the log's last column |
 | Booth shell ported from Quack | file by file | `docs/ported-from-quack.md` |
 | The catch stamp names what was in the beam (since 24 Dec from the second catch of a night; the first says HE or SHE SAW THE BEAM) | `CAUGHT - HE SAW THE BEAM` in take 06-catch of the video's cut v1.0 (seed 77, reckless from 72 s) | `tools/find_takes.gd -- 80 1 reckless@72`, `tests/game/test_arena.gd` |
 | Tempo of the night theme | 96.4 BPM, loop of exactly 96 beats | onset autocorrelation of `assets/audio/music/night.wav`; loop length 59.77 s |

@@ -2,7 +2,7 @@
 
 A small UFO over a farm at night. Beam up the cows before the farmer looks out of the window. When the window lights up, let go: the UFO pretends to be the moon.
 
-![A calf rising in the UFO's beam while the farmhouse window glows](docs/screenshot.png)
+![The farmer leans out of his lit window with a flashlight and sees two moons: the real one, and the UFO with a moon's face above two cows that hang in the air](docs/screenshot.png)
 
 A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Category 3: event mini-game). Full design: [docs/design.md](docs/design.md). What was done, day by day: [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
@@ -26,7 +26,7 @@ Keys are bound by position: on an AZERTY keyboard the keys in the places of A, D
 
 - One button and a direction; an operator option turns holding into press-once, press-again.
 - Every warning is a shape and a sound as well as a colour: the lamp, the shadow in the window, a blinking `!`, shutters thrown open, a `WOOF` bubble. Checked with simulated red-green colour blindness (`docs/probes/colour-check-*.png`).
-- Never more than three flashes a second: after the beam goes off it cannot light again for 0.35 s, and a test holds it to that. Recorded play measured 0.5 to 1.5 flashes a second (12 Dec, with that day's version of `tools/check_flashes.py`), and the whole picture passes the flash test of WCAG 2.3.1 (23 Dec, `tools/web_play.cjs flashes`).
+- The beam never flashes more than three times a second: after it goes off it cannot light again for 0.35 s, and a test holds it to that. Recorded play measured 0.5 to 1.5 flashes a second (12 Dec, with that day's version of `tools/check_flashes.py`), and the whole picture passes the flash test of WCAG 2.3.1 (23 Dec, `tools/web_play.cjs flashes`).
 - From the first shadow to the look there is always at least 0.6 s; a test checks it on hundreds of random nights.
 
 ## How it was made

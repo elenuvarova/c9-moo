@@ -70,11 +70,11 @@ Junk scores nothing and steals the beam's pull: while a chicken is in the beam, 
 
 ## The night, hour by hour
 
-A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of night is 18 s. New things arrive one at a time; this replaces a tutorial. Unlike Quack, difficulty grows with time, not with score, so a player who lasts until dawn sees everything in one run.
+A run is one night, 00:00 to 05:00. By default it lasts 90 s, so one hour of night is 18 s. New things arrive one at a time; this replaces a tutorial. Unlike Quack, difficulty grows with time, not with score, so a player who lasts until dawn meets nearly everything in one run.
 
 | Hour | What is added | Gap between checks, s |
 |---|---|---|
-| 00:00 | Only the farmer, calves and cows. The first check comes no earlier than 6 s in | 5–7 |
+| 00:00 | Only the farmer, calves, cows, a scarecrow and some washing. The first check comes no earlier than 6 s in | 5–7 |
 | 01:00 | Fake lamps (one in four goes out; three in ten from 03:00), the prize cow, chickens | 4.5–6.5 |
 | 02:00 | Grandma in the attic window: sometimes her shadow starts 0.8–1.4 s after the farmer's look, then she looks out for 0.8–1.2 s. Her shadow has the same 0.6 s minimum | 4–6 |
 | 03:00 | The dog comes home and lies down by the kennel. The beam within 28 px of the kennel for over 0.6 s and the dog barks: the farmer jumps straight to stage 2. Only a dog lying on the ground barks, at most once every 4 s. He can be stolen in two goes: lift, sit out the look, finish | 3.5–5 |

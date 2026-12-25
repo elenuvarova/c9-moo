@@ -5,7 +5,7 @@ One page for whoever runs the booth.
 ## Before the doors open
 
 - **macOS, first start:** the build is signed ad hoc, not notarised, so a copy that came by download or AirDrop is blocked ("cannot verify the developer"). Try to open it once, then System Settings → Privacy & Security → Open Anyway. Once is enough. (Right-click → Open still works on macOS 14 and older; since macOS 15 it does not.)
-- **Windows:** the file to hand out is `Moo-windows.zip` (`Moo.exe` and `NOTICES.txt`); unzip it first. The build is not signed, so Windows may warn about it the first time. A script has played it on a Windows machine with real key presses, a virtual gamepad and a virtual second monitor ([qa-2026-12-23.md](qa-2026-12-23.md)); no person has yet. Try it on the booth PC, with its keyboard or gamepad, the day before.
+- **Windows:** the file to hand out is `Moo-windows.zip` (`Moo.exe` and `NOTICES.txt`); unzip it first. The build is not signed, so Windows may stop it the first time ("Windows protected your PC"): choose More info, then Run anyway. If Smart App Control is on, there is no such button; play in the browser there. A script has played it on a Windows machine with real key presses, a virtual gamepad and a virtual second monitor ([qa-2026-12-23.md](qa-2026-12-23.md)); no person has yet. Try it on the booth PC, with its keyboard or gamepad, the day before.
 - Turn off sleep, the screen saver and automatic updates, and switch on Do Not Disturb (macOS Focus, Windows Focus assist), so nothing covers the game during the day.
 - Keys that leave the game: Cmd+Q (macOS) or Alt+F4 (Windows). Pressed once they only ask: `QUIT?`. Wait a second and press them again within 5 seconds: the game closes. A second press that comes sooner looks like a held key and does not count, and after 5 seconds the question goes away. So a visitor's stray keys do not close the booth. A short Esc does nothing; Esc held 2 s opens the operator menu.
 
@@ -31,7 +31,7 @@ One page for whoever runs the booth.
 
 1. Plug in the keyboard or gamepads, then start Moo (macOS: `Moo.app`; Windows: `Moo.exe`). It opens full screen on the attract screen. To get a window instead, turn off Fullscreen in the operator menu.
 2. Players press the big button to start: Space, Enter or Z, or on a gamepad A, B, X, Y, either shoulder button or Start. Left and right arrows (or A/D, a stick or the d-pad) fly the saucer; hold the button to beam a cow up, let go when a window lights. Every connected gamepad plays, so a button box works however it is wired.
-3. A night lasts up to 1:30 (the operator can change it), from 00:00 to the rooster at 05:00. After it: the mission report, three letters for the top ten, today's leaderboard, then back to attract. Nothing needs resetting between players.
+3. A night lasts up to 1:30 (the operator can change it), from 00:00 to the rooster at 05:00; the third catch ends it sooner. After it: the mission report, three letters for the top ten, today's leaderboard, then back to attract. Nothing needs resetting between players.
 
 If nobody touches the game for 20 seconds, the night ends and the booth returns to attract by itself; a night that had points shows its report first. On the name screen, the letters shown are saved after 15 seconds without a change, and after 60 seconds whatever happens (a countdown shows for the last 5). One press on the report of an abandoned night opens this screen too: if nobody touches a letter, it says "closing in" instead of "auto-save in" and nothing is saved. A stick still held from the night moves nothing there until it is let go.
 
@@ -94,6 +94,7 @@ The game looks after the scores itself:
 - **The game sits in a window after a monitor was unplugged or plugged in:** operator menu → Fullscreen off, then on again. This has not been seen, but on a Mac it has not been tried with a real second monitor either.
 - **Game frozen or closed:** start it again. Scores are saved after every name entry.
 - **Stuck on the name screen:** it saves by itself after 15 seconds without a change, 60 seconds at most (or closes without saving, if it says "closing in").
+- **In a browser, the loading screen does not answer to a gamepad:** press Space, click or tap. A browser may keep the sound off until then; from the title on, the gamepad plays.
 - **The web version does not load:** the loading screen says "the beam flickered out" with the reason; reload the page. After 20 seconds with nothing arriving it says the connection is slow.
 
 ## Start-up flags
