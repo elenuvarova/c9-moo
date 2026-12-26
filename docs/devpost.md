@@ -53,7 +53,7 @@ There is no tutorial: the first hour holds only the basics. Between players the 
 
 ## How I built it
 
-Godot 4.7 and GDScript in **JetBrains Rider**, with Claude running through **JetBrains Air** and in a terminal session on the same project. I decided what the game is and what to fix after the big reviews; Claude wrote the code, the tests and the tools and made the sprites and sounds, almost all in PixelLab. `AI_SHOWCASE.md` in the repository logs the work task by task. The booth shell (screens, leaderboard, operator menu) comes from my other entry, Quack; the game itself is new.
+Godot 4.7 and GDScript in **JetBrains Rider**, with Claude running through **JetBrains Air** and in a terminal session on the same project. I decided what the game is and what to fix after the big reviews; Claude wrote the code, the tests and the tools and made the sprites and sounds, almost all in PixelLab. `AI_SHOWCASE.md` in the repository logs the work task by task.
 
 ## Challenges I ran into
 
