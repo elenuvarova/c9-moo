@@ -37,7 +37,7 @@ Paste into the "About the project" field (Markdown).
 ```markdown
 ## Inspiration
 
-A booth game has a few seconds to explain itself. We wanted one rule a passer-by gets from watching a single round: **hold the button to beam a cow up; when the farmer's window lights up, let go.** Let go in time and the saucer puts on a moon face. The farmer squints at two moons, says "Hm." and goes back to bed.
+A booth game has a few seconds to explain itself. I wanted one rule a passer-by gets from watching a single round: **hold the button to beam a cow up; when the farmer's window lights up, let go.** Let go in time and the saucer puts on a moon face. The farmer squints at two moons, says "Hm." and goes back to bed.
 
 ## What it does
 
@@ -51,26 +51,26 @@ A booth game has a few seconds to explain itself. We wanted one rule a passer-by
 
 There is no tutorial: the first hour holds only the basics. Between players the game resets itself and a bot shows how to play. Scores are kept in a local file, so it works without Wi-Fi, and a second monitor can show today's top ten and the live score to the queue. It also runs in a browser, with touch controls on phones.
 
-## How we built it
+## How I built it
 
-Godot 4.7 and GDScript in **JetBrains Rider**, with Claude running through **JetBrains Air** and in a terminal session on the same project. Elena decided what the game is and what to fix after the big reviews; Claude wrote the code, the tests and the tools and made the sprites and sounds, almost all in PixelLab. `AI_SHOWCASE.md` in the repository logs the work task by task. The booth shell (screens, leaderboard, operator menu) comes from Elena's other entry, Quack; the game itself is new.
+Godot 4.7 and GDScript in **JetBrains Rider**, with Claude running through **JetBrains Air** and in a terminal session on the same project. I decided what the game is and what to fix after the big reviews; Claude wrote the code, the tests and the tools and made the sprites and sounds, almost all in PixelLab. `AI_SHOWCASE.md` in the repository logs the work task by task. The booth shell (screens, leaderboard, operator menu) comes from my other entry, Quack; the game itself is new.
 
-## Challenges we ran into
+## Challenges I ran into
 
 - **Fair warning, measured.** "The shadow never lies" is a promise, so a test plays sixty greedy nights and checks every single look.
 - **What a newcomer does.** Someone who kept holding the button after a catch was treated as idle and sent back to the title. Now a held button always counts as a player, and `LET GO` appears over the saucer.
 
 ## Tested by people and by machines
 
-About five people played Moo, on a laptop and on phones, and we changed the game after their remarks. Behind them stand 539 automated tests and 3000 booth cycles in a row without a leak.
+About five people played Moo, on a laptop and on phones, and I changed the game after their remarks. Behind them stand 539 automated tests and 3000 booth cycles in a row without a leak.
 
-## What we learned
+## What I learned
 
 The cheapest tutorial is time. Difficulty grows with the hours of the night, so a player meets the characters a few at a time.
 
 ## What's next
 
-A day at a real booth with a real queue, the leaderboard on a real second monitor, and Elena's own recorded "moo".
+A day at a real booth with a real queue, the leaderboard on a real second monitor, and my own recorded "moo".
 ```
 
 ### Open issues the text above must keep honest
@@ -99,7 +99,7 @@ Devpost's criterion: "a credible, specific case for solving a real problem for a
 Devpost asks for "a short explanation of your approach and how your tool solves the category's problem".
 
 ```markdown
-The category asks for a booth game that is quick, understood with no tutorial, and survives a day of strangers. We designed from the queue backwards.
+The category asks for a booth game that is quick, understood with no tutorial, and survives a day of strangers. I designed from the queue backwards.
 
 **Understood in seconds.** One rule, and a picture that explains it: a lit window means "let go". The warning is a shadow in the lit window, often with a lamp before it, and it is never shorter than 0.6 s, so the game is fair to someone who has never played. Each hour of the night adds something new, so the first one holds just calves, cows, a scarecrow, some washing and one farmer, and he looks out no earlier than the sixth second. The attract screen shows a bot playing, with a caption for what it is doing.
 
