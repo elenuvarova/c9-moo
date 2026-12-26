@@ -12,7 +12,7 @@ Every number below comes from the repository and is listed with its source in [c
 | Text description: features, and which JetBrains tools did what | "About the project" and "JetBrains tools" below |
 | Methodology write-up | "Methodology" below |
 | Category | Category 3: Event Mini Game |
-| New or existing project | New: the first commit is of 8 Dec 2026. The booth shell comes from Elena's other entry, Quack ([ported-from-quack.md](ported-from-quack.md)) |
+| New or existing project | New: the first commit is of 8 Dec 2026. |
 | Testing instructions | "Testing instructions" below |
 | Junie | Not used for Moo |
 | Bonus: Best AI-Powered Workflow Story | [AI_SHOWCASE.md](../AI_SHOWCASE.md) (direct link below) |
