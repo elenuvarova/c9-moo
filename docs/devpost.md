@@ -37,64 +37,49 @@ Paste into the "About the project" field (Markdown).
 ```markdown
 ## Inspiration
 
-A booth game has a few seconds to explain itself to someone in a queue. We wanted one rule a passer-by gets from watching a single round: **hold the button to beam a cow up; when the farmer's window lights up, let go.**
-
-UFOs stealing cattle is an old joke, and there are games about it. Moo's own part is the bluff: let go while a window is lit, and the saucer puts on a moon face. The farmer squints at two moons, says "Hm." and goes back to bed, while a cow hangs in mid-air under one of them, still chewing.
+A booth game has a few seconds to explain itself. We wanted one rule a passer-by gets from watching a single round: **hold the button to beam a cow up; when the farmer's window lights up, let go.** Let go in time and the saucer puts on a moon face. The farmer squints at two moons, says "Hm." and goes back to bed.
 
 ## What it does
 
-- **Hold to beam, let go to hide.** Arrows (or a stick) fly the saucer over the farm. Hold the one button and the beam pulls up whatever is below: calves, cows, the prize cow with a ribbon, and also chickens, the scarecrow, the long johns on the line and the dog.
-- **A shadow that never lies.** Before every look a shadow grows in the lit window for at least 0.6 seconds, then the farmer leans out. Let go in time and the cargo hangs in the air while he looks; keep the beam on and a slipper flies, the saucer tumbles, and the stamp says why: `CAUGHT - HE SAW THE BEAM` the first time in a night, then what you were caught with, `CAUGHT - PRIZE COW AT 84%`. The third catch ends the night.
-- **Greed is the game.** A cow that arrives while the window is already lit scores double (`NERVES x2`); two cows in one hold pay a `DOUBLE MOO`. Every hold is a choice between dropping the cow at 80 % and pushing on.
-- **One night, five hours, no tutorial.** A run is a night from 00:00 to the rooster at 05:00, 90 seconds by default. Each hour brings something new: fake lamps, chickens and a prize cow at 01:00, grandma with a candle in the attic at 02:00, a sleeping dog that barks if you beam too close at 03:00, a farmer who cannot sleep at 04:00.
-- **A report from base.** After the night, the haul as pictures, the score, and one dry remark from base: "Wrong animal. Please re-read the briefing." "The dog has taken command of the ship." "It does not moo. We checked."
-- **Pick your pilot.** Left and right on the title choose one of four aliens to fly the saucer; the leaderboard shows each player's pilot beside the name.
-- **Made for a queue.** Three letters for the top ten, today's leaderboard, then back to an attract screen where a bot plays with captions ("SHH. YOU ARE THE MOON"). Nothing needs resetting between players. A second monitor shows today's top ten and the live score of the night in progress, so the people waiting watch along. Scores are a local file, so everything works with Wi-Fi off.
-- **Run by one person.** Hold Esc for two seconds: volume, music, screen shake, night length (1:00–2:30), a press-to-hold mode for players who cannot hold a button, display, scores reset, and which build is running.
-- **Plays in a browser too.** On a phone or tablet, the left thumb flies and the right thumb beams.
+- **Hold to beam, let go to hide.** Fly the saucer over the farm and pull up calves, cows, a prize cow, and by mistake chickens, a scarecrow or the dog.
+- **A shadow that never lies.** Before every look a shadow grows in the window for at least 0.6 seconds. Keep the beam on and a slipper flies. The third catch ends the night.
+- **Greed is the game.** A cow that arrives while the window is lit scores double.
+- **One night in 90 seconds**, from midnight to the rooster. Each hour brings something new: fake lamps, grandma with a candle, a dog that barks.
+- **A report from base** with your haul and one dry remark: "It does not moo. We checked."
+
+## Why it suits a booth
+
+There is no tutorial: the first hour holds only the basics. Between players the game resets itself and a bot shows how to play. Scores are kept in a local file, so it works without Wi-Fi, and a second monitor can show today's top ten and the live score to the queue. It also runs in a browser, with touch controls on phones.
 
 ## How we built it
 
-Godot 4.7.2 and GDScript in **JetBrains Rider**, with Claude running inside Rider through **JetBrains Air**, and in a terminal session on the same project, as the agent that wrote the code.
-
-The whole night is plain classes with no scene nodes: `Run.step(delta, move, beam_held)` moves the saucer, the beam, the watchers, the animals and the score. Scenes only draw its state. The same class is played by a person, by many of the 539 automated tests, by the attract-screen bot, by bots that play thousands of seeded nights to check the balance, and by a soak harness that plays 1000 full booth cycles in a row and checks that nothing leaks.
-
-Elena Uvarova decided what the game is (the moon bluff out of three proposals, the kawaii art style out of five) and, after the big reviews, what to fix. Claude, in JetBrains Air, wrote the code, the tests and the tools, and generated the sprites and sounds in PixelLab (one effect with a script of its own), picking most of them itself. `AI_SHOWCASE.md` logs the work task by task, with who decided.
-
-The booth shell (screens, leaderboard, operator menu, second-monitor window, soak test, the web page around the game) comes from Elena's other entry, Quack, and is listed file by file in `docs/ported-from-quack.md`. The game itself is new, and so is the loading screen.
+Godot 4.7 and GDScript in **JetBrains Rider**, with Claude running through **JetBrains Air** and in a terminal session on the same project. Elena decided what the game is and what to fix after the big reviews; Claude wrote the code, the tests and the tools and made the sprites and sounds, almost all in PixelLab. `AI_SHOWCASE.md` in the repository logs the work task by task. The booth shell (screens, leaderboard, operator menu) comes from Elena's other entry, Quack; the game itself is new.
 
 ## Challenges we ran into
 
-- **Fair warning, measured.** "The shadow never lies" is a promise, so it is a number: every look comes after a shadow of at least 0.6 s, plus 0.1 s in which a look cannot catch, for booth TVs that lag. A test plays sixty greedy nights with the farmer, grandma and the dog together and checks every single look.
-- **An agent that cannot hear made the sound.** Every effect was checked by measurement instead: loudness, peaks, silent edges and a spectrogram each. The first bell was nearly silent and was made again; the beam hum loops by cross-fading its end into its start, and its pitch climbs as the cow rises.
-- **What a newcomer does.** Reviews found that a player who keeps holding the button after a catch, or holds the press that started the night, was treated as idle and sent back to the title. Now a held button is always a player, and a `LET GO` word appears over the saucer.
-- **A leak that was a font cache.** The first 1000-night soak said `leak`: objects crept up while nodes stayed flat. Logging every night showed it rose only when a string was drawn for the first time; each font caches about 64 shaped strings and then stops. The soak now fills those caches before it starts counting.
+- **Fair warning, measured.** "The shadow never lies" is a promise, so a test plays sixty greedy nights and checks every single look.
+- **What a newcomer does.** Someone who kept holding the button after a catch was treated as idle and sent back to the title. Now a held button always counts as a player, and `LET GO` appears over the saucer.
 
-## Accomplishments that we're proud of
+## Tested by people and by machines
 
-- A complete booth loop, from attract to leaderboard and back, with no reset between players, playable in a browser and as a desktop build.
-- Warnings that work without colour and without sound: the shadow before every look is a shape that grows, checked under simulated colour blindness; the beam cannot flash more than three times a second, and the whole picture passes the flash test of WCAG 2.3.1.
-- 539 automated tests, all green on macOS, Linux and Windows. On 12 Dec an agent broke 52 of the game's rules on purpose, one at a time, to see which the tests notice: 39 were caught; tests were added for the other 13, and now all 52 are.
-- 3000 booth cycles in a row with flat node and object counts, on 12 Dec and again on 23 Dec.
+About five people played Moo, on a laptop and on phones, and we changed the game after their remarks. Behind them stand 539 automated tests and 3000 booth cycles in a row without a leak.
 
 ## What we learned
 
-The cheapest tutorial is time. Because difficulty grows with the hours of the night, not with the score, a player who lasts until dawn meets nearly every character in one run, a few at a time. And with an agent writing the code, the scarce thing is decisions, so the calls, and most of the reviews behind them, are written down in the repository.
+The cheapest tutorial is time. Difficulty grows with the hours of the night, so a player meets the characters a few at a time.
 
 ## What's next
 
-- A playtest with people at a booth, and tuning from the session log the game already writes.
-- The second-monitor leaderboard on real hardware, the Windows build played by a person on a Windows PC, and a real phone.
-- Elena's own recorded "moo" in place of the generated one.
+A day at a real booth with a real queue, the leaderboard on a real second monitor, and Elena's own recorded "moo".
 ```
 
 ### Open issues the text above must keep honest
 
 True on 24 Dec 2026. Update "Challenges" and "What's next" if any is resolved before submitting.
 
-- No playtest with people has been run yet (the one planned for 13 Dec is not on record).
+- About five people played it during development, on a laptop and on phones, and the game was changed after their remarks (as told by Elena on 26 Dec 2026; no session notes were kept). There has been no day at a real booth.
 - Nobody has listened to the sounds yet; they were checked only by measurement.
-- The second-monitor leaderboard has been seen on a virtual second monitor on Windows, not on a real one and not on a Mac; the Windows build and a gamepad have been played by a script on a GitHub machine, not by a person. That script plays builds made on GitHub from the same commit; the released `Moo.exe` itself has not been started on Windows yet. The phone controls were checked in browser emulation only.
+- The second-monitor leaderboard has been seen on a virtual second monitor on Windows, not on a real one and not on a Mac; the Windows build and a gamepad have been played by a script on a GitHub machine, not by a person. That script plays builds made on GitHub from the same commit; the released `Moo.exe` itself has not been started on Windows yet. The scripted checks of the phone controls ran in browser emulation; on real phones only testers played.
 - The two-hour soak at normal speed ran clean on 23 Dec (72 nights, no growth) on a Mac busy with other work; it has not been run on the booth's own computer.
 
 ## Potential Impact
